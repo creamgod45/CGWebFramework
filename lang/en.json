@@ -1,0 +1,6 @@
+{
+    "customer.index": "Customer",
+    "customer.create": "Create Customer",
+    "file.index": "File",
+    "file.create": "Create File"
+}
