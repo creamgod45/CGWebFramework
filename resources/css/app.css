@@ -1,0 +1,362 @@
+@import 'tailwindcss';
+@import '../../vendor/filament/support/resources/css/index.css';
+@import '../../vendor/filament/actions/resources/css/index.css';
+@import '../../vendor/filament/forms/resources/css/index.css';
+@import '../../vendor/filament/infolists/resources/css/index.css';
+@import '../../vendor/filament/notifications/resources/css/index.css';
+@import '../../vendor/filament/schemas/resources/css/index.css';
+@import '../../vendor/filament/tables/resources/css/index.css';
+@import '../../vendor/filament/widgets/resources/css/index.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.vue';
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+}
+
+@variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Flyout menu                                                         */
+/* 巢狀選單純 CSS：第一層往下開，第二層以後往右開                          */
+/* hover 與 focus-within 都會展開，鍵盤 Tab 也走得完                      */
+/* ------------------------------------------------------------------ */
+
+.flyout-menu {
+    @apply sticky top-0 z-50 flex flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2;
+    @apply border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur;
+    @apply dark:border-gray-700 dark:bg-gray-900/85;
+}
+
+.flyout-menu-list {
+    @apply flex flex-wrap items-center gap-1;
+}
+
+.flyout-menu-item {
+    @apply relative;
+}
+
+.flyout-menu-title {
+    @apply flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2;
+    @apply text-sm font-medium text-gray-700 transition-colors duration-150;
+    @apply hover:bg-primary-50 hover:text-primary-700;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400;
+    @apply dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-primary-300;
+}
+
+.flyout-menu-title.is-active {
+    @apply bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200;
+}
+
+.flyout-menu-caret {
+    @apply size-4 shrink-0 opacity-60 transition-transform duration-150;
+}
+
+.flyout-menu-item:hover > .flyout-menu-title > .flyout-menu-caret,
+.flyout-menu-item:focus-within > .flyout-menu-title > .flyout-menu-caret {
+    @apply opacity-100;
+}
+
+/* 收合狀態：不用 display:none，才能做淡入與位移 */
+.flyout-menu-children {
+    @apply invisible absolute z-50 min-w-52 rounded-lg p-1 opacity-0;
+    @apply border border-gray-200 bg-white shadow-lg;
+    @apply transition duration-150 ease-out;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+/* 第一層：貼著按鈕下緣往下開 */
+.flyout-menu-list > .flyout-menu-item > .flyout-menu-children {
+    @apply left-0 top-full mt-1 -translate-y-1;
+}
+
+/* 第二層以後：往右展開，並把 caret 轉成指向右邊 */
+.flyout-menu-children .flyout-menu-children {
+    @apply left-full top-0 ml-1 mt-0 -translate-x-1 translate-y-0;
+}
+
+/* 展開狀態要寫在定位規則之後：特異度同為 0-3-0，靠順序決勝 */
+.flyout-menu-item:hover > .flyout-menu-children,
+.flyout-menu-item:focus-within > .flyout-menu-children {
+    @apply visible translate-x-0 translate-y-0 opacity-100;
+}
+
+.flyout-menu-children .flyout-menu-caret {
+    @apply -rotate-90;
+}
+
+/* 面板內的項目改成整列 */
+.flyout-menu-children .flyout-menu-title {
+    @apply w-full justify-between rounded-md py-1.5;
+}
+
+/* 補上滑鼠移動時的空隙，不然 mt-1 / ml-1 那幾 px 會讓選單收起來 */
+.flyout-menu-list > .flyout-menu-item > .flyout-menu-children::before {
+    content: '';
+    @apply absolute -top-1 left-0 h-1 w-full;
+}
+
+.flyout-menu-children .flyout-menu-children::before {
+    content: '';
+    @apply absolute -left-1 top-0 h-full w-1;
+}
+
+.flyout-menu-select {
+    @apply ms-auto;
+
+    select {
+        @apply rounded-md border border-gray-300 bg-white py-1.5 pe-8 ps-2.5 text-sm text-gray-700;
+        @apply shadow-sm transition-colors duration-150;
+        @apply hover:border-primary-300 focus:border-primary-400 focus:outline-2 focus:outline-offset-2 focus:outline-primary-300;
+        @apply dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200;
+    }
+}
+
+/* renderBlade 實測頁 */
+.cg-demo {
+    @apply mx-auto flex max-w-3xl flex-col gap-6 p-6;
+}
+
+.cg-demo-title {
+    @apply text-xl font-semibold;
+}
+
+.cg-demo-note {
+    @apply text-sm text-gray-600 dark:text-gray-400;
+
+    code {
+        @apply rounded bg-gray-100 px-1 py-0.5 text-xs dark:bg-gray-800;
+    }
+}
+
+.cg-demo-actions {
+    @apply flex flex-wrap gap-2;
+}
+
+.cg-demo-slot {
+    @apply flex flex-col gap-2;
+
+    h2 {
+        @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+    }
+}
+
+.cg-demo-target {
+    @apply min-h-16 rounded-lg border border-dashed border-gray-300 p-3 text-sm dark:border-gray-700;
+}
+
+.cg-fragment {
+    @apply flex flex-col gap-1 text-sm;
+}
+
+/* renderBlade 的 toast 疊層 */
+.cg-toast-container {
+    @apply pointer-events-none fixed bottom-4 end-4 z-[60] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2;
+}
+
+.cg-toast {
+    @apply pointer-events-auto rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg;
+    @apply dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100;
+}
+
+/* ------------------------------------------------------------------ */
+/* notify：toast / callout                                            */
+/* 同一份樣式服務三個渲染入口：Blade @include、render-blade、JS 本地      */
+/* ------------------------------------------------------------------ */
+
+.cg-note-stack {
+    @apply pointer-events-none fixed bottom-4 end-4 z-[70] flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2;
+}
+
+.cg-note {
+    @apply pointer-events-auto flex items-start gap-3 rounded-lg border p-3 text-sm shadow-lg;
+    /* 進場前的狀態；mount 後加上 .is-visible */
+    @apply translate-y-2 opacity-0 transition duration-200 ease-out;
+}
+
+.cg-note.is-visible {
+    @apply translate-y-0 opacity-100;
+}
+
+.cg-note.is-leaving {
+    @apply translate-y-1 opacity-0;
+}
+
+/* callout 插在內容流中時不需要陰影那麼重，也不該有 pointer-events 限制 */
+.cg-note--callout {
+    @apply w-full shadow-sm;
+}
+
+.cg-note-icon {
+    @apply mt-0.5 size-5 shrink-0;
+}
+
+.cg-note-body {
+    @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+
+.cg-note-title {
+    @apply font-semibold;
+}
+
+.cg-note-message {
+    /* pre-line：讓多筆錯誤訊息用換行分隔時能正確斷行 */
+    @apply whitespace-pre-line break-words;
+}
+
+.cg-note-actions {
+    @apply mt-2 flex flex-wrap gap-2;
+}
+
+.cg-note-action {
+    @apply rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+
+.cg-note-action.is-primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700 focus-visible:outline-primary-400;
+}
+
+.cg-note-action.is-danger {
+    @apply bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-400;
+}
+
+.cg-note-action.is-ghost {
+    @apply border border-current/25 hover:bg-current/10 focus-visible:outline-current;
+}
+
+.cg-note-close {
+    @apply -mt-1 -me-1 shrink-0 rounded p-1 text-lg leading-none opacity-50;
+    @apply transition-opacity duration-150 hover:opacity-100;
+}
+
+/* 四種型別的配色 */
+.cg-note--success {
+    @apply border-green-300 bg-green-50 text-green-800;
+    @apply dark:border-green-800 dark:bg-green-950/60 dark:text-green-200;
+}
+
+.cg-note--info {
+    @apply border-sky-300 bg-sky-50 text-sky-800;
+    @apply dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200;
+}
+
+.cg-note--warning {
+    @apply border-amber-300 bg-amber-50 text-amber-900;
+    @apply dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200;
+}
+
+.cg-note--danger {
+    @apply border-red-300 bg-red-50 text-red-800;
+    @apply dark:border-red-800 dark:bg-red-950/60 dark:text-red-200;
+}
+
+/* 表單層錯誤（429 之類不屬於任何欄位的訊息） */
+.form-error-alert {
+    @apply mb-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700;
+    @apply dark:border-red-800 dark:bg-red-950/50 dark:text-red-300;
+}
+
+/* 密碼顯示切換：wrapper 佔掉原本 input 的一半寬，input 撐滿 wrapper */
+.form-input-mask {
+    @apply relative w-[50%];
+
+    input {
+        @apply w-full pe-9;
+    }
+}
+
+.form-input-mask-toggle {
+    @apply absolute end-1 top-1/2 -translate-y-1/2 rounded p-1.5;
+    @apply text-gray-500 transition-colors duration-150;
+    @apply hover:bg-gray-100 hover:text-gray-700;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-400;
+    @apply disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent;
+    @apply dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200;
+}
+
+.form-input-mask-icon {
+    @apply size-4;
+}
+
+/* 預設遮蔽中：顯示眼睛；切成明文後換成劃掉的眼睛 */
+.form-input-mask-toggle .is-shown-state,
+.form-input-mask-toggle.is-revealed .is-hidden-state {
+    @apply hidden;
+}
+
+.form-input-mask-toggle.is-revealed .is-shown-state {
+    @apply block;
+}
+
+/* profile 頁的頭像預覽 */
+.profile-avatar {
+    @apply flex w-[50%] items-center;
+}
+
+.profile-avatar-image {
+    @apply size-20 rounded-full border border-gray-300 object-cover shadow-md dark:border-gray-700;
+}
+
+.profile-avatar-empty {
+    @apply flex size-20 items-center justify-center rounded-full text-2xl font-semibold;
+    @apply border border-gray-300 bg-white text-gray-500 shadow-md;
+    @apply dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400;
+}
+
+.form-input-checkbox {
+    @apply flex w-[50%] items-center;
+
+    input[type="checkbox"] {
+        @apply size-4 rounded border-gray-500 text-primary-600 shadow-sm;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400;
+        @apply disabled:cursor-not-allowed disabled:opacity-50;
+    }
+}
+
+/* 冷卻鎖定中的欄位：滑上去會看到 title 說明剩幾秒 */
+.form-input-grid:has(:disabled) {
+    @apply cursor-not-allowed opacity-60;
+}
+
+.form-input-grid :disabled,
+.form-input-button:disabled {
+    @apply cursor-not-allowed;
+}
+
+/* 欄位層錯誤 */
+.form-input-error {
+    @apply col-start-2 text-xs text-red-600 dark:text-red-400;
+}
+
+.form-input-grid{
+    @apply grid gap-2 md:grid-cols-2 sm:grid-cols-1 justify-start items-center my-1;
+    label {
+        @apply w-[50%];
+    }
+    input:not([type="checkbox"]):not([type="radio"]) {
+        @apply w-[50%] shadow-md rounded-md border border-gray-500;
+    }
+}
+
+.form-input-button.fit {
+    @apply text-center w-fit border-primary-300 bg-white px-2 py-1 rounded-md shadow-md outline outline-offset-2 outline-primary-300;
+}
+
+.form-input-button.full {
+    @apply text-center w-full border-primary-300 bg-white px-2 py-1 rounded-md shadow-md outline outline-offset-2 outline-primary-300;
+}
+.form-input-button.fit-link {
+    @apply text-center w-fit border-primary-300 bg-white px-2 py-1 rounded-md shadow-md outline outline-offset-2 outline-primary-300;
+}
+
+.form-input-button.full-link {
+    @apply text-center w-full border-primary-300 bg-white px-2 py-1 rounded-md shadow-md outline outline-offset-2 outline-primary-300;
+}
