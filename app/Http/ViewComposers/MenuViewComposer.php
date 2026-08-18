@@ -2,96 +2,189 @@
 
 namespace App\Http\ViewComposers;
 
+use App\Support\MenuContext;
 use App\Support\TranslationExporter;
-use Exception;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class MenuViewComposer
 {
+    /** 會長出子選單的區塊，key 是路由名稱前綴 */
+    protected const GROUPS = ['customer', 'file'];
+
+    /**
+     * 可以用 render-blade 換頁的選單項目：路由名稱 => [controller, params]。
+     *
+     * 只列真的有 CanRenderCallSafely 且提供整頁片段的 controller。
+     * 沒列到的（登出、還沒支援的模組）會渲染成一般 <a>，走正常導頁 ——
+     * 硬掛上去只會在點擊時拿到 422。
+     */
+    protected const RENDERABLE = [
+        'customer.index' => [
+            'controller' => \App\Http\Controllers\CustomerController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'file.index' => [
+            'controller' => \App\Http\Controllers\UploadController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'profile.show' => [
+            'controller' => \App\Http\Controllers\ProfileController::class,
+            'params' => ['mode' => 'page'],
+        ],
+    ];
+
     public function compose(View $view): void
     {
-        $menus_tree = [
-            'customer.index' => [
-                "url" => route('customer.index'),
-                "name" => __('customer.index'),
-                "isActive" => Route::is('customer.index'),
-                "children" => [
-                    'customer.create' => [
-                        "url" => route('customer.create'),
-                        "name" => __('customer.create'),
-                        "isActive" => Route::is('customer.create'),
-                        "children" => [],
-                    ],
-                ],
-            ],
-            'file.index' => [
-                "url" => route('file.index'),
-                "name" => __('file.index'),
-                "isActive" => Route::is('file.index'),
-                "children" => [
-                    'file.create' => [
-                        "url" => route('file.create'),
-                        "name" => __('file.create'),
-                        "isActive" => Route::is('file.create'),
-                        "children" => [],
-                    ],
-                ],
-            ],
-        ];
-        $b = Route::is('customer.*') &&
-            !Route::is('customer.index') &&
-            !Route::is('customer.create');
-        $b1 = Route::is('file.*') &&
-            !Route::is('file.index') &&
-            !Route::is('file.create');
-        if ($b || $b1) {
-            try {
-                $menus_tree[(($b) ? 'customer.index' : 'file.index')]['children'][] = [
-                    "url" => route(Route::currentRouteName()),
-                    "name" => __(Route::currentRouteName()),
-                    "isActive" => Route::is(Route::currentRouteName()),
-                    "children" => [],
-                ];
-            } catch (Exception $exception) {
+        $menus = [];
 
-            }
-        }
-        if(Auth::check()) {
-            $menus_tree['profile'] = [
-                "url" => route('profile.show'),
-                "name" => __('profile.title'),
-                "isActive" => Route::is('profile.*'),
-                "children" => [],
-            ];
-            $menus_tree['logout'] = [
-                "url" => route('logout'),
-                "name" => __('auth.logout_button'),
-                "isActive" => Route::is('logout'),
-                "children" => [],
-            ];
-        } else {
-            $menus_tree['login'] = [
-                "url" => route('login'),
-                "name" => __('view.components.login.button'),
-                "isActive" => Route::is('login'),
-                "children" => [],
-            ];
-            $menus_tree['register'] = [
-                "url" => route('register'),
-                "name" => __('view.components.register.button'),
-                "isActive" => Route::is('register'),
-                "children" => [],
+        foreach (self::GROUPS as $group) {
+            $menus[$group.'.index'] = [
+                'url' => route($group.'.index'),
+                'name' => __($group.'.index'),
+                'isActive' => MenuContext::is($group.'.*'),
+                'children' => $this->childrenOf($group) + $this->currentAsChild($group),
+                'render' => self::RENDERABLE[$group.'.index'] ?? null,
             ];
         }
 
-        $view->with('menus', $menus_tree);
-        $currentRouteName = Route::currentRouteName();
-        $view->with('current_menu', $currentRouteName);
+        $menus += $this->accountMenus();
+
+        $view->with('menus', $menus);
+        $view->with('current_menu', MenuContext::routeName());
         $view->with('menuEnable', session('menu_enable', true));
         $view->with('locales', app(TranslationExporter::class)->locales());
+    }
+
+    /**
+     * 從具名路由表反查某個前綴底下可以放進選單的路由。
+     *
+     * 排除三種：
+     *   - 前綴本身的 index（它是父項）
+     *   - 非 GET（POST/DELETE 放進選單點下去是 405）
+     *   - 帶必填參數（route() 產不出網址，會丟 UrlGenerationException）
+     */
+    protected function childrenOf(string $group): array
+    {
+        $children = [];
+
+        foreach (Route::getRoutes()->getRoutesByName() as $name => $route) {
+            if (! str_starts_with($name, $group.'.') || $name === $group.'.index') {
+                continue;
+            }
+
+            if (! in_array('GET', $route->methods(), true)) {
+                continue;
+            }
+
+            if ($this->hasRequiredParameters($route)) {
+                continue;
+            }
+
+            $children[$name] = [
+                'url' => route($name),
+                'name' => __($name),
+                'isActive' => MenuContext::is($name),
+                'children' => [],
+            ];
+        }
+
+        ksort($children);
+
+        return $children;
+    }
+
+    /**
+     * 把「目前所在的頁面」補成一個子選單項目。
+     *
+     * 專門處理帶參數的明細頁（例如 customer.view/{customer}）——
+     * 那種路由 route() 產不出網址，但人已經在上面了，直接用當前網址即可。
+     * 這是「你在這裡」的定位提示，不是永久的導覽項目。
+     */
+    protected function currentAsChild(string $group): array
+    {
+        $name = MenuContext::routeName();
+
+        if ($name === null || ! str_starts_with($name, $group.'.') || $name === $group.'.index') {
+            return [];
+        }
+
+        // 已經被 childrenOf() 探索到就不重複
+        $route = Route::getRoutes()->getByName($name);
+
+        if ($route === null || ! $this->hasRequiredParameters($route)) {
+            return [];
+        }
+
+        return [
+            $name => [
+                // 走 render-blade 時是目標頁的路徑，一般導頁是當前網址
+                'url' => MenuContext::url(),
+                'name' => $this->currentChildLabel($name),
+                'isActive' => true,
+                'children' => [],
+            ],
+        ];
+    }
+
+    /**
+     * 子選單標籤：優先用路由綁定模型的 name 欄位，
+     * 這樣看到的是「客戶 › 王小明」而不是「客戶 › 檢視」。
+     */
+    protected function currentChildLabel(string $name): string
+    {
+        $label = __($name);
+
+        foreach (MenuContext::parameters() as $parameter) {
+            if (is_object($parameter) && filled($parameter->name ?? null)) {
+                return $label.'：'.$parameter->name;
+            }
+        }
+
+        return $label;
+    }
+
+    /** {param} 是必填，{param?} 不是 */
+    protected function hasRequiredParameters(RoutingRoute $route): bool
+    {
+        return (bool) preg_match('/\{[^}?]+\}/', $route->uri());
+    }
+
+    protected function accountMenus(): array
+    {
+        if (Auth::check()) {
+            return [
+                'profile' => [
+                    'url' => route('profile.show'),
+                    'name' => __('profile.title'),
+                    'isActive' => MenuContext::is('profile.*'),
+                    'children' => [],
+                    'render' => self::RENDERABLE['profile.show'] ?? null,
+                ],
+                'logout' => [
+                    'url' => route('logout'),
+                    'name' => __('auth.logout_button'),
+                    'isActive' => MenuContext::is('logout'),
+                    'children' => [],
+                ],
+            ];
+        }
+
+        return [
+            'login' => [
+                'url' => route('login'),
+                'name' => __('view.components.login.button'),
+                'isActive' => MenuContext::is('login'),
+                'children' => [],
+            ],
+            'register' => [
+                'url' => route('register'),
+                'name' => __('view.components.register.button'),
+                'isActive' => MenuContext::is('register'),
+                'children' => [],
+            ],
+        ];
     }
 }

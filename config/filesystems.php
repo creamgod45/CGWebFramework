@@ -42,8 +42,10 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
-            'visibility' => 'public',
-            'throw' => false,
+            // 不指定 visibility：指定的話 Flysystem 寫完會 chmod，
+            // 而 Windows/WSL bind mount 不支援 chmod，會丟 UnableToSetVisibility。
+            // 不指定時檔案沿用 umask（0644），nginx 一樣讀得到。
+            'throw' => true,
             'report' => false,
         ],
 

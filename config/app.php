@@ -125,5 +125,13 @@ return [
 
 
     'auth_route_name' => 'customer.index',
-    'render_blade' => env('APP_RENDER_BLADDES', true),
+    'render_blade' => env('APP_RENDER_BLADE', true),
+
+    /*
+     * 壓掉輸出 HTML 的縮排。實測 gzip 之後大約再省 9%，
+     * 小片段（notify toast 這種）比例更高一點。
+     *
+     * 壞掉時的 kill switch：APP_MINIFY_HTML=false
+     */
+    'minify_html' => env('APP_MINIFY_HTML', true),
 ];

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FileDrop — 純 HTML 版</title>
+
+<!--
+    FileDrop 不需要 Laravel。它只認三樣東西：
+
+      1. 一個帶 data-filedrop 的容器（要有 id）
+      2. 容器內一個 <script type="application/json" data-filedrop-config> 設定
+      3. 容器內若干 data-filedrop-* 的錨點元素
+
+    Blade 元件做的事就是把上面這些產生出來而已。這份檔案是同樣結果的手寫版，
+    可以直接複製到 Rails / Django / Express / 純靜態頁面使用。
+
+    JS 只讀容器內的 JSON，不讀任何 window 變數，所以同一頁可以放很多個實例。
+-->
+
+<!-- 分塊請求要帶 CSRF。非 Laravel 的話換成你的框架的 token 名稱，
+     並同步改 uploader.js 的 headers()（或用 extra.uploader 換掉整個傳輸層） -->
+<meta name="csrf-token" content="PUT-YOUR-CSRF-TOKEN-HERE">
+
+<link rel="stylesheet" href="/build/assets/app.css">
+</head>
+<body>
+
+<h1>FileDrop 純 HTML 示範</h1>
+
+<form action="/your-endpoint" method="POST" enctype="multipart/form-data">
+
+    <!-- ============================================================
+         最小可用版本
+         ============================================================ -->
+    <div class="cg-filedrop cg-filedrop--filepond" id="fd-basic" data-filedrop>
+
+        <!--
+            設定。type 是 application/json 不是 text/javascript，
+            所以瀏覽器不會執行它，只是資料載體。
+
+            內容若含使用者資料，記得跟 Blade 一樣做 HTML 逃逸
+            （</script> 出現在字串裡會提早結束這個標籤）。
+        -->
+        <script type="application/json" data-filedrop-config>
+        {
+            "id": "fd-basic",
+            "name": "attachments",
+
+            "layout": "filepond",
+            "behavior": "auto",
+
+            "multiple": true,
+            "maxFiles": 5,
+            "maxSize": 20971520,
+            "chunkSize": 1048576,
+            "concurrency": 1,
+
+            "accept": ["image/*", "video/mp4", ".pdf"],
+
+            "preview":   { "image": true, "video": true, "audio": true },
+            "thumbnail": { "width": 160, "height": 160, "fit": "cover" },
+
+            "animate": true,
+            "dropzone": true,
+            "probe": true,
+            "guard": "strict",
+            "retry": { "times": 3, "backoff": 600 },
+
+            "existing": [],
+            "template": null,
+            "hooks": {},
+            "extra": {},
+
+            "endpoints": {
+                "init":     "/file-drop/init",
+                "chunk":    "/file-drop/chunk",
+                "complete": "/file-drop/complete",
+                "abort":    "/file-drop/abort",
+                "remove":   "/file-drop/remove",
+                "status":   "/file-drop/status"
+            },
+
+            "lang": {
+                "drop": "把檔案拖進來，或",
+                "browse": "選擇檔案",
+                "upload": "開始上傳",
+                "upload_all": "全部上傳（:count）",
+                "cancel": "中斷",
+                "retry": "重試",
+                "remove": "移除",
+                "rename": "重新命名",
+                "rename_hint": "顯示名稱",
+                "empty": "尚未選擇檔案",
+                "queue": "佇列：:done / :total",
+                "columns": {
+                    "name": "檔名", "size": "大小",
+                    "status": "狀態", "actions": "操作"
+                },
+                "status": {
+                    "idle": "待處理", "invalid": "不符合條件",
+                    "queued": "等待上傳", "uploading": "上傳中",
+                    "paused": "已暫停", "finalizing": "處理中",
+                    "done": "完成", "failed": "失敗", "cancelled": "已中斷"
+                },
+                "errors": {
+                    "too_many": "最多只能上傳 :max 個檔案",
+                    "too_large": "檔案超過 :max",
+                    "bad_type": "不支援的檔案格式",
+                    "offset": "傳輸位置不同步，已自動續傳",
+                    "network": "連線中斷",
+                    "server": "伺服器錯誤（:status）",
+                    "aborted": "已由使用者中斷"
+                },
+                "server_busy": "伺服器忙碌中，稍候繼續…",
+                "guard": {
+                    "blocked": "還有檔案正在上傳，請等待完成或先移除再送出。",
+                    "blocked_failed": "有檔案上傳失敗，請重試或移除後再送出。"
+                }
+            }
+        }
+        </script>
+
+        <!-- 上傳完成的檔案 id 會被寫進這裡，隨表單一起送出。
+             multiple 時 name 自動變成 attachments[] -->
+        <div data-filedrop-inputs hidden></div>
+
+        <!-- file input 放在拖放區「外面」：dropzone 設成 false 時整個 zone 不會渲染，
+             但 input 是唯一開得了檔案挑選器的東西，必須永遠存在 -->
+        <input type="file" class="cg-filedrop-input" data-filedrop-file multiple
+               accept="image/*,video/mp4,.pdf" hidden>
+
+        <!-- 拖放區。tabindex + role 讓鍵盤也能觸發。
+             dropzone: false 時整段拿掉，改在 footer 放一顆 data-filedrop-browse；
+             dropzone: "auto" 時保留，由 JS 依佇列數量切換 hidden -->
+        <div class="cg-filedrop-zone" data-filedrop-zone tabindex="0" role="button"
+             aria-describedby="fd-basic-hint">
+            <svg class="cg-filedrop-icon" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+
+            <p class="cg-filedrop-hint" id="fd-basic-hint">
+                把檔案拖進來，或
+                <button type="button" class="cg-filedrop-browse" data-filedrop-browse>
+                    選擇檔案
+                </button>
+            </p>
+        </div>
+
+        <!-- 元件層級提示：超量、格式不符等不屬於單一檔案的訊息。
+             省略的話 JS 會自己補一個，但要自訂樣式建議自己放 -->
+        <p class="cg-filedrop-notice" data-filedrop-notice role="status"
+           aria-live="polite" hidden></p>
+
+        <!-- 檔案項目由 JS 產生後塞進來 -->
+        <div class="cg-filedrop-list" data-filedrop-list role="list">
+            <p class="cg-filedrop-empty" data-filedrop-empty>尚未選擇檔案</p>
+        </div>
+
+        <div class="cg-filedrop-foot">
+            <span class="cg-filedrop-queue" data-filedrop-queue aria-live="polite"></span>
+            <!-- 備援選檔鈕：拖放區收起或關閉時由 JS 顯示。
+                 少了它，dropzone:false / "auto" 收起後就沒有入口了 -->
+            <button type="button" class="form-input-button fit"
+                    data-filedrop-browse data-filedrop-browse-fallback hidden>
+                選擇檔案
+            </button>
+
+            <!-- behavior 是 manual 時才需要這顆；auto 的話可以整個拿掉 -->
+            <button type="button" class="form-input-button fit" data-filedrop-start hidden>
+                開始上傳
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ============================================================
+         表格版型 + 手動上傳 + 自訂項目樣板
+         ============================================================ -->
+    <div class="cg-filedrop cg-filedrop--table" id="fd-table" data-filedrop>
+
+        <script type="application/json" data-filedrop-config>
+        {
+            "id": "fd-table",
+            "name": "documents",
+            "layout": "table",
+            "behavior": "manual",
+            "multiple": true,
+            "maxFiles": 20,
+            "maxSize": 104857600,
+            "chunkSize": 2097152,
+            "concurrency": 2,
+            "accept": [".pdf", ".docx", ".xlsx"],
+            "preview": { "image": false, "video": false, "audio": false },
+            "thumbnail": { "width": 96, "height": 96, "fit": "contain" },
+            "animate": false,
+            "dropzone": "auto",
+            "probe": true,
+            "guard": "pending",
+            "retry": { "times": 5, "backoff": 1000 },
+            "existing": [
+                {
+                    "id": 42,
+                    "name": "去年度報表.pdf",
+                    "size": 348112,
+                    "mime": "application/pdf",
+                    "url": "/storage/filedrop/files/xxxx.pdf"
+                }
+            ],
+            "hooks": {
+                "complete": "console.log('done', detail.result.name)",
+                "allDone":  "console.log('queue drained')"
+            },
+            "extra": {},
+            "endpoints": {
+                "init": "/file-drop/init", "chunk": "/file-drop/chunk",
+                "complete": "/file-drop/complete", "abort": "/file-drop/abort",
+                "remove": "/file-drop/remove", "status": "/file-drop/status"
+            },
+            "lang": { "empty": "沒有文件", "upload_all": "上傳全部（:count）" }
+        }
+        </script>
+
+        <div data-filedrop-inputs hidden></div>
+
+        <div class="cg-filedrop-zone" data-filedrop-zone tabindex="0" role="button">
+            <p>拖曳文件或
+                <button type="button" data-filedrop-browse>選擇</button>
+            </p>
+            <input type="file" data-filedrop-file multiple accept=".pdf,.docx,.xlsx" hidden>
+        </div>
+
+        <!-- 表格版才需要表頭，其他版型不用 -->
+        <div class="cg-filedrop-head" aria-hidden="true">
+            <span>檔名</span><span>大小</span><span>狀態</span><span>操作</span>
+        </div>
+
+        <div class="cg-filedrop-list" data-filedrop-list role="list">
+            <p class="cg-filedrop-empty" data-filedrop-empty>沒有文件</p>
+        </div>
+
+        <div class="cg-filedrop-foot">
+            <span data-filedrop-queue aria-live="polite"></span>
+            <button type="button" data-filedrop-start hidden>開始上傳</button>
+        </div>
+
+        <!--
+            自訂項目樣板。JS 只認 data-slot / data-action / data-rename / data-item，
+            其餘的 class 與結構隨你排。沒有這個 <template> 就用內建版面。
+
+            可用的 data-slot：preview size status error bar cancel retry remove
+            可用的 data-action：cancel retry remove
+        -->
+        <template data-filedrop-template>
+            <div class="my-row" data-item role="listitem">
+                <span class="my-name">
+                    <input data-rename type="text">
+                </span>
+                <span data-slot="size"></span>
+                <span>
+                    <b data-slot="status"></b>
+                    <small data-slot="error"></small>
+                    <i class="my-bar"><span data-slot="bar"></span></i>
+                </span>
+                <span class="my-actions">
+                    <button type="button" data-action="cancel" data-slot="cancel"></button>
+                    <button type="button" data-action="retry"  data-slot="retry"></button>
+                    <button type="button" data-action="remove" data-slot="remove"></button>
+                </span>
+            </div>
+        </template>
+    </div>
+
+    <button type="submit">送出表單</button>
+</form>
+
+
+<script type="module">
+// ---------------------------------------------------------------
+// 啟動。打包過的 app.js 已經包含自動啟動（DOMContentLoaded + cg:rendered），
+// 這裡示範手動控制的寫法，適合動態插入容器的情境。
+// ---------------------------------------------------------------
+import boot, { instanceOf } from '/build/assets/FileDrop/index.js';
+
+boot(document);
+
+// 對外互動一律走 DOM 事件，沒有全域變數
+document.addEventListener('cg:filedrop:ready', (e) => {
+    console.log('實例就緒', e.detail.instance.settings.id);
+});
+
+document.addEventListener('cg:filedrop:progress', (e) => {
+    const { item, ratio } = e.detail;
+    console.log(item.name, Math.round(ratio * 100) + '%');
+});
+
+document.addEventListener('cg:filedrop:complete', (e) => {
+    console.log('完成', e.detail.result);
+});
+
+document.addEventListener('cg:filedrop:failed', (e) => {
+    console.warn('失敗', e.detail.error, '會重試？', e.detail.willRetry);
+});
+
+// guard 擋下表單送出時
+document.addEventListener('cg:filedrop:blocked', (e) => {
+    console.warn('送出被擋', e.detail.message, e.detail.items);
+});
+
+// 需要實例本身（例如程式化清空）時，從容器取
+const basic = instanceOf(document.getElementById('fd-basic'));
+console.log('目前佇列', basic?.items.length);
+</script>
+
+</body>
+</html>
