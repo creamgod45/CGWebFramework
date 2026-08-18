@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // append：確保排在 StartSession 之後才讀得到 session
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
+
+            // 壓掉整頁回應的 HTML 縮排。放最後 —— 它要處理的是
+            // 前面所有中介層都跑完之後的最終內容
+            \App\Http\Middleware\CompressHtmlResponse::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -70,6 +70,20 @@ class AppServiceProvider extends ServiceProvider
             fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::auto({$expression}); ?>"
         );
 
+        /*
+         * 與 renderAuto 相對：伺服器端就地渲染，省掉瀏覽器的第二趟請求。
+         * 這個 directive 輸出的是「內容」而不是屬性，所以要放在標籤之間，
+         * 不是放在開始標籤裡面。
+         *
+         *   <div id="detail">
+         *       @renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
+         *   </div>
+         */
+        Blade::directive(
+            'renderInline',
+            fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::inline({$expression}); ?>"
+        );
+
         Blade::directive(
             'cgEvent',
             fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::on({$expression}); ?>"

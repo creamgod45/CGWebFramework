@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RenderBladeRequest;
+use App\Support\HtmlMinifier;
 use App\Support\MenuContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Session;
@@ -15,55 +16,127 @@ use Illuminate\Support\Str;
  *   1. name 必須是用了 CanRenderCallSafely 的 Controller（ViewControllerCallableRule）
  *      — 白名單是「能力」而不是路徑，杜絕任意 view 渲染
  *   2. key 是存在 session 的一次性 token（ValidatorRenderBladeCSRF）
- *      — 獨立於 Laravel CSRF，用完即換
+ *      — 獨立於 Laravel CSRF，用完即棄
+ *
+ * token 為什麼是「池」而不是單一值：
+ *
+ * 原本 session 裡放一個字串，每次回應就換掉。這在兩種情況下必定失敗 ——
+ *
+ *   1. 併發：兩個 renderBlade 同時發出，都讀到同一份 meta token。第一個
+ *      回來就把它換掉，第二個帶著舊值到達，驗證失敗。renderBladeAuto 用
+ *      Promise.all 併發送出，頁面上有兩個自動容器就會踩到；一個容器載入
+ *      途中去點編輯也會。
+ *
+ *   2. 多分頁：兩個分頁共用同一個 session。A 分頁渲染一次就把 token 換了，
+ *      B 分頁手上的值永遠對不上，之後完全不能用。
+ *
+ * 改成保留最近 POOL 個 token：每次頁面渲染發一個新的，每次請求消耗一個。
+ * 「一次性」的語意完整保留 —— 同一個 token 用第二次照樣失敗，
+ * 只是不再因為「別人用過」而失效。
  */
 class RenderBladeController extends Controller
 {
+    /**
+     * 同時有效的 token 數。
+     *
+     * 每次完整頁面渲染會發一個，超出就淘汰最舊的。太小會讓「開很久沒動的
+     * 分頁」失效；太大則 session 變肥（一個 token 64 bytes，16 個約 1KB）。
+     */
+    protected const POOL = 16;
+
     /** session 欄位名 */
     public static function key(): string
     {
         return Session::getName().'_render_before';
     }
 
-    /** 目前的 token，沒有就開一個 */
-    public static function token(): string
-    {
-        $token = Session::get(self::key());
-
-        return is_string($token) && $token !== '' ? $token : self::regen();
-    }
-
-    /** 頁面渲染前呼叫，確保 token 存在 */
+    /**
+     * 頁面渲染前呼叫（layout 的 meta 標籤）。
+     *
+     * 每次都發新的、不共用 —— 兩個分頁各自拿到自己的 token，
+     * 誰先用都不會把對方弄壞。
+     */
     public static function renderBefore(): string
     {
-        return self::token();
+        return self::issue();
     }
 
-    /** 換一組新 token */
-    public static function regen(): string
+    /** 發一個新 token 放進池子 */
+    public static function issue(): string
     {
-        $value = Str::random(64);
+        $pool = self::pool();
+        $pool[] = $value = Str::random(64);
 
-        Session::put(self::key(), $value);
+        Session::put(self::key(), array_slice($pool, -self::POOL));
 
         return $value;
     }
 
-    /** 定值比對，避免比對耗時洩漏 token 內容 */
+    /** 只驗證、不消耗。給 validation rule 用 */
     public static function validateValue($value): bool
     {
-        $expected = Session::get(self::key());
+        return is_string($value) && $value !== '' && self::find($value) !== null;
+    }
 
-        if (! is_string($expected) || ! is_string($value) || $expected === '') {
+    /**
+     * 消耗一個 token；用過就從池子移除，這是「一次性」的實作點。
+     *
+     * false 代表池子裡找不到 —— 已經被用掉，或從來沒發過。
+     */
+    public static function consume(string $value): bool
+    {
+        $index = self::find($value);
+
+        if ($index === null) {
             return false;
         }
 
-        return hash_equals($expected, $value);
+        $pool = self::pool();
+        unset($pool[$index]);
+
+        Session::put(self::key(), array_values($pool));
+
+        return true;
+    }
+
+    /** 定值比對，避免比對耗時洩漏 token 內容 */
+    protected static function find(string $value): ?int
+    {
+        foreach (self::pool() as $index => $candidate) {
+            if (hash_equals($candidate, $value)) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 池子內容。
+     *
+     * 舊版存的是單一字串，升級後第一次讀會拿到 string，這裡一併吸收掉，
+     * 那些 session 在下一次頁面渲染時會補發新 token。
+     */
+    protected static function pool(): array
+    {
+        $pool = Session::get(self::key());
+
+        if (is_string($pool) && $pool !== '') {
+            return [$pool];
+        }
+
+        return is_array($pool)
+            ? array_values(array_filter($pool, fn ($value) => is_string($value) && $value !== ''))
+            : [];
     }
 
     public function renderBlade(RenderBladeRequest $request): JsonResponse
     {
         $validated = $request->validated();
+
+        // 驗證規則只確認 token 存在，實際消耗在這裡。
+        // 同一個 token 送第二次會在這一步失敗（正常流程不會走到）
+        abort_unless(self::consume($validated['key']), 419, 'render token already consumed');
 
         // 讓片段知道自己代表哪一頁。實際處理請求的路由是 renderBlade，
         // 不設的話選單的 isActive 一律算成 false
@@ -77,13 +150,21 @@ class RenderBladeController extends Controller
             $validated['method'],
         );
 
+        $html = $view->render();
+
+        // 片段是 JSON 的一個欄位，不會經過 CompressHtmlResponse 中介層，
+        // 所以在這裡自己壓一次
+        if (config('app.minify_html')) {
+            $html = HtmlMinifier::compress($html);
+        }
+
         return response()->json([
             'method' => $validated['method'],
             'name' => $validated['name'],
             'target' => $validated['target'] ?? null,
-            'html' => $view->render(),
-            // 一次性：用掉就換，回傳新的讓前端接手
-            'key' => self::regen(),
+            'html' => $html,
+            // 發一個新的給前端接手，讓這個分頁手上永遠有一個沒用過的
+            'key' => self::issue(),
         ]);
     }
 }

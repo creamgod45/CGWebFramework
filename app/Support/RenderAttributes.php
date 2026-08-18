@@ -58,6 +58,42 @@ class RenderAttributes
     }
 
     /**
+     * 伺服器端就地渲染，不發第二趟請求。
+     *
+     *   <div id="detail">
+     *       @renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
+     *   </div>
+     *
+     * 與 @renderAuto 的差別只在時機：controller 與 params 在渲染這一層
+     * 就已經知道了，沒有理由讓瀏覽器先收到佔位符、再回頭問一次。
+     * 省下的是一趟 RTT，不是位元組。
+     *
+     * 什麼時候還是該用 @renderAuto：內容很重而且不一定會被看到
+     * （tab 切換、摺疊區塊），或需要顯示載入骨架。
+     *
+     * 走的是同一個 renderCallSafely()，所以 policy、abort 條件、
+     * params 型別都與 render-blade 路徑完全一致 —— 兩條路不會漂移。
+     */
+    public static function inline(
+        string $controller,
+        array $params = [],
+        string $method = 'components',
+    ): HtmlString {
+        // inline 不經過 ViewControllerCallableRule，所以白名單檢查
+        // 不能只在 debug 開 —— 這是唯一的把關點
+        $class = self::controller($controller, strict: true);
+
+        // render-blade 的 params 只收字串（params.* 的驗證規則），
+        // 這裡跟著轉型，兩條路徑拿到的型別才一樣
+        $view = app($class)->renderCallSafely(
+            array_map(fn ($value) => $value === null ? '' : (string) $value, $params),
+            $method,
+        );
+
+        return new HtmlString($view->render());
+    }
+
+    /**
      * 綁一般的 CGEvent。
      *
      *   <button @cgEvent('customerSave')>
@@ -96,9 +132,10 @@ class RenderAttributes
      * 沒有 CanRenderCallSafely 的話 ViewControllerCallableRule 會在執行期回 422，
      * 那時只看得到一個模糊的「not supported yet.」，很難查。
      */
-    protected static function controller(string $controller): string
+    protected static function controller(string $controller, bool $strict = false): string
     {
-        if (config('app.debug') && ! in_array(CanRenderCallSafely::class, class_uses_recursive($controller), true)) {
+        // $strict：呼叫端沒有執行期的白名單保護（inline），一律要檢查
+        if (($strict || config('app.debug')) && ! in_array(CanRenderCallSafely::class, class_uses_recursive($controller), true)) {
             throw new \InvalidArgumentException(
                 $controller.' 不能被 render-blade 呼叫：缺少 '.CanRenderCallSafely::class
             );
