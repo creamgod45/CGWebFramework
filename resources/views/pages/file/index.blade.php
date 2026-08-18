@@ -1,4 +1,4 @@
 @extends('layouts.base-ui-layout')
 @section('body')
-    你好
+    @include('partials.file.list')
 @endsection

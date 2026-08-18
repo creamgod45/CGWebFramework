@@ -19,6 +19,12 @@ return [
         'avatar_remove' => 'Remove avatar',
         'password_show' => 'Show password',
         'password_hide' => 'Hide password',
+        'phone' => 'Phone',
+        'address' => 'Address',
+        'city' => 'City',
+        'state' => 'State',
+        'country' => 'Country',
+        'zip_code' => 'Zip code',
     ],
     'notify' => [
         'register_confirm' => 'Create the account with :email?',
@@ -50,4 +56,7 @@ return [
     ],
     'english' => 'English',
     'Traditional Chinese' => 'Traditional Chinese',
+    'customer' => [
+        'submit' => 'Create Customer',
+    ],
 ];

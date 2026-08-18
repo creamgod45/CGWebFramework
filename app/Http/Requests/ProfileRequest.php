@@ -17,6 +17,8 @@ class ProfileRequest extends FormRequest
             'name' => ['required', 'string', 'min:1', 'max:64'],
             // mimes 是靠實際內容判斷，不是看副檔名
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            // FileDrop 完成後送來的檔案 id；擁有權與型別在 controller 再驗一次
+            'avatar_file' => ['nullable', 'integer', 'exists:file,id'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
     }

@@ -1,4 +1,6 @@
 import CGEvent from './Events/Event.js';
+import { report, renderErrorCard } from './debug.js';
+import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
@@ -63,6 +65,11 @@ function activate(root, payload) {
 
     CGEvent.bind(root);
 
+    // 插進來的內容可能還有自動渲染容器
+    if (window.renderBladeAuto) {
+        window.renderBladeAuto(root);
+    }
+
     document.dispatchEvent(new CustomEvent('cg:rendered', {
         detail: { root: root, ...payload },
         bubbles: true,
@@ -70,6 +77,55 @@ function activate(root, payload) {
 
     return root;
 }
+
+/** data-param-xxx="1" → params[xxx]=1 */
+function paramsOf(element) {
+    const params = {};
+
+    Object.keys(element.dataset).forEach((key) => {
+        if (key.startsWith('param') && key !== 'param') {
+            const name = key.slice(5);
+            params[name.charAt(0).toLowerCase() + name.slice(1)] = element.dataset[key];
+        }
+    });
+
+    return params;
+}
+
+/**
+ * 頁面載入時自動渲染的容器：
+ *
+ *   <div id="x" data-render-auto
+ *        data-render-name="App\Http\Controllers\CustomerController"
+ *        data-param-id="3" data-param-mode="detail"></div>
+ *
+ * 需要 id，因為 renderBlade 是靠 CSS 選擇器決定插入位置。
+ * 渲染完成後移除 data-render-auto，避免巢狀內容被重複觸發。
+ */
+window.renderBladeAuto = function (root) {
+    const hosts = (root || document).querySelectorAll('[data-render-auto]');
+
+    return Promise.all(Array.from(hosts).map((host) => {
+        if (!host.id) {
+            console.warn('renderBladeAuto：容器需要 id', host);
+            return Promise.resolve(null);
+        }
+
+        host.removeAttribute('data-render-auto');
+
+        return window.renderBlade({
+            name: host.dataset.renderName,
+            method: host.dataset.renderMethod || 'components',
+            target: '#' + host.id,
+            params: paramsOf(host),
+            element: host,
+        }).catch(() => {
+            // renderBlade 內部已經回報並在容器留下錯誤卡，這裡只是不讓
+            // Promise.all 因為單一容器失敗就整個 reject
+            return null;
+        });
+    }));
+};
 
 function resolveTarget(target) {
     if (!target) {
@@ -157,9 +213,22 @@ window.renderBlade = function (options) {
         body.append('target', String(config.target));
     }
 
+    // 目標網址：伺服器靠它反解路由，選單的 isActive 才會亮對
+    if (config.url) {
+        body.append('url', String(config.url));
+    }
+
     Object.entries(config.params || {}).forEach(([key, value]) => {
         body.append('params[' + key + ']', value === null ? '' : String(value));
     });
+
+    // 目標容器標記忙碌中，輔助技術與 CSS 都用得到
+    const busyHost = resolveTarget(config.target);
+    if (busyHost) {
+        busyHost.setAttribute('aria-busy', 'true');
+    }
+
+    progressStart();
 
     return fetch(meta('render-url'), {
         method: 'POST',
@@ -172,22 +241,36 @@ window.renderBlade = function (options) {
         },
     })
         .then((response) => {
-            if (response.status === 422) {
-                // 把驗證訊息帶出來，不然只看到一個 422 很難查
-                return response.json().catch(() => ({})).then((body) => {
-                    const error = new Error(
-                        'renderBlade 驗證失敗：'
-                        + Object.values(body.errors || {}).flat().join(' / ')
-                    );
+            if (response.ok) {
+                return response.json();
+            }
+
+            // 非 2xx 一律解析 body。Laravel 在 APP_DEBUG=true 會回
+            // { message, exception, file, line, trace }，那是最有價值的線索
+            return response.json().catch(() => ({})).then((body) => {
+                const error = new Error(
+                    body.message || ('renderBlade HTTP ' + response.status)
+                );
+
+                error.status = response.status;
+
+                if (response.status === 422) {
                     error.name = 'ValidationError';
                     error.errors = body.errors || {};
-                    throw error;
-                });
-            }
-            if (!response.ok) {
-                throw new Error('renderBlade HTTP ' + response.status);
-            }
-            return response.json();
+                    error.message = 'renderBlade 驗證失敗：'
+                        + Object.values(body.errors || {}).flat().join(' / ');
+                } else if (body.exception) {
+                    error.name = 'ServerError';
+                    error.server = {
+                        exception: body.exception,
+                        file: body.file,
+                        line: body.line,
+                        trace: body.trace,
+                    };
+                }
+
+                throw error;
+            });
         })
         .then((payload) => {
             // token 一次性，伺服器已經換過，這裡跟上
@@ -198,6 +281,36 @@ window.renderBlade = function (options) {
             const root = placers[method](payload.html, config.target, config);
 
             return activate(root, payload);
+        })
+        .finally(() => {
+            progressDone();
+
+            // page 模式把 body 換掉了，指示條節點也跟著消失，要重建
+            if (method === 'page') {
+                progressReset();
+            } else if (busyHost && busyHost.isConnected) {
+                busyHost.removeAttribute('aria-busy');
+            }
+        })
+        .catch((error) => {
+            // 統一回報：console 分組 + 注入點顯示錯誤卡 + cg:error 事件
+            report(error, {
+                scope: 'renderBlade',
+                element: config.element || null,
+                request: {
+                    name: config.name,
+                    method: method,
+                    target: config.target,
+                    params: config.params,
+                },
+            });
+
+            renderErrorCard(resolveTarget(config.target), error, { scope: 'renderBlade' });
+
+            // 標記過的錯誤不再被 unhandledrejection 重複回報
+            error.cgReported = true;
+
+            throw error;
         });
 };
 
@@ -220,15 +333,7 @@ RenderBladeEvent.prototype.constructor = RenderBladeEvent;
 
 RenderBladeEvent.prototype.handle = function (element) {
     const data = element.dataset;
-    const params = {};
-
-    // data-param-xxx="1" → params[xxx]=1
-    Object.keys(data).forEach((key) => {
-        if (key.startsWith('param') && key !== 'param') {
-            const name = key.slice(5);
-            params[name.charAt(0).toLowerCase() + name.slice(1)] = data[key];
-        }
-    });
+    const params = paramsOf(element);
 
     this.lock(element, true);
 
@@ -237,6 +342,7 @@ RenderBladeEvent.prototype.handle = function (element) {
         method: data.renderMethod || 'components',
         target: data.renderTarget,
         params: params,
+        element: element,
     }).finally(() => this.lock(element, false));
 };
 

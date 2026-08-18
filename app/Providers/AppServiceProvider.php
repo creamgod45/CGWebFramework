@@ -7,6 +7,7 @@ use App\Http\ViewComposers\MenuViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
 use App\Support\TranslationExporter;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,14 +34,58 @@ class AppServiceProvider extends ServiceProvider
             key: 'lang',
         );
 
+        $this->registerBladeDirectives();
+
         View::composers([
             // Composer 類別 => 對應的 View (可以是字串或陣列)
             //\App\View\Composers\AdminComposer::class => ['admin.index', 'admin.settings'],
             //\App\View\Composers\UserComposer::class => 'user.*',
-            CustomerViewComposer::class => 'pages.customer.index',
             UserViewComposer::class => '*',
             MenuViewComposer::class => ['components.layout.menu-bar', 'layouts.base-ui-layout'], // 萬用字元
-            UploadViewComposer::class => ['pages.file.index'],
+            UploadViewComposer::class => ['pages.file.index', 'partials.file.list'],
+            // list partial 也要綁：render-blade 直接渲染它時不會經過 pages.customer.index
+            CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list'],
         ]);
+    }
+
+    /**
+     * CGEvent / renderBlade 的屬性 directive。
+     *
+     *   <a href="..." @renderBlade(CustomerController::class, 'page', ['id' => $c->id])>
+     *   <div id="x" @renderAuto(CustomerController::class, 'components', ['id' => 3, 'mode' => 'detail'])>
+     *   <button @cgEvent('customerDelete', ['url' => $url, 'notify-target' => '#host'])>
+     *
+     * 直接把參數原封不動轉給 RenderAttributes，所以具名參數也能用：
+     *   @renderBlade(CustomerController::class, params: ['id' => 3])
+     */
+    protected function registerBladeDirectives(): void
+    {
+        Blade::directive(
+            'renderBlade',
+            fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::render({$expression}); ?>"
+        );
+
+        Blade::directive(
+            'renderAuto',
+            fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::auto({$expression}); ?>"
+        );
+
+        Blade::directive(
+            'cgEvent',
+            fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::on({$expression}); ?>"
+        );
+
+        /*
+         * 快速定義上傳元件：
+         *   @fileDrop('attachments', fn ($d) => $d->multiple(5)->layout('grid')->manual())
+         *
+         * 等同 <x-forms.file-drop :builder="..." />，但少一層元件解析。
+         */
+        Blade::directive('fileDrop', function (string $expression) {
+            return "<?php echo view('components.forms.file-drop', ["
+                ."'builder' => \\App\\Support\\FileDrop\\FileDropBuilder::make({$expression}),"
+                ."'attributes' => new \\Illuminate\\View\\ComponentAttributeBag,"
+                ."])->render(); ?>";
+        });
     }
 }

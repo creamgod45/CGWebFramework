@@ -38,6 +38,36 @@ const uid = () => 'ntf-' + Math.random().toString(36).slice(2, 10);
 
 const label = (key) => window.__('view.notify.actions.' + key);
 
+/**
+ * 動作網址的 scheme 白名單，對齊 PHP 的 ActionBuilder::isSafeUrl()。
+ *
+ * submit() 會 location.assign(url) / form.action = url，`javascript:` 這類
+ * scheme 等於直接執行程式碼。url 可能來自 data-notify-url（伺服器渲染的
+ * markup）或呼叫端傳進來的字串，兩邊都當成不可信處理。
+ */
+function isSafeUrl(url) {
+    const value = String(url == null ? '' : url).trim();
+
+    // // 開頭是 protocol-relative，會被帶去外站
+    if (value === '' || value.startsWith('//')) {
+        return false;
+    }
+
+    // 沒有 scheme 時只收站內絕對路徑
+    if (value.startsWith('/')) {
+        return true;
+    }
+
+    try {
+        const scheme = new URL(value, window.location.origin).protocol;
+
+        return scheme === 'http:' || scheme === 'https:';
+    } catch (error) {
+        return false;
+    }
+}
+
+
 /* ------------------------------------------------------------------ */
 /* Builder：鏡像 PHP 的 NotifyBuilder / ActionBuilder                   */
 /* ------------------------------------------------------------------ */
@@ -63,7 +93,19 @@ class ActionBuilder {
     primary() { return this.style('primary'); }
     danger() { return this.style('danger'); }
     ghost() { return this.style('ghost'); }
-    url(url, method = 'POST') { this.payload.url = url; this.payload.method = method.toUpperCase(); return this; }
+    url(url, method = 'POST') {
+        if (!isSafeUrl(url)) {
+            console.warn('notify：不接受這個動作網址', url);
+
+            return this;
+        }
+
+        this.payload.url = url;
+        this.payload.method = method.toUpperCase();
+
+        return this;
+    }
+
     event(name) { this.payload.event = name; return this; }
     params(params) { this.payload.params = params; return this; }
     destructive(flag = true) { this.payload.destructive = flag; return this; }
@@ -254,14 +296,22 @@ const pending = new Map();
 
 function mount(node, payload) {
     // callout 有 target 就插在該容器，否則跟 toast 一樣進右下角堆疊
-    const host = payload.target ? document.querySelector(payload.target) : stack();
+    let host = payload.target ? document.querySelector(payload.target) : null;
+    let inline = host !== null;
 
-    if (!host) {
-        console.warn('notify：找不到 target ' + payload.target);
-        return Promise.resolve({ key: 'dismiss', payload: payload });
+    if (payload.target && !host) {
+        // 容器不存在就退回堆疊。訊息比版面位置重要，
+        // 尤其這常是刪除確認 —— 直接不顯示等於功能消失
+        console.warn('notify：找不到 target ' + payload.target + '，改用右下角堆疊');
+        host = stack();
+        inline = false;
     }
 
-    payload.target ? host.prepend(node) : host.appendChild(node);
+    if (!host) {
+        host = stack();
+    }
+
+    inline ? host.prepend(node) : host.appendChild(node);
 
     // 強制 reflow 讓 transition 有起點，再切到可見狀態。
     // 不用 requestAnimationFrame —— 分頁在背景時 rAF 不會觸發，
@@ -357,6 +407,13 @@ function handleAction(button) {
 
 /** 有 url 的動作：整頁 POST，讓伺服器決定後續導向 */
 function submit(action) {
+    // dataset 來的 url 沒經過 builder，這裡是導航前最後一道
+    if (!isSafeUrl(action.url)) {
+        console.warn('notify：拒絕導向', action.url);
+
+        return;
+    }
+
     if (action.method === 'GET') {
         window.location.assign(action.url);
         return;

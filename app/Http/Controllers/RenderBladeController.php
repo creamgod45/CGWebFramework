@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RenderBladeRequest;
+use App\Support\MenuContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
@@ -63,6 +64,10 @@ class RenderBladeController extends Controller
     public function renderBlade(RenderBladeRequest $request): JsonResponse
     {
         $validated = $request->validated();
+
+        // 讓片段知道自己代表哪一頁。實際處理請求的路由是 renderBlade，
+        // 不設的話選單的 isActive 一律算成 false
+        MenuContext::fromUrl($validated['url'] ?? null);
 
         /** @var object $controller */
         $controller = app($validated['name']);

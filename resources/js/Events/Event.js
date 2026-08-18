@@ -105,6 +105,25 @@ CGEvent.prototype.payload = function (form) {
     return data;
 };
 
+
+/**
+ * 讓 FileDrop 的 guard 有機會擋下送出。
+ *
+ * guard 掛在 form 的 submit（capture 階段），但用 CGEvent 送出的表單
+ * 走的是 fetch，根本不會有原生 submit 事件，guard 等於沒作用。
+ * 這裡手動派一個可取消的 submit —— 對 form 派事件不會觸發真正的送出，
+ * 只是讓已註冊的 handler 有機會 preventDefault()。
+ *
+ * @returns {boolean} false 表示被擋下來了，不要送
+ */
+CGEvent.prototype.guardSubmit = function (form) {
+    if (!form) {
+        return true;
+    }
+
+    return form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+};
+
 /** 送出 form，Laravel redirect、422、429 都能處理 */
 CGEvent.prototype.post = function (url, data) {
     return fetch(url, {
@@ -122,6 +141,25 @@ CGEvent.prototype.post = function (url, data) {
                 const error = new Error('validation');
                 error.name = 'ValidationError';
                 error.errors = body.errors || {};
+                throw error;
+            });
+        }
+        if (response.status >= 500) {
+            // 帶出 Laravel 的例外結構，debug.js 會把 stack trace 攤開
+            return response.json().catch(() => ({})).then(function (body) {
+                const error = new Error(body.message || ('HTTP ' + response.status));
+                error.name = 'ServerError';
+                error.status = response.status;
+
+                if (body.exception) {
+                    error.server = {
+                        exception: body.exception,
+                        file: body.file,
+                        line: body.line,
+                        trace: body.trace,
+                    };
+                }
+
                 throw error;
             });
         }
@@ -378,7 +416,15 @@ CGEvent.prototype.onError = function (element, error) {
         return null;
     }
 
-    console.error('CGEvent[' + this.name + '] 失敗', error);
+    // 統一走回報層：console 分組、伺服器 stack trace、cg:error 事件
+    if (window.cgReport) {
+        window.cgReport(error, { scope: 'CGEvent[' + this.name + ']', element: element });
+        if (error) {
+            error.cgReported = true;
+        }
+    } else {
+        console.error('CGEvent[' + this.name + '] 失敗', error);
+    }
 
     return null;
 };

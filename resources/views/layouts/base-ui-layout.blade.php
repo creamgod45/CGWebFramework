@@ -7,6 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+    {{-- 前端錯誤回報的詳細程度對齊後端 APP_DEBUG --}}
+    <meta name="app-debug" content="{{ config('app.debug') ? '1' : '0' }}" />
+
     @if(config('app.render_blade'))
         {{-- renderBlade 的一次性 token 與端點；成功渲染後由 JS 就地更新 --}}
         <meta name="render-token" content="{{ \App\Http\Controllers\RenderBladeController::renderBefore() }}" />
@@ -32,7 +35,11 @@
 
 @yield('body')
 
-@include('partials.translations', ['groups' => ['view', 'validation', 'auth']])
+{{--
+    JS 端用 window.__() 取用的語言群組都要列在這裡。
+    漏掉的話 __('file.delete') 會原樣回傳 key，畫面上就看到 "file.delete"。
+--}}
+@include('partials.translations', ['groups' => ['view', 'validation', 'auth', 'customer', 'file']])
 @include('partials.notifications')
 
 @filamentScripts

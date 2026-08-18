@@ -32,17 +32,36 @@ Route::middleware('auth')->group(function () {
             ->render();
     })->name('demo.email.invite');
 
+    /*
+     * FileDrop：分塊上傳。每個端點都要帶 uploadId + token（FileDropToken 發的），
+     * chunk 另外用 offset 對照暫存檔長度擋掉亂序與重放。
+     */
+    Route::prefix('file-drop')->name('filedrop.')->group(function () {
+        $controller = \App\Http\Controllers\FileDropController::class;
+
+        Route::post('init', [$controller, 'fileDropInit'])->name('init');
+        Route::post('chunk', [$controller, 'fileDropChunk'])->name('chunk');
+        Route::post('complete', [$controller, 'fileDropComplete'])->name('complete');
+        Route::post('abort', [$controller, 'fileDropAbort'])->name('abort');
+        Route::post('remove', [$controller, 'fileDropRemove'])->name('remove');
+        Route::get('status', [$controller, 'fileDropStatus'])->name('status');
+    });
+
     Route::prefix('customer')->group(function () {
         Route::get('/index', [\App\Http\Controllers\CustomerController::class, 'index'])->name('customer.index');
+        Route::get('/view/{customer}', [\App\Http\Controllers\CustomerController::class, 'view'])->name('customer.view');
         Route::post('/create', [\App\Http\Controllers\CustomerController::class, 'create'])->name('customer.create');
-        Route::get('/update/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customer.update');
-        Route::get('/delete/{customer}', [\App\Http\Controllers\CustomerController::class, 'delete'])->name('customer.delete');
+        // update / delete 都會改變狀態，必須是 POST；GET 會被瀏覽器預抓或被 <img> 觸發
+        Route::post('/update/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customer.update');
+        Route::post('/delete/{customer}', [\App\Http\Controllers\CustomerController::class, 'delete'])->name('customer.delete');
     });
 
     Route::prefix('file')->group(function () {
         Route::get('/index', [\App\Http\Controllers\UploadController::class, 'index'])->name('file.index');
-        Route::post('/create', [\App\Http\Controllers\UploadController::class, 'create'])->name('file.create');
-        Route::get('/update/{file}', [\App\Http\Controllers\UploadController::class, 'update'])->name('file.update');
-        Route::get('/delete/{file}', [\App\Http\Controllers\UploadController::class, 'delete'])->name('file.delete');
+        Route::get('/view/{file}', [\App\Http\Controllers\UploadController::class, 'view'])->name('file.view');
+        // 建立由 FileDrop 的 /file-drop/complete 負責，這裡沒有 create。
+        // update / delete 會改變狀態，必須是 POST
+        Route::post('/update/{file}', [\App\Http\Controllers\UploadController::class, 'update'])->name('file.update');
+        Route::post('/delete/{file}', [\App\Http\Controllers\UploadController::class, 'delete'])->name('file.delete');
     });
 });

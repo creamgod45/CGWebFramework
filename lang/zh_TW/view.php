@@ -19,6 +19,12 @@ return [
         'avatar_remove' => '移除頭像',
         'password_show' => '顯示密碼',
         'password_hide' => '隱藏密碼',
+        'phone' => '電話',
+        'address' => '地址',
+        'city' => '城市',
+        'state' => '區鎮',
+        'country' => '國家',
+        'zip_code' => '郵遞區號',
     ],
     'notify' => [
         'register_confirm' => '將以 :email 建立帳號，確認無誤嗎？',
@@ -50,4 +56,7 @@ return [
     ],
     'english' => '英文',
     'Traditional Chinese' => '繁體中文',
+    'customer' => [
+        'submit' => '建立客戶',
+    ],
 ];

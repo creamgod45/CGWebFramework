@@ -28,6 +28,8 @@ class RenderBladeRequest extends FormRequest
             'params.*' => ['nullable', 'string', 'max:2048'],
             // components 方式需要知道要塞進哪個元素
             'target' => ['nullable', 'string', 'max:128'],
+            // 換頁後這個片段代表的目標網址；只用來決定選單 isActive
+            'url' => ['nullable', 'string', 'max:2048'],
             'key' => ['required', 'string', new ValidatorRenderBladeCSRF],
         ];
     }

@@ -2,10 +2,22 @@
     @php
         $hasChildren = ! empty($value['children']);
         $isActive = $value['isActive'] ?? false;
+        // MenuViewComposer::RENDERABLE 有列的項目才走 render-blade 換頁，
+        // 其餘保持一般連結（見該常數的註解）
+        $render = $value['render'] ?? null;
     @endphp
     <div class="flyout-menu-item">
         <a href="{{ $value['url'] }}"
-           class="flyout-menu-title @class(['is-active' => $isActive])"
+           @class([
+                'flyout-menu-title' => true,
+                'is-active' => $isActive,
+           ])
+           @if($render)
+               @cgEvent('menuNavigate', [
+                   'render-name' => $render['controller'],
+                   'params' => $render['params'] ?? [],
+               ])
+           @endif
            @if($isActive) aria-current="page" @endif
            @if($hasChildren) aria-haspopup="true" @endif>
             <span>{{ $value['name'] }}</span>

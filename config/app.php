@@ -125,5 +125,5 @@ return [
 
 
     'auth_route_name' => 'customer.index',
-    'render_blade' => env('APP_RENDER_BLADDES', true),
+    'render_blade' => env('APP_RENDER_BLADE', true),
 ];
