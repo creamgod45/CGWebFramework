@@ -13,6 +13,7 @@
 | `render-blade：data-render-blade-object 需要名稱` | 屬性寫了但值是空字串 | 給名稱，它同時是命名空間 |
 | `render-blade：data-render-allow 有不認得的動作 X` | 打錯字 | 只有 `render`、`state:read`、`state:write` |
 | `data-state-class 需要 "key:class" 格式` | 少了冒號 | `data-state-class="advanced:is-open"` |
+| `data-state-init：JSON 格式錯誤` | 值以 `{` 開頭但不是合法 JSON | 檢查引號；或改用 `k=v` 寫法 |
 | `renderBlade.state：X 無法序列化，略過` | 值裡有函式、DOM 節點或循環參照 | 只放能 JSON 化的資料 |
 | `renderBladeAuto：容器需要 id` | `data-render-auto` 的容器沒有 `id` | 加 `id`，renderBlade 靠選擇器決定插入位置 |
 | `calcKey：不認得的按鍵 X` | demo 專用，`data-param-key` 打錯 | — |
@@ -40,8 +41,10 @@
 
 ### 顯示的文字一載入就變空白
 
-已知缺口 #1：`data-state-text` 綁上去時 key 還沒有值，會把元素內原本的文字清掉。
-暫時的作法是在 CGEvent 裡先 `set` 一次初值。見 [spec.md 的已知缺口](spec.md#已知缺口)。
+`data-state-text` 在 key 沒有值時會退回**綁定當下元素裡的文字**，所以模板寫的初值會留著。真的變空白通常是：
+
+- 模板本來就沒寫初值 → 用 `data-state-init="display=0"`
+- 有人 `set(key, '')` 或 `set(key, null)` → 那是真的把值設成空字串，不是 fallback
 
 ### 重新渲染後狀態不見了
 
@@ -61,6 +64,12 @@ state.scope('customerForm').clear();
 ### 使用者打字打到一半被蓋掉
 
 正常情況不會 —— 綁定層在該欄位有 focus 時不覆蓋。會發生的是：欄位失去 focus 後別處寫了同一個 key。檢查是不是有兩個地方在寫同一個 key。
+
+### `data-state-init` 沒有生效
+
+- 值裡有空白（`data-state-init="title=hello world"`）→ 會被切成兩組。改用 JSON 物件寫法。
+- key 已經有值 → 這是設計：`init` 只在 key 不存在時寫入。要強制重設用 `scope.clear()`。
+- 該元素沒有 `state:write` 權限 → console 有拒絕訊息。
 
 ### 同一頁兩個元件互相干擾
 

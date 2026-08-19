@@ -26,7 +26,8 @@
             名稱同時是狀態命名空間，所以底下第二台完全不會互相干擾。
         --}}
         <section class="calc" id="calc-a"
-                 @renderObject('calcA', ['render', 'state:read', 'state:write'])>
+                 @renderObject('calcA', ['render', 'state:read', 'state:write'])
+                 data-state-init="display=0 memory=0 showTape=false">
             <h2>第一台（名稱 calcA）</h2>
 
             {{-- 顯示器：零 JS。值由 calcKey 事件寫進狀態，這裡只是跟著變 --}}
@@ -103,7 +104,8 @@
             兩台的狀態互不相干 —— 命名空間是從 data-render-blade-object 取的。
         --}}
         <section class="calc" id="calc-b"
-                 @renderObject('calcB', ['render', 'state:read', 'state:write'])>
+                 @renderObject('calcB', ['render', 'state:read', 'state:write'])
+                 data-state-init='{"display": 0, "memory": 0}'>
             <h2>第二台（名稱 calcB）</h2>
 
             <output class="calc-display" data-state-text="display">0</output>
@@ -139,6 +141,8 @@
                 <li><strong>宣告式的邊界</strong>：顯示、開關、表單值零 JS；會算東西的一律寫成 CGEvent。</li>
                 <li><strong>衍生值要自己算</strong>：display = entry + precision，綁定層沒有 computed。</li>
                 <li><strong>清單也要自己組</strong>：紙帶是拼成字串再交給 <code>data-state-text</code>。</li>
+                <li><strong>初值宣告在容器上</strong>：<code>data-state-init</code> 兩種寫法各示範一台，
+                    只在 key 不存在時寫入，所以重新渲染不會蓋掉已經按出來的值。</li>
                 <li><strong>伺服器不信任狀態</strong>：送過去的只有明挑的三個值，型別、運算子、除以零都在後端再驗一次。</li>
                 <li><strong>預設不給權</strong>：第三台沒有物件包住，按了只有 console 訊息。</li>
             </ul>

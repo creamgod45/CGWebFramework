@@ -168,11 +168,34 @@ flowchart TD
 | `data-state-class` | `[!]key:className` | `state:read` | 狀態 → `classList.toggle` | — |
 | `data-state-set` | `key=值` | `state:write` | DOM → 狀態 | `click` |
 | `data-state-toggle` | `key` | `state:write` | DOM → 狀態 | `click` |
+| `data-state-init` | `k=v[ k=v]*` 或 JSON 物件 | `state:write` | 一次性寫入 | — |
 
 - `!` 前綴：把值取反之後再套用（只有輸出型的三個支援）。
 - `@` 前綴：跳出命名空間走全域 key。可與 `!` 併用：`!@theme`。
 - `data-state-class` 用**最後一個冒號**切開 key 與 class 名（所以 `@theme:dark:is-on` 的 key 是 `@theme:dark`）。格式不對 → warn 並略過。
 - `data-state-set` 的值先試 `JSON.parse`：`1` → 數字、`true` → 布林、`"x"` → 字串 `x`、`list` → 字串 `list`。
+- 屬性裡**沒有運算式**。唯一的運算子是 `!`。沒有 `a+b`、沒有 `tab=='list'`、沒有字串插值 —— 要算東西寫成 CGEvent。
+
+### 4.1.1 `data-state-init`
+
+```blade
+<section @renderObject('calcA', ['state:read', 'state:write'])
+         data-state-init="display=0 memory=0 showTape=false">
+
+<section @renderObject('calcB', [...])
+         data-state-init='{"display": 0, "memory": 0}'>
+```
+
+| 規則 | 說明 |
+|---|---|
+| 寫入時機 | `bindState()` 掃描的**最前面**，早於所有顯示型綁定 |
+| 覆蓋策略 | **只在 key 不存在時寫入**。重新渲染不會蓋掉使用者已經操作出來的值 |
+| `k=v` 形式 | 空白或逗號分隔多組；值走 `JSON.parse` fallback 字串；**值不能含空白** |
+| 省略 `=` | `data-state-init="ready"` 等同 `ready=true` |
+| JSON 形式 | 第一個字元是 `{` 就整串 `JSON.parse`。值可以含空白、可以是陣列或物件 |
+| 格式錯誤 | JSON parse 失敗 → `console.warn`，整個屬性略過 |
+| 權限 | 要 `state:write` |
+| 位置 | 任何元素都可以，慣例寫在物件容器上，一次宣告完這塊 UI 的初值 |
 
 ### 4.2 `data-state-bind` 的型別對應
 
@@ -190,9 +213,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["bindState(root)"] --> B["sweep()：把 isConnected === false<br/>的訂閱全部退掉"]
-    B --> C["querySelectorAll 六種屬性"]
-    C --> D{"permit() 通過？"}
+    A["bindState(root)"] --> B["sweep()：把 isConnected === false<br/>的訂閱全部退掉，並鬆開 slot"]
+    B --> N["data-state-init：<br/>把還不存在的 key 寫進去"]
+    N --> C["querySelectorAll 其餘六種屬性"]
+    C --> S{"這個元素的<br/>這個 slot 綁過了？"}
+    S -->|是| X
+    S -->|否| D{"permit() 通過？"}
     D -->|否| X["略過（已 warn）"]
     D -->|是| E{"是輸出型<br/>(text/show/class)？"}
     E -->|是| F["立刻用現值畫一次"]
@@ -228,11 +254,28 @@ flowchart TD
 state 有值  >  HTML 的 value/checked  >  不動
 ```
 
-對**輸出型**（`text` / `show` / `class`）：綁定當下一律用 `state.get(key)` 畫一次。key 沒有值時 `data-state-text` 會把元素內原有的文字**清成空字串**（見 [已知缺口](#已知缺口)）。
+```
+data-state-init  >  state 已有的值  >  HTML 的 value/checked  >  不動
+```
 
-### 4.5 退訂
+（`data-state-init` 排最前面只是因為它先跑；它本身遇到已有的 key 會讓步。）
 
-- 註冊表是一個 `Set<{element, off}>`。
+對**輸出型**（`text` / `show` / `class`）：綁定當下用 `state.get(key)` 畫一次。
+
+- key **沒有值**時，`data-state-text` 退回綁定當下元素裡的文字（模板寫的初值），不會清成空白。值後來被 `remove()` 也退回同一份。
+- `data-state-show` / `-class`：`undefined` 與 `false` 同樣視為假 —— 沒設定過就是還不該出現。
+
+### 4.5 重複綁定保護
+
+每個元素用 `WeakMap<Element, Set<slot>>` 記住已經綁過哪些 slot（`init` / `bind` / `text` / `show` / `class` / `set` / `toggle`）。同一個 slot 掃到第二次直接略過。
+
+- 用 slot 而不是單一旗標：一個元素可以同時有 `data-state-text` 與 `data-state-show`。
+- 用 `WeakMap` 而不是 `dataset`：不弄髒 DOM，元素被回收時記錄自動消失。
+- `sweep()` 退訂時一併鬆開 slot，所以同一個節點被抽走後又插回來還綁得回去。
+
+### 4.6 退訂
+
+- 註冊表是一個 `Set<{element, slot, off}>`。
 - 每次 `bindState()` 開頭 `sweep()`：`element.isConnected === false` → 呼叫 `off()` 並移除。
 - 因此片段被換掉後不會留下對死節點寫字的 listener，**呼叫端不用做任何事**。
 - 手寫的 `state.subscribe()` 不在這個機制內，要自己收 `off()`。

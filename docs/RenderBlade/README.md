@@ -106,6 +106,15 @@ flowchart LR
 
 實際存進去的 key 是 `demoBox:open`（名稱 + 冒號 + key）。
 
+要給初值就加 `data-state-init`，寫在物件容器上一次宣告完：
+
+```blade
+<section @renderObject('demoBox', ['state:read', 'state:write'])
+         data-state-init="open=true count=0">
+```
+
+`k=v` 空白分隔，值會先試 `JSON.parse`（`0` 是數字、`true` 是布林、`list` 是字串）。**只在 key 還不存在時寫入**，所以重新渲染不會把使用者操作過的值蓋回去。值裡需要空白就改 JSON 物件寫法：`data-state-init='{"title": "hello world"}'`。
+
 ### 步驟三：讓它撐過重新渲染
 
 ```blade
@@ -200,7 +209,9 @@ stateDiagram-v2
 </nav>
 ```
 
-`data-state-class="tab:is-current"`：`tab` 有值就加上 `is-current`。要「只有選中的那顆亮」需要比較值，目前綁定層做不到（見 [spec.md 的已知缺口](spec.md#已知缺口)），得在 CGEvent 裡算。
+`data-state-class="tab:is-current"`：`tab` 有值就加上 `is-current`。
+
+**屬性裡沒有運算式** —— 唯一的運算子是 `!`（取反）。所以「只有選中的那顆亮」這種要比較值的需求，得在 CGEvent 裡算完再寫進狀態（見 [spec.md 的已知缺口](spec.md#已知缺口)）。
 
 ### 7.2 表單：驗證失敗重渲染也不丟字
 

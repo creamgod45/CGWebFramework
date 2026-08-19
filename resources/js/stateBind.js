@@ -31,20 +31,57 @@ import { permit } from './renderObject.js';
  * 把 isConnected === false 的通通退訂。不需要呼叫端配合，也就不會有人忘記。
  */
 
-/** { element, off } —— off() 是 state.subscribe 回傳的解除函式 */
+/** { element, slot, off } —— off() 是 state.subscribe 回傳的解除函式 */
 const bindings = new Set();
+
+/**
+ * 元素 → 已經綁過的 slot 名稱集合。
+ *
+ * 同一個元素可以同時有 data-state-text 與 data-state-show，所以不能像
+ * CGEvent.bind() 那樣用單一個 data-cg-bound 旗標，要記到「哪一種」為止。
+ * 用 WeakMap 而不是 dataset：不弄髒 DOM，元素被回收時這裡也跟著消失。
+ */
+const claimed = new WeakMap();
+
+/** @returns {boolean} false 代表這個 slot 已經綁過，這次要略過 */
+function claim(element, slot) {
+    let slots = claimed.get(element);
+
+    if (!slots) {
+        slots = new Set();
+        claimed.set(element, slots);
+    }
+
+    if (slots.has(slot)) {
+        return false;
+    }
+
+    slots.add(slot);
+
+    return true;
+}
+
+function release(element, slot) {
+    const slots = claimed.get(element);
+
+    if (slots) {
+        slots.delete(slot);
+    }
+}
 
 function sweep() {
     bindings.forEach((entry) => {
         if (!entry.element.isConnected) {
             entry.off();
+            // 一併鬆開 slot：同一個節點被抽走後又插回來時，還綁得回去
+            release(entry.element, entry.slot);
             bindings.delete(entry);
         }
     });
 }
 
-function track(element, off) {
-    bindings.add({ element: element, off: off });
+function track(element, slot, off) {
+    bindings.add({ element: element, slot: slot, off: off });
 }
 
 /**
@@ -120,9 +157,14 @@ function writeField(element, value) {
 
 /** 表單元素雙向：初值以 state 為準（有存過才蓋），之後兩邊互相跟 */
 function bindField(element) {
+    if (!claim(element, 'bind')) {
+        return;
+    }
+
     const bound = resolve(element, element.dataset.stateBind, 'state:write');
 
     if (!bound) {
+        release(element, 'bind');
         return;
     }
 
@@ -155,35 +197,57 @@ function bindField(element) {
         }
     });
 
-    track(element, () => {
+    track(element, 'bind', () => {
         element.removeEventListener(eventName, onChange);
         off();
     });
 }
 
-/** 單向：state → DOM。raw 支援 '!' 前綴反相 */
-function bindOutput(element, raw, paint) {
+/**
+ * 單向：state → DOM。raw 支援 '!' 前綴反相。
+ *
+ * slot 是給重複綁定保護用的（同一個元素可以有 text + show + class 三種）。
+ * paint 收到的第三個參數是「這個元素原本的樣子」—— key 還沒有值、或值被
+ * 刪掉時要退回去的東西。沒有這個，data-state-text 一綁上去就會把模板寫的
+ * 初值清成空字串。
+ */
+function bindOutput(element, slot, raw, paint) {
+    if (!claim(element, slot)) {
+        return;
+    }
+
     const negate = raw.charAt(0) === '!';
     const bound = resolve(element, negate ? raw.slice(1) : raw, 'state:read');
 
     if (!bound) {
+        release(element, slot);
         return;
     }
 
     const { store, key } = bound;
-    const apply = (value) => paint(element, negate ? !value : value);
+    const initial = element.textContent;
+    const apply = (value) => paint(
+        element,
+        value === undefined ? undefined : (negate ? !value : value),
+        initial
+    );
 
     apply(store.get(key));
 
-    track(element, store.subscribe(key, apply));
+    track(element, slot, store.subscribe(key, apply));
 }
 
 /** 點擊寫入。走原生 click，不經過 CGEvent，所以沒有節流鎖 */
-function bindAction(element, raw, compute) {
+function bindAction(element, slot, raw, compute) {
+    if (!claim(element, slot)) {
+        return;
+    }
+
     const [name, value] = raw.split('=');
     const bound = resolve(element, name.trim(), 'state:write');
 
     if (!bound) {
+        release(element, slot);
         return;
     }
 
@@ -192,16 +256,73 @@ function bindAction(element, raw, compute) {
     const onClick = () => store.set(key, compute(store.get(key), value));
     element.addEventListener('click', onClick);
 
-    track(element, () => element.removeEventListener('click', onClick));
+    track(element, slot, () => element.removeEventListener('click', onClick));
 }
 
-const paintText = (element, value) => {
-    element.textContent = value === null || value === undefined ? '' : String(value);
+const paintText = (element, value, initial) => {
+    if (value === undefined) {
+        // key 還沒有值（或剛被刪掉）：退回模板寫的內容，不要清成空白
+        element.textContent = initial;
+        return;
+    }
+
+    element.textContent = value === null ? '' : String(value);
 };
 
 const paintShow = (element, value) => {
+    // undefined 與 false 同樣視為「不顯示」—— 沒設定過就是還沒該出現
     element.hidden = !value;
 };
+
+/**
+ * data-state-init="display=0 open=false" 或 data-state-init='{"display":0}'
+ *
+ * 只在 key 還不存在時寫入，所以重新渲染不會蓋掉使用者已經操作過的值。
+ * 通常寫在物件容器上，一次把這塊 UI 的初值宣告完。
+ *
+ * 兩種寫法的差別只有值裡能不能有空白：k=v 以空白分隔，值不能含空白；
+ * 需要的話改用 JSON 物件。
+ */
+function applyInit(element) {
+    if (!claim(element, 'init')) {
+        return;
+    }
+
+    const raw = (element.dataset.stateInit || '').trim();
+
+    if (!raw) {
+        return;
+    }
+
+    let pairs;
+
+    if (raw.charAt(0) === '{') {
+        try {
+            pairs = Object.entries(JSON.parse(raw));
+        } catch (error) {
+            console.warn('data-state-init：JSON 格式錯誤', element, error);
+            return;
+        }
+    } else {
+        pairs = raw.split(/[\s,]+/).filter(Boolean).map((pair) => {
+            const cut = pair.indexOf('=');
+            return cut === -1 ? [pair, true] : [pair.slice(0, cut), literal(pair.slice(cut + 1))];
+        });
+    }
+
+    pairs.forEach(([key, value]) => {
+        if (!key) {
+            return;
+        }
+
+        const bound = resolve(element, key, 'state:write');
+
+        // 已經有值就不動 —— 這是「初始化」不是「重設」
+        if (bound && !bound.store.has(bound.key)) {
+            bound.store.set(bound.key, value);
+        }
+    });
+}
 
 /**
  * 掃一段 DOM 並完成綁定。root 可以是 document、一般節點，或 shadow root。
@@ -215,14 +336,17 @@ export function bindState(root) {
 
     sweep();
 
+    // 初值要最先寫進去，後面的顯示型綁定才不會先畫一次空的
+    root.querySelectorAll('[data-state-init]').forEach((el) => applyInit(el));
+
     root.querySelectorAll('[data-state-bind]').forEach((el) => bindField(el));
 
     root.querySelectorAll('[data-state-text]').forEach(
-        (el) => bindOutput(el, el.dataset.stateText, paintText)
+        (el) => bindOutput(el, 'text', el.dataset.stateText, paintText)
     );
 
     root.querySelectorAll('[data-state-show]').forEach(
-        (el) => bindOutput(el, el.dataset.stateShow, paintShow)
+        (el) => bindOutput(el, 'show', el.dataset.stateShow, paintShow)
     );
 
     // data-state-class="advanced:is-open" —— 最後一個冒號後面是要切換的 class
@@ -238,17 +362,17 @@ export function bindState(root) {
 
         const className = raw.slice(cut + 1);
 
-        bindOutput(el, raw.slice(0, cut), (element, value) => {
+        bindOutput(el, 'class', raw.slice(0, cut), (element, value) => {
             element.classList.toggle(className, Boolean(value));
         });
     });
 
     root.querySelectorAll('[data-state-set]').forEach(
-        (el) => bindAction(el, el.dataset.stateSet, (current, value) => literal(value))
+        (el) => bindAction(el, 'set', el.dataset.stateSet, (current, value) => literal(value))
     );
 
     root.querySelectorAll('[data-state-toggle]').forEach(
-        (el) => bindAction(el, el.dataset.stateToggle, (current) => !current)
+        (el) => bindAction(el, 'toggle', el.dataset.stateToggle, (current) => !current)
     );
 }
 
