@@ -8,6 +8,7 @@ use App\Models\Notebook;
 use App\Models\NoteTag;
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -165,8 +166,14 @@ class NoteController extends Controller
     /**
      * 標籤名稱 → id，缺的就建。
      *
-     * firstOrCreate 在併發下會撞 unique（同一個使用者同時存兩篇都貼新標籤），
-     * 所以整段包在交易裡並吸收重複鍵：撞到就代表別人剛建好，重讀即可。
+     * 為什麼不用 firstOrCreate(['user_id' => …, 'name' => …])：
+     *   那組陣列會走 mass assignment，而 user_id 不在 $fillable 裡（它是
+     *   擁有權，不該被表單決定），於是**被安靜地丟掉**，insert 只帶 name，
+     *   撞上 not null 就是 SQLSTATE 23502。查詢條件與寫入欄位是兩回事，
+     *   所以這裡分開寫：條件用 where，擁有權用指派。
+     *
+     * 併發下兩個請求可能同時發現「標籤不存在」然後都去 insert，
+     * 其中一個會撞 unique(user_id, name)。撞到代表對方剛建好，重讀即可。
      *
      * @param  array<int, string>  $names
      */
@@ -179,17 +186,34 @@ class NoteController extends Controller
         }
 
         $ids = DB::transaction(function () use ($note, $names) {
-            return collect($names)->map(function (string $name) use ($note) {
-                try {
-                    return NoteTag::firstOrCreate(
-                        ['user_id' => $note->user_id, 'name' => $name],
-                    )->id;
-                } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
-                    return NoteTag::where('user_id', $note->user_id)->where('name', $name)->value('id');
-                }
-            })->filter()->all();
+            return collect($names)->map(fn (string $name) => $this->tagId($note->user_id, $name))
+                ->filter()
+                ->all();
         });
 
         $note->tags()->sync($ids);
+    }
+
+    /** 取得或建立某個使用者的標籤，回傳 id */
+    protected function tagId(int $userId, string $name): ?int
+    {
+        $existing = NoteTag::where('user_id', $userId)->where('name', $name)->value('id');
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $tag = new NoteTag(['name' => $name]);
+        // 擁有權一律用指派，跟 create()/update() 對 note 的作法一致
+        $tag->user_id = $userId;
+
+        try {
+            $tag->save();
+        } catch (UniqueConstraintViolationException $e) {
+            // 別的請求在這兩行之間搶先建好了
+            return NoteTag::where('user_id', $userId)->where('name', $name)->value('id');
+        }
+
+        return $tag->id;
     }
 }

@@ -85,7 +85,28 @@
 
 但這代表**以後新增任何 GET 頁面都會自動出現在選單裡**，不想要就得改成有參數或改名。
 
-### 11. `lang:cache` 要重跑
+### 11. `firstOrCreate` 會安靜地吃掉不在 `$fillable` 的欄位
+
+實際跑起來第一個炸掉的就是這個（PostgreSQL）：
+
+```
+SQLSTATE[23502]: null value in column "user_id" of relation "note_tag" violates not-null constraint
+SQL: insert into "note_tag" ("name", "updated_at", "created_at") values (…)
+```
+
+`NoteTag::firstOrCreate(['user_id' => $id, 'name' => $name])` 的第一個參數同時
+當「查詢條件」與「建立時的欄位」，而後者走 mass assignment —— `user_id`
+刻意不在 `$fillable`（擁有權不該被表單決定），於是**被丟掉且不報錯**，
+insert 只帶 `name`。
+
+教訓：**查詢條件與寫入欄位是兩回事，不要讓同一個陣列兼任。** 改成
+`where()` 找、找不到就 `new` + 明確指派 `user_id`，跟 `create()` 對 note
+的作法一致（見 `tagId()`）。
+
+同一個坑會出現在任何「擁有權欄位不可 fillable」的模型上，也就是所有
+多租戶資料表。
+
+### 12. `lang:cache` 要重跑
 
 `window.__('note.confirm_delete')` 走的是匯出的翻譯快取。新增 `lang/en/note.php`（fallback 語系決定 group 清單）之後要跑 `php artisan lang:cache`，否則前端拿到的是 key 本身。
 
@@ -105,7 +126,8 @@
 | 8 | Mass assignment | `Note::$fillable` 不含 `user_id`、`archived_at` —— 擁有權與封存狀態不該被表單欄位決定 |
 | 9 | 存在性洩漏 | `findOrFail` → 404，policy 失敗 → 403，兩者可區分。這裡的 id 不是機密（是自己的筆記），選了可讀性；換成別人的資源就該一律 404 |
 | 10 | 儲存膨脹 | 標籤最多 10 個、每個 32 字元，內容 16000 字元。沒有上限就是免費的儲存空間 |
-| 11 | 客戶端狀態可被竄改 | `archived=1`、`notebook=99` 都改得動，但查詢一律先 `ownedBy(user->id)`，改了也只是看到自己的東西。**狀態可信與否從來不是客戶端的事** |
+| 11 | `firstOrCreate` 掉欄位 | 見現實問題 #11。這次是 not null 擋下來；若 `user_id` 允許 null，結果會是**一張沒有主人的標籤**，其他使用者的查詢條件 `where('user_id', …)` 掃不到它，但它會佔用 `(user_id, name)` 的 unique 空間 |
+| 12 | 客戶端狀態可被竄改 | `archived=1`、`notebook=99` 都改得動，但查詢一律先 `ownedBy(user->id)`，改了也只是看到自己的東西。**狀態可信與否從來不是客戶端的事** |
 
 沒有發現這套設計本身引入的新 XSS 面：綁定層只走 `textContent` / `hidden` / `classList` / `value`，狀態值進不了 HTML 解析器。
 
