@@ -198,13 +198,28 @@ Blade 的 `@lang` 直接 `echo` 翻譯結果，不過 `e()`。標題存一段 `<
 
 ## 實測記錄
 
-DB（PostgreSQL）沒開的情況下能驗到的：
+環境：PHP 8.4.20（Windows）+ PostgreSQL 18.6（WSL → Ubuntu → docker，容器
+`postgres-18-db`，發佈在 `0.0.0.0:5432`）。**WSL 閒置會自己收掉**，跑之前先
+`wsl -- docker ps` 確認容器活著，否則會拿到 `connection refused` 或
+`the database system is shutting down`。
+
+靜態檢查：
 
 - `php -l` 全部檔案：通過
 - `php artisan route:list --name=note`：六條路由都在
 - `php artisan view:cache`：所有 Blade 編譯通過
 - `php artisan lang:cache`：`note` group 進了 en 與 zh_TW
-- 以記憶體模型渲染 `partials.note.form` / `partials.note.detail`：通過，並且抓到了
-  `@lang` 不逃逸（#15）
 
-沒驗到的：需要資料庫的路徑（列表、分頁、標籤同步），以及所有前端行為。
+打資料庫的檢查（[`scripts/note-check.php`](../../scripts/note-check.php)，
+建測試資料 → 驗 → 自己清掉）：
+
+```
+php scripts/note-check.php
+```
+
+涵蓋 syncTags 的擁有權與去重、`LIKE` 萬用字元逃逸、封存範圍、五種片段模式
+的渲染，以及三條實測撞過的坑（components 模式不自帶選單、results 不含篩選欄、
+標題全部逃逸）。目前全部通過。
+
+還沒驗到的：所有前端行為（綁定、debounce、焦點）—— 那需要真的開瀏覽器；
+以及只有一個使用者時跳過的跨帳號授權檢查。
