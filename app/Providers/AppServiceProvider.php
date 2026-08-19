@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\ViewComposers\CustomerViewComposer;
 use App\Http\ViewComposers\MenuViewComposer;
+use App\Http\ViewComposers\NoteViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
 use App\Support\TranslationExporter;
@@ -45,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
             UploadViewComposer::class => ['pages.file.index', 'partials.file.list'],
             // list partial 也要綁：render-blade 直接渲染它時不會經過 pages.customer.index
             CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list'],
+            // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
+            NoteViewComposer::class => ['pages.note.index', 'partials.note.list'],
         ]);
     }
 

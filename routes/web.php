@@ -66,6 +66,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/delete/{customer}', [\App\Http\Controllers\CustomerController::class, 'delete'])->name('customer.delete');
     });
 
+    /*
+     * Notebook 小筆記。
+     *
+     * 讀取走 GET，會改變狀態的一律 POST —— GET 會被瀏覽器預抓、被 <img> 觸發，
+     * 封存/刪除掛在 GET 上等於送人 CSRF。
+     */
+    Route::prefix('note')->group(function () {
+        Route::get('/index', [\App\Http\Controllers\NoteController::class, 'index'])->name('note.index');
+        Route::get('/view/{note}', [\App\Http\Controllers\NoteController::class, 'view'])->name('note.view');
+        Route::post('/create', [\App\Http\Controllers\NoteController::class, 'create'])->name('note.create');
+        Route::post('/update/{note}', [\App\Http\Controllers\NoteController::class, 'update'])->name('note.update');
+        Route::post('/archive/{note}', [\App\Http\Controllers\NoteController::class, 'archive'])->name('note.archive');
+        Route::post('/delete/{note}', [\App\Http\Controllers\NoteController::class, 'delete'])->name('note.delete');
+    });
+
     Route::prefix('file')->group(function () {
         Route::get('/index', [\App\Http\Controllers\UploadController::class, 'index'])->name('file.index');
         Route::get('/view/{file}', [\App\Http\Controllers\UploadController::class, 'view'])->name('file.view');

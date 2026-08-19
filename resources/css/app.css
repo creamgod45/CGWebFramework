@@ -957,3 +957,133 @@
 .file-detail-actions {
     @apply flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-700;
 }
+
+/* ------------------------------------------------------------------ */
+/* 筆記頁                                                              */
+/* ------------------------------------------------------------------ */
+
+.note-page {
+    @apply mx-auto flex max-w-4xl flex-col gap-6 p-6;
+}
+
+.note-form {
+    @apply flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-form-title {
+    @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.note-field {
+    @apply flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-200;
+
+    input[type="text"], input[type="search"], select, textarea {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+/* is-inline 是 checkbox 那一行：標籤與框並排 */
+.note-field.is-inline {
+    @apply flex-row items-center gap-2;
+}
+
+.note-form-count {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-form-actions, .note-detail-actions, .note-card-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.note-filters {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+
+    label {
+        @apply flex flex-col gap-1;
+    }
+
+    input[type="search"], select {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+.note-filter-hint {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-list {
+    @apply flex flex-col gap-3;
+}
+
+.note-list-title {
+    @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.note-card {
+    @apply flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm;
+    @apply transition-colors duration-150 hover:border-primary-300;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-card.is-pinned {
+    @apply border-primary-300;
+}
+
+.note-card-title {
+    @apply font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.note-card-excerpt {
+    @apply text-sm text-gray-600 dark:text-gray-300;
+}
+
+.note-card-meta {
+    @apply mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+/* 精簡模式：摘要收起來，一行看更多筆 */
+.note-list.is-compact .note-card-excerpt,
+.note-list.is-compact .note-card-meta {
+    @apply hidden;
+}
+
+.note-chip {
+    @apply rounded-full border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-700;
+}
+
+.note-chip.is-archived {
+    @apply border-amber-400 text-amber-700 dark:text-amber-300;
+}
+
+.note-empty {
+    @apply rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500;
+    @apply dark:border-gray-700 dark:text-gray-400;
+}
+
+.note-detail {
+    @apply flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-detail-title {
+    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.note-detail-meta {
+    @apply flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-detail-body {
+    @apply text-sm leading-relaxed text-gray-800 dark:text-gray-200;
+}
+
+/*
+ * data-state-show 是切 hidden 屬性，而 [hidden] 的 display:none 來自
+ * 瀏覽器預設樣式表 —— 任何作者寫的 display 都會蓋過它。
+ * 上面 .note-filters label 有 flex，所以真的要藏的元素得補這一條。
+ */
+[hidden] {
+    display: none !important;
+}

@@ -4,6 +4,7 @@
 
 - [spec.md](spec.md) — 規格書。每個屬性、每個 API、每種邊界情況的精確定義
 - [troubleshooting.md](troubleshooting.md) — console 訊息對照表與常見症狀
+- [case-study-note.md](case-study-note.md) — 拿這套設計做一個完整模組（Notebook 筆記）之後的回顧：撞到的現實問題、安全問題、設計缺口
 - 實測頁：`/calculator-demo`（計算機）、`pages/render-demo.blade.php`（四種 method）
 
 這份文件當你完全沒看過這套東西來寫。從「為什麼要有它」開始。
