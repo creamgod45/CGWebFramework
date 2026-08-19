@@ -2,11 +2,14 @@
     use App\Http\Controllers\NoteController;
 
     /**
-     * 筆記列表。兩個入口共用：
-     *   1. pages/note/index.blade.php  —— 正常導頁
-     *   2. renderCallSafely(mode=list) —— render-blade 的 page 模式
+     * 筆記列表的外殼。兩個入口共用：
+     *   1. pages/note/index.blade.php   —— 正常導頁
+     *   2. renderCallSafely(mode=list)  —— render-blade 的 page 模式
      *
      * $notes / $notebooks / $noteFilters 由 NoteViewComposer 提供。
+     *
+     * $standalone 由 controller 依「這次是不是 page 模式」決定，不是寫死 ——
+     * components 模式下自帶選單的話，會在元件裡面長出一整頁。
      */
     $standalone = $standalone ?? false;
     $withMenu = $standalone && session('menu_enable', true);
@@ -17,13 +20,15 @@
 
 {{--
     整個列表區是一個 render-blade 物件。
-    名稱固定字串就好 —— 一頁只有一份列表，不需要動態命名空間。
 
-    初值從伺服器帶下來：篩選條件是伺服器算出來的真相，
-    重新渲染時 data-state-init 不會蓋掉使用者已經改過的值。
+    這個 div 沒有 id：重新渲染的目標是它裡面的 #note-list-results，
+    不是它自己。根節點如果同時是「物件」又是「注入點」，重渲染就會在
+    自己裡面再長一份自己，id 也會重複。
+
+    初值從伺服器帶下來；data-state-init 只在 key 不存在時寫入，
+    所以重新渲染不會蓋掉使用者已經改過的篩選條件。
 --}}
 <div class="note-page"
-     id="note-list-host"
      @renderObject('noteList', ['render', 'state:read', 'state:write'])
      data-state-init="{{ json_encode([
          'keyword' => $noteFilters['keyword'] ?? '',
@@ -38,9 +43,10 @@
 
     <section class="note-filters">
         {{--
-            篩選欄。三個控制項都只寫進狀態，真正去要資料的是 noteFilter 事件 ——
-            綁定層不會自己發請求，這是刻意的：每打一個字就打一次伺服器
-            會把一次性 token 池（16 個）吃光，然後開始回 419。
+            篩選欄不會被重新渲染，所以打字時焦點不會掉。
+            三個控制項都只寫進狀態，真正去要資料的是 noteFilter 事件 ——
+            綁定層不會自己發請求：每打一個字就打一次伺服器會把一次性
+            token 池（16 個）吃光，然後開始回 419。
         --}}
         <label>
             @lang('note.filter.keyword')
@@ -75,71 +81,8 @@
         </p>
     </section>
 
-    <section class="note-list" data-state-class="compact:is-compact">
-        <h2 class="note-list-title">
-            @lang('note.list', ['count' => $notes->total()])
-        </h2>
-
-        @forelse($notes as $note)
-            <article class="note-card @if($note->pinned) is-pinned @endif" data-note-row="{{ $note->id }}">
-                <div class="note-card-body">
-                    <p class="note-card-title">
-                        @if($note->pinned)<span aria-hidden="true">📌</span>@endif
-                        {{ $note->title }}
-                    </p>
-
-                    {{-- 摘要一律逃逸輸出。要支援 Markdown 就得在伺服器端轉並過濾，
-                         絕不能在這裡改成 {!! !!} --}}
-                    <p class="note-card-excerpt">{{ $note->excerpt() }}</p>
-
-                    <p class="note-card-meta">
-                        @if($note->notebook)
-                            <span class="note-chip is-{{ $note->notebook->color }}">{{ $note->notebook->name }}</span>
-                        @endif
-                        @foreach($note->tags as $tag)
-                            <span class="note-chip">#{{ $tag->name }}</span>
-                        @endforeach
-                        <span>@lang('note.updated_at', ['date' => $note->updated_at?->format('Y-m-d H:i')])</span>
-                        @if($note->isArchived())
-                            <span class="note-chip is-archived">@lang('note.archived_badge')</span>
-                        @endif
-                    </p>
-                </div>
-
-                <div class="note-card-actions">
-                    {{-- 保留 href：中鍵開新分頁、無 JS 時走正常導頁 --}}
-                    <a class="form-input-button fit"
-                       href="{{ route('note.view', $note) }}"
-                       @renderBlade(NoteController::class, 'page', ['id' => $note->id, 'mode' => 'page'])>
-                        @lang('note.view')
-                    </a>
-
-                    <button type="button" class="form-input-button fit"
-                            @cgEvent('noteEdit', ['params' => ['id' => $note->id]])>
-                        @lang('note.edit')
-                    </button>
-
-                    <form method="post" action="{{ route('note.archive', $note) }}">
-                        @csrf
-                        <button type="submit" class="form-input-button fit">
-                            @lang($note->isArchived() ? 'note.unarchive' : 'note.archive_action')
-                        </button>
-                    </form>
-
-                    <button type="button" class="form-input-button fit"
-                            @cgEvent('noteDelete', [
-                                'url' => route('note.delete', $note),
-                                'title' => $note->title,
-                                'notify-target' => '#note-form-host',
-                            ])>
-                        @lang('note.delete')
-                    </button>
-                </div>
-            </article>
-        @empty
-            <p class="note-empty">@lang('note.empty')</p>
-        @endforelse
-
-        {{ $notes->links() }}
-    </section>
+    {{-- 重新渲染的注入點。只有這一塊會被換掉 --}}
+    <div id="note-list-results">
+        @include('partials.note.results')
+    </div>
 </div>

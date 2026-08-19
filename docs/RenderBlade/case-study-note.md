@@ -106,7 +106,47 @@ insert 只帶 `name`。
 同一個坑會出現在任何「擁有權欄位不可 fillable」的模型上，也就是所有
 多租戶資料表。
 
-### 12. `lang:cache` 要重跑
+### 12. 片段自帶選單 → 在元件裡面長出第二個頁首
+
+實測回報：勾「只看已封存」之後，元件裡面出現了一整頁。
+
+`renderCallSafely` 對 `mode=list` 寫死 `'standalone' => true`，於是不管用哪種 method
+回傳的都是「含選單列的整頁」。用 `page` 模式（選單換頁）時正確，用 `components`
+模式（篩選重載）時就是把一整頁塞進一個 div。
+
+**`standalone` 該看 `$method`，不是看 `$mode`。** 同樣的寫法也在
+`CustomerController` 裡（`mode=list` 一律 standalone），只是那邊目前只有選單會呼叫，
+還沒撞到。
+
+### 13. 根節點不能同時是「物件」又是「注入點」
+
+原本列表 partial 的根 `<div>` 同時掛了 `id="note-list-host"`（重渲染目標）與
+`@renderObject`。往自己身上重渲染的結果是：**自己裡面又長出一個同 id 的自己**，
+物件也巢狀了兩層。
+
+規則：注入點要在物件外面，或者物件裡面另外開一個注入點。這次選後者 ——
+只換 `#note-list-results`。
+
+### 14. 重新渲染會吃掉焦點
+
+篩選欄原本跟結果在同一塊，重渲染時搜尋框被換成新節點 —— 值靠 `data-state-bind`
+接得回來，**焦點與游標位置接不回來**，使用者打字打到一半游標就跳掉。
+
+拆成 `list`（外殼 + 篩選欄）與 `results`（只有結果）兩個片段之後就沒事了。
+這也是「重渲染的範圍要盡量小」的實際理由 —— 不只是效能。
+
+### 15. `@lang` 不逃逸
+
+寫成 `@lang('note.mode.edit', ['title' => $note->title])` 時，標題是**原樣輸出**的：
+Blade 的 `@lang` 直接 `echo` 翻譯結果，不過 `e()`。標題存一段 `<script>` 就是
+儲存型 XSS。
+
+改成 `{{ __('note.mode.edit', [...]) }}`。`customer/form.blade.php` 本來就是這樣寫的，
+是我沒照抄。**帶使用者資料的翻譯一律用 `{{ __() }}`，不要用 `@lang`。**
+
+這條是靠實際渲染測出來的 —— 純看程式碼很容易漏掉，因為兩種寫法長得幾乎一樣。
+
+### 16. `lang:cache` 要重跑
 
 `window.__('note.confirm_delete')` 走的是匯出的翻譯快取。新增 `lang/en/note.php`（fallback 語系決定 group 清單）之後要跑 `php artisan lang:cache`，否則前端拿到的是 key 本身。
 
@@ -129,7 +169,9 @@ insert 只帶 `name`。
 | 11 | `firstOrCreate` 掉欄位 | 見現實問題 #11。這次是 not null 擋下來；若 `user_id` 允許 null，結果會是**一張沒有主人的標籤**，其他使用者的查詢條件 `where('user_id', …)` 掃不到它，但它會佔用 `(user_id, name)` 的 unique 空間 |
 | 12 | 客戶端狀態可被竄改 | `archived=1`、`notebook=99` 都改得動，但查詢一律先 `ownedBy(user->id)`，改了也只是看到自己的東西。**狀態可信與否從來不是客戶端的事** |
 
-沒有發現這套設計本身引入的新 XSS 面：綁定層只走 `textContent` / `hidden` / `classList` / `value`，狀態值進不了 HTML 解析器。
+| 13 | `@lang` 不逃逸 | 見現實問題 #15。帶使用者資料的翻譯一律 `{{ __() }}` |
+
+沒有發現這套設計本身引入的新 XSS 面：綁定層只走 `textContent` / `hidden` / `classList` / `value`，狀態值進不了 HTML 解析器。**但模板層的老問題照樣存在**，而且這次真的中了一次。
 
 ---
 
@@ -151,3 +193,18 @@ insert 只帶 `name`。
 真正的摩擦不在狀態層，而在**它與既有機制的接縫**：token 池、query string vs params、分頁的整頁導向、`CGEvent.bind` 與 `bindState` 的順序。這些都不是狀態設計的錯，但都是用它的人會撞到的第一批東西。
 
 優先修的三件：**綁定順序**（#5，已經撞兩次）、**送出後清狀態的宣告式出口**（缺口 1）、**`permit()` 變成唯一入口**（缺口 2）。
+
+---
+
+## 實測記錄
+
+DB（PostgreSQL）沒開的情況下能驗到的：
+
+- `php -l` 全部檔案：通過
+- `php artisan route:list --name=note`：六條路由都在
+- `php artisan view:cache`：所有 Blade 編譯通過
+- `php artisan lang:cache`：`note` group 進了 en 與 zh_TW
+- 以記憶體模型渲染 `partials.note.form` / `partials.note.detail`：通過，並且抓到了
+  `@lang` 不逃逸（#15）
+
+沒驗到的：需要資料庫的路徑（列表、分頁、標籤同步），以及所有前端行為。

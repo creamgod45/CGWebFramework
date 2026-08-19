@@ -16,11 +16,15 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Notebook 小筆記。
  *
- * render-blade 的四個片段模式（params.mode）：
- *   list   —— 整頁列表，選單換頁用
- *   form   —— 新增/編輯表單，帶 id 就是編輯
- *   detail —— 單篇明細
- *   page   —— 明細 + 選單，整頁換頁用
+ * render-blade 的片段模式（params.mode）：
+ *   list    —— 列表外殼（篩選欄 + 結果）。page 模式時自帶選單
+ *   results —— 只有結果清單。篩選改變時換這一塊，篩選欄留在原地
+ *   form    —— 新增/編輯表單，帶 id 就是編輯
+ *   detail  —— 單篇明細
+ *   page    —— 明細 + 選單，整頁換頁用
+ *
+ * standalone（要不要自帶選單）看的是 $method 而不是 $mode ——
+ * components 模式回一份含選單的整頁，會在元件裡面長出第二個頁首。
  */
 class NoteController extends Controller
 {
@@ -51,10 +55,20 @@ class NoteController extends Controller
         $mode = $params['mode'] ?? 'form';
         $id = (int) ($params['id'] ?? 0);
 
+        // 篩選只換結果那一塊：不動篩選欄，使用者打字時焦點不會掉，
+        // 也不會讓列表在自己裡面再長一份自己
+        if ($mode === 'results') {
+            $this->bridgeFilters($params);
+
+            return view('partials.note.results');
+        }
+
         if ($mode === 'list') {
             $this->bridgeFilters($params);
 
-            return view('partials.note.list', ['standalone' => true]);
+            // standalone 要看 method，不能寫死：components 模式自帶選單的話，
+            // 會在元件裡面塞進一整頁（含選單列）。這是實測撞到的
+            return view('partials.note.list', ['standalone' => $method === 'page']);
         }
 
         $note = null;

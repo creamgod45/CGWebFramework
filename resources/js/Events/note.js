@@ -18,7 +18,7 @@ import { renderBlade } from '../renderBlade.js';
  *   這裡用 debounce 收斂成一次。
  */
 
-const LIST_HOST = '#note-list-host';
+const RESULTS_HOST = '#note-list-results';
 const FORM_HOST = '#note-form-host';
 const CONTROLLER = 'App\\Http\\Controllers\\NoteController';
 
@@ -60,19 +60,22 @@ function make(name, handle) {
 }
 
 /**
- * 重新要列表。
+ * 重新要結果清單。
+ *
+ * 只換 #note-list-results，不換整個列表：
+ *   - 篩選欄留在原地 → 搜尋框的焦點與游標位置不會掉
+ *   - 列表 partial 不會在自己裡面再長一份自己
+ *   - mode=results 的片段不含選單，components 模式塞進來剛好
  *
  * 條件從狀態讀，但**明挑**四個欄位 —— 不是把整包 state 倒過去。
- * 伺服器那邊由 NoteViewComposer 從 query string 收，所以這裡送的是
- * 同一組名稱。
  */
 function reloadList(scope, element) {
     return renderBlade({
         name: CONTROLLER,
         method: 'components',
-        target: LIST_HOST,
+        target: RESULTS_HOST,
         params: {
-            mode: 'list',
+            mode: 'results',
             keyword: scope.get('keyword', ''),
             notebook: scope.get('notebook', 0),
             archived: scope.get('archived', false) ? 1 : 0,

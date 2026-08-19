@@ -21,8 +21,13 @@
       @renderObject($object, ['render', 'state:read', 'state:write'])>
     @csrf
 
+    {{--
+        用 {{ __() }} 而不是 @lang()：@lang 直接 echo 翻譯結果，替換進去的
+        :title 是使用者輸入的標題，不逃逸就是儲存型 XSS。
+        customer/form.blade.php 也是這樣寫的，照抄那邊才對。
+    --}}
     <h2 class="note-form-title">
-        @lang($editing ? 'note.mode.edit' : 'note.mode.create', ['title' => $editing ? $note->title : ''])
+        {{ $editing ? __('note.mode.edit', ['title' => $note->title]) : __('note.mode.create') }}
     </h2>
 
     {{--
