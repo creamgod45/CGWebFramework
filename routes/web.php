@@ -10,6 +10,16 @@ Route::get('/', function () {
 
 //Route::get('/render-demo', [\App\Http\Controllers\RenderDemoController::class, 'index'])->name('render.demo');
 
+/*
+ * 計算機 demo：狀態存放區 + 宣告式綁定 + 授權邊界的實測頁。
+ * 只是給開發者看的，跟著 render-demo 一樣不放到正式環境。
+ */
+Route::get('/calculator-demo', function () {
+    abort_unless(app()->environment('local', 'testing') || config('app.debug'), 404);
+
+    return app(\App\Http\Controllers\CalculatorDemoController::class)->index();
+})->name('calculator.demo');
+
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
 Route::post('/render-blade', [\App\Http\Controllers\RenderBladeController::class, 'renderBlade'])->name('renderBlade');
 

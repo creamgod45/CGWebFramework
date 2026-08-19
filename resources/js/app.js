@@ -14,6 +14,7 @@ import './Events/mask.js';
 import './Events/customer.js';
 import './Events/file.js';
 import './Events/menu.js';
+import './Events/calculator.js';
 
 // renderBlade：註冊 renderBlade 事件。函式本身不掛 window，
 // 需要的模組自己 import，頁面只能靠 data-render-blade-object 授權的屬性觸發
