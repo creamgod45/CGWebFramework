@@ -1,6 +1,7 @@
 import CGEvent from './Events/Event.js';
 import { report, renderErrorCard } from './debug.js';
 import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
+import state from './state.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
@@ -15,6 +16,9 @@ import { start as progressStart, done as progressDone, reset as progressReset } 
  * 放進畫面後會做兩件事，這是「載入後 JS 仍能運作」的關鍵：
  *   1. 重建 <script> 節點 —— innerHTML 塞進去的 script 瀏覽器不會執行
  *   2. 對新節點呼叫 CGEvent.bind() —— 讓 data-cg-event 重新生效
+ *
+ * 狀態：window.renderBlade.state（見 state.js）是純客戶端的存放區，
+ * 只在瀏覽器裡，不會併進上面這個請求。片段被換掉後仍讀得回來。
  */
 
 const meta = (name) => {
@@ -50,17 +54,36 @@ function runScripts(root) {
     });
 }
 
+/**
+ * 這次渲染要用的狀態命名空間。
+ * 以 target 為準（同一個容器重新渲染就是同一份狀態，這正是要接回去的東西）；
+ * 沒有 target 的 toast / page 退而用 name + method，至少不會互相蓋。
+ */
+function scopeOf(config, method) {
+    const target = config.target;
+    const key = target
+        ? (typeof target === 'string' ? target : (target.id ? '#' + target.id : ''))
+        : '';
+
+    return state.scope(key || ((config.name || 'anonymous') + '@' + method));
+}
+
 /** 插入後的共同收尾：跑 script、重新綁事件、通知頁面 */
-function activate(root, payload) {
+function activate(root, payload, scope) {
     // 片段內的 inline script 用 window.cgRenderRoot 定位自己。
     // shadow DOM 裡 document.getElementById / currentScript 都拿不到東西，
     // 這是唯一在四種 method 下都成立的方式。
     window.cgRenderRoot = root;
 
+    // 同理，inline script 用 window.cgRenderState 拿到自己這一份狀態，
+    // 不用知道命名空間怎麼拼。只在 script 執行期間有值。
+    window.cgRenderState = scope;
+
     try {
         runScripts(root);
     } finally {
         window.cgRenderRoot = null;
+        window.cgRenderState = null;
     }
 
     CGEvent.bind(root);
@@ -71,7 +94,8 @@ function activate(root, payload) {
     }
 
     document.dispatchEvent(new CustomEvent('cg:rendered', {
-        detail: { root: root, ...payload },
+        // payload 先展開：root / state 是本地算出來的，不讓伺服器回傳同名欄位蓋掉
+        detail: { ...payload, root: root, state: scope },
         bubbles: true,
     }));
 
@@ -203,6 +227,10 @@ window.renderBlade = function (options) {
         return Promise.reject(new Error('renderBlade：不支援的 method ' + method));
     }
 
+    // 這次渲染的狀態命名空間。只給片段自己用，下面組 FormData 時不碰它 ——
+    // 狀態永遠不出瀏覽器。
+    const scope = scopeOf(config, method);
+
     const body = new FormData();
     body.append('name', config.name || '');
     body.append('method', method);
@@ -280,7 +308,7 @@ window.renderBlade = function (options) {
 
             const root = placers[method](payload.html, config.target, config);
 
-            return activate(root, payload);
+            return activate(root, payload, scope);
         })
         .finally(() => {
             progressDone();
@@ -313,6 +341,16 @@ window.renderBlade = function (options) {
             throw error;
         });
 };
+
+/**
+ * 客戶端狀態掛在函式物件上，呼叫端只要記得一個名字：
+ *
+ *   window.renderBlade.state.set('panel.tab', 'detail');
+ *   window.renderBlade.state.scope('#panel').get('tab', 'summary');
+ *
+ * 這份資料只在瀏覽器（預設 sessionStorage），不會出現在任何請求裡。
+ */
+window.renderBlade.state = state;
 
 /**
  * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發：
