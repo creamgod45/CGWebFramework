@@ -1,0 +1,294 @@
+# 規格書
+
+精確定義。要先理解概念請看 [README.md](README.md)。
+
+本文描述的是**目前程式碼的實際行為**，不是理想行為。做不到的地方列在 [已知缺口](#已知缺口)。
+
+---
+
+## 1. 元件與檔案
+
+| 元件 | 檔案 | 對外提供 |
+|---|---|---|
+| 授權 | [renderObject.js](../../resources/js/renderObject.js) | `ACTIONS`、`objectOf(el)`、`permit(el, action)` |
+| 狀態 | [state.js](../../resources/js/state.js) | `default` 匯出（單例） |
+| 綁定 | [stateBind.js](../../resources/js/stateBind.js) | `bindState(root)` |
+| 渲染 | [renderBlade.js](../../resources/js/renderBlade.js) | `renderBlade(opts)`、`renderBladeAuto(root)`、`bindState` |
+| 屬性產生器 | [RenderAttributes.php](../../app/Support/RenderAttributes.php) | `object()`、`render()`、`auto()`、`inline()`、`on()` |
+
+**沒有任何一個掛在 `window` 上。** 頁面能碰到的只有 HTML 屬性。
+
+---
+
+## 2. 授權
+
+### 2.1 屬性語法
+
+```
+data-render-blade-object = <名稱>          必填，非空字串
+data-render-allow        = <動作>[ <動作>]* 空白或逗號分隔，可省略（= 全部拒絕）
+```
+
+`<動作>` ∈ `render` | `state:read` | `state:write`
+
+Blade 產生器：
+
+```blade
+@renderObject('customerPanel', ['render', 'state:read', 'state:write'])
+```
+
+名稱為空字串 → PHP 端丟 `InvalidArgumentException`。動作不在清單 → 同樣丟例外（伺服器端就擋掉打錯字）。
+
+### 2.2 解析演算法
+
+```mermaid
+flowchart TD
+    A["permit(element, action)"] --> B["從 element 往上 closest<br/>'[data-render-blade-object]'"]
+    B -->|找到| E{名稱非空？}
+    B -->|沒找到| C{"目前的 root 是<br/>ShadowRoot？"}
+    C -->|是| D["跳到 root.host<br/>從那裡繼續往上找"]
+    D --> B
+    C -->|否，已到 document| F["拒絕：不在任何物件裡<br/>console.warn"]
+    E -->|否| G["拒絕：物件需要名稱<br/>console.warn"]
+    E -->|是| H{"action 在<br/>data-render-allow 裡？"}
+    H -->|否| I["拒絕：動作未授權<br/>console.warn（印出實際清單）"]
+    H -->|是| J["通過<br/>回傳 { ok: true, name, host }"]
+
+    style F fill:#b91c1c,color:#fff
+    style G fill:#b91c1c,color:#fff
+    style I fill:#b91c1c,color:#fff
+    style J fill:#15803d,color:#fff
+```
+
+要點：
+
+- **最近的祖先說了算，不繼承。** 內層物件沒寫 `state:write`，就算外層有也一樣拒絕。
+- **跨 shadow root。** `isolated` 模式的片段在 shadow DOM 裡，`closest()` 會停在邊界，所以碰到 `ShadowRoot` 就跳到 `host` 繼續。
+- **拒絕不丟例外。** 一律 `console.warn` + 該動作不執行。漏一個屬性不會讓整頁掛掉。
+- 允許清單裡有不認得的字串 → 額外警告一次，其餘照常。
+
+### 2.3 權限矩陣
+
+| 觸發 | 需要 | 檢查點 |
+|---|---|---|
+| `data-cg-event="renderBlade"` | `render` | [renderBlade.js](../../resources/js/renderBlade.js) 的 `RenderBladeEvent.handle` |
+| `data-render-auto` | `render` | `renderBladeAuto()` |
+| `data-state-text` / `-show` / `-class` | `state:read` | `bindOutput()` |
+| `data-state-bind` | `state:write` | `bindField()`（雙向，但拿得到寫就一定讀得到） |
+| `data-state-set` / `-toggle` | `state:write` | `bindAction()` |
+| 自訂 CGEvent 讀寫狀態 | 由該事件自己決定要不要查 | 慣例：查。見 [Events/calculator.js](../../resources/js/Events/calculator.js) 的 `store()` |
+
+模組直接 `import state` 不會被檢查 —— bundle 內部的程式碼本來就是受信任的。查 `permit()` 是為了讓「模板是真相」這句話成立。
+
+---
+
+## 3. 狀態存放區
+
+### 3.1 儲存模型
+
+- 單一 `Map<string, string>`，值是 `JSON.stringify` 過的字串。
+- **純記憶體。** 不碰 `sessionStorage` / `localStorage`。
+- key 的實際形式：`<物件名稱>:<key>`；`@` 前綴的 key 直接使用去掉 `@` 之後的字串。
+
+### 3.2 API
+
+`s` 代表 `state` 或 `state.scope(name)` —— 兩者介面相同。
+
+| 方法 | 回傳 | 會通知訂閱者 | 備註 |
+|---|---|---|---|
+| `s.get(key, fallback)` | 值或 `fallback` | — | 回的是**深拷貝**，改它不影響 store |
+| `s.has(key)` | boolean | — | |
+| `s.set(key, value)` | boolean | ✅ | `value === undefined` 等同 `remove`；序列化失敗回 `false` 並 warn |
+| `s.merge(key, patch)` | boolean | ✅ | 淺層合併；現值不是物件就當空物件 |
+| `s.update(key, fn)` | boolean | ✅ | `fn(現值)` 的回傳值寫回去 |
+| `s.remove(key)` | `true` | ✅（值原本存在才通知） | |
+| `s.keys()` | string[] | — | scope 版只回自己命名空間的，且去掉前綴 |
+| `s.all()` | object | — | 同上 |
+| `s.clear()` | — | ✅（逐一） | scope 版只清自己的 |
+| `s.discard()` | — | ❌ | 整份丟棄不通知。頁面要離開時內部呼叫 |
+| `s.subscribe(key, fn)` | `off()` | — | `key` 用 `'*'` 收全部異動 |
+| `s.scope(name)` | 同介面的門面 | — | 可再巢狀 |
+| `s.driver` | `'memory'` | — | 只給除錯訊息用 |
+
+`subscribe` 的回呼簽章：`fn(value, key, previous)`。scope 版的 `key` 已去掉前綴。
+
+### 3.3 值的規則
+
+| 情況 | 行為 |
+|---|---|
+| 物件、陣列、字串、數字、布林、`null` | 正常存取 |
+| `undefined` | 等同刪除 |
+| 函式、`Map`、`Set`、循環參照 | `console.warn` 並**不寫入**，`set` 回 `false` |
+| `Date` | 存得進去，讀回來是 ISO 字串 |
+| 取回後就地修改（`s.get('o').x = 1`） | **不會**進 store，也不會通知 |
+
+### 3.4 寫入與通知流程
+
+```mermaid
+flowchart TD
+    A["s.set(key, value)"] --> B{value === undefined？}
+    B -->|是| R["走 remove()"]
+    B -->|否| C["JSON.stringify(value)"]
+    C -->|丟例外| W["console.warn<br/>回傳 false"]
+    C -->|成功| D["讀出舊值 previous"]
+    D --> E["寫進 Map"]
+    E --> F["notify(key, value, previous)"]
+    F --> G["subscribe(key) 的每個 fn"]
+    F --> H["subscribe('*') 的每個 fn"]
+    F --> I["document 上派 cg:state 事件"]
+    G --> J["綁定層改 DOM"]
+    H --> J
+
+    style W fill:#b91c1c,color:#fff
+```
+
+- **同步執行，不 batch。** 一次 `set` = 一輪重畫。
+- **沒有相等性檢查。** 寫入相同的值一樣通知、一樣重畫。訂閱者若寫回同一個 key 會無窮迴圈。
+- 某個訂閱者丟例外 → 走 `debug.js` 的 `report()`，其他訂閱者照常收到。
+
+### 3.5 生命週期
+
+| 事件 | 行為 |
+|---|---|
+| `pagehide` | `discard()` —— 重新整理、關分頁、整頁導頁都走這裡 |
+| `pageshow` 且 `event.persisted` | `discard()` —— bfcache 還原會把整個 JS heap 搬回來，視同新載入 |
+| `page` 模式換頁 | **不受影響**（`document` 沒換） |
+
+---
+
+## 4. 綁定
+
+### 4.1 屬性規格
+
+| 屬性 | 值格式 | 權限 | 方向 | 監聽的 DOM 事件 |
+|---|---|---|---|---|
+| `data-state-bind` | `key` | `state:write` | 雙向 | `input`（text/textarea）、`change`（select/checkbox/radio） |
+| `data-state-text` | `[!]key` | `state:read` | 狀態 → `textContent` | — |
+| `data-state-show` | `[!]key` | `state:read` | 狀態 → `hidden` | — |
+| `data-state-class` | `[!]key:className` | `state:read` | 狀態 → `classList.toggle` | — |
+| `data-state-set` | `key=值` | `state:write` | DOM → 狀態 | `click` |
+| `data-state-toggle` | `key` | `state:write` | DOM → 狀態 | `click` |
+
+- `!` 前綴：把值取反之後再套用（只有輸出型的三個支援）。
+- `@` 前綴：跳出命名空間走全域 key。可與 `!` 併用：`!@theme`。
+- `data-state-class` 用**最後一個冒號**切開 key 與 class 名（所以 `@theme:dark:is-on` 的 key 是 `@theme:dark`）。格式不對 → warn 並略過。
+- `data-state-set` 的值先試 `JSON.parse`：`1` → 數字、`true` → 布林、`"x"` → 字串 `x`、`list` → 字串 `list`。
+
+### 4.2 `data-state-bind` 的型別對應
+
+| 元素 | 讀出來的型別 | 寫回去的方式 |
+|---|---|---|
+| `type="checkbox"` | boolean | `checked = Boolean(值)` |
+| `type="radio"` | 選中那顆的 `value` | `checked = (value === String(值))` |
+| `type="number"` / `range"` | number（空字串 → `null`） | `value = 值` |
+| `<select multiple>` | string[] | 逐一比對 `option.value` |
+| 其他 | string | `value = 值`（`null`/`undefined` → 空字串） |
+
+一組 radio 綁同一個 key 即可。
+
+### 4.3 掃描流程
+
+```mermaid
+flowchart TD
+    A["bindState(root)"] --> B["sweep()：把 isConnected === false<br/>的訂閱全部退掉"]
+    B --> C["querySelectorAll 六種屬性"]
+    C --> D{"permit() 通過？"}
+    D -->|否| X["略過（已 warn）"]
+    D -->|是| E{"是輸出型<br/>(text/show/class)？"}
+    E -->|是| F["立刻用現值畫一次"]
+    F --> G["subscribe(key) 並記進註冊表"]
+    E -->|否| H{"是欄位<br/>(bind)？"}
+    H -->|是| I{"state 已有這個 key？"}
+    I -->|有| J["把 state 的值寫進欄位"]
+    I -->|沒有| K{"欄位有預設值？<br/>(checkbox 一律算有)"}
+    K -->|有| L["把欄位的值收進 state"]
+    K -->|沒有| M["什麼都不做"]
+    J --> N["掛 input/change → 寫回 state<br/>掛 subscribe → 值變了寫回欄位<br/>（該欄位有 focus 時跳過）"]
+    L --> N
+    M --> N
+    H -->|否，是動作型| O["掛 click → 寫 state"]
+
+    style X fill:#71717a,color:#fff
+```
+
+呼叫時機：
+
+| 何時 | 呼叫者 | root 是什麼 |
+|---|---|---|
+| 頁面 boot | [app.js](../../resources/js/app.js) | `document` |
+| 每次片段插入後 | `activate()` in renderBlade.js | 插入點（元素或 shadow root） |
+
+順序固定為：跑 inline `<script>` → `CGEvent.bind()` → `bindState()` → `renderBladeAuto()`。
+
+### 4.4 初始化的優先序
+
+對**欄位**（`data-state-bind`）：
+
+```
+state 有值  >  HTML 的 value/checked  >  不動
+```
+
+對**輸出型**（`text` / `show` / `class`）：綁定當下一律用 `state.get(key)` 畫一次。key 沒有值時 `data-state-text` 會把元素內原有的文字**清成空字串**（見 [已知缺口](#已知缺口)）。
+
+### 4.5 退訂
+
+- 註冊表是一個 `Set<{element, off}>`。
+- 每次 `bindState()` 開頭 `sweep()`：`element.isConnected === false` → 呼叫 `off()` 並移除。
+- 因此片段被換掉後不會留下對死節點寫字的 listener，**呼叫端不用做任何事**。
+- 手寫的 `state.subscribe()` 不在這個機制內，要自己收 `off()`。
+
+---
+
+## 5. 事件
+
+| 事件 | 派在哪 | `detail` |
+|---|---|---|
+| `cg:state` | `document` | `{ key, value, previous }`。刪除時 `value` 為 `undefined`；`discard()` 不派 |
+| `cg:rendered` | `document` | 伺服器回傳的欄位 + `{ root }`。**不含狀態物件** —— 這個事件誰都聽得到 |
+| `cg:error` | 依 `debug.js` | 渲染或訂閱者的例外 |
+
+---
+
+## 6. 與伺服器的分界
+
+```mermaid
+flowchart LR
+    subgraph 瀏覽器
+        ST[("狀態<br/>（全部）")]
+        PICK["明挑幾個值"]
+    end
+    subgraph 伺服器
+        V1["RenderBladeRequest<br/>params.* 純量 ≤2048<br/>name 白名單<br/>key 一次性 token"]
+        V2["Controller<br/>業務規則自己驗"]
+    end
+
+    ST -.->|"不會自動送出"| X((✕))
+    ST --> PICK
+    PICK -->|"params"| V1 --> V2
+
+    style X fill:#b91c1c,color:#fff
+    style ST fill:#4f46e5,color:#fff
+```
+
+- 狀態**永遠**不進 `FormData`。這是靠「沒有那條程式碼路徑」保證的，不是靠約定。
+- 送過去的 `params` 一律當使用者輸入處理。
+- `@renderObject` 是**開發期的邊界，不是資安機制** —— 使用者當然可以自己加屬性。它的價值是「看模板就知道這塊被允許做什麼」與擋掉手滑。真正的把關永遠在伺服器。
+
+---
+
+## 已知缺口
+
+以下都是目前**做不到**的事，不是 bug 以外的設計理由。
+
+| # | 缺口 | 現況 | 影響 |
+|---|---|---|---|
+| 1 | 輸出型綁定會清掉 HTML 初值 | `bindOutput` 綁上去就用 `undefined` 畫一次，`data-state-text` 因此把原本的文字寫成空字串 | `<output data-state-text="display">0</output>` 載入後是空白，不是 `0` |
+| 2 | 沒有初始化屬性 | 只有欄位能從 HTML 收預設值 | 顯示型的初值只能靠 CGEvent 先 `set` |
+| 3 | 沒有重複綁定保護 | `bindState` 不像 `CGEvent.bind` 會標記 `data-cg-bound` | 同一個元素被掃兩次會訂閱兩次。目前流程不會發生，但沒有結構性保證 |
+| 4 | 沒有 computed | 衍生值要自己算完再 `set` | 見計算機 demo 的 `paint()` |
+| 5 | 沒有清單渲染 | 陣列要自己組成字串餵 `data-state-text` | 見計算機 demo 的 `tape()` |
+| 6 | 沒有相等性檢查 | `set` 寫入相同值一樣通知 | 多餘重畫；訂閱者寫回同 key 會無窮迴圈 |
+| 7 | 綁定不能比較值 | `data-state-class` 只看真假 | 「只有選中的分頁亮起來」要寫 CGEvent |
+| 8 | 沒有 `File` 支援 | `data-state-bind` 綁 `type="file"` 會存到 `C:\fakepath\…` | 不要綁 |
+
+1–3 有現成的修法（`undefined` 時不動 DOM、`data-state-init="k=v"`、綁定後標記屬性），約 30 行。要不要做請說一聲。
