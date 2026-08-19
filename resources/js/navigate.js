@@ -7,6 +7,8 @@
  * 觸發元素都應該是 <a href>：中鍵開新分頁、無 JS 時仍走正常導頁。
  */
 
+import { renderBlade } from './renderBlade.js';
+
 /**
  * @param {HTMLElement} element 觸發元素，需要 data-render-name 與（可選）href
  * @param {Object} params 傳給 renderCallSafely 的 params
@@ -19,7 +21,7 @@ export function swapPage(element, params = {}) {
         return Promise.resolve(null);
     }
 
-    return window.renderBlade({
+    return renderBlade({
         name: name,
         method: 'page',
         params: params,

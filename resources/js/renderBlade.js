@@ -1,24 +1,29 @@
 import CGEvent from './Events/Event.js';
 import { report, renderErrorCard } from './debug.js';
 import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
-import state from './state.js';
+import bindState from './stateBind.js';
+import { permit } from './renderObject.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
  *
- *   window.renderBlade({
- *       name: 'App\\Http\\Controllers\\CustomerController',
- *       method: 'components',      // isolated | toast | components | page
- *       target: '#customer-panel', // components / isolated 需要
- *       params: { id: 1 },
- *   });
+ * 這支函式不掛 window，只在 bundle 內部 import。頁面要觸發渲染只有宣告式一條路，
+ * 而且要先被授權（見 renderObject.js）：
  *
- * 放進畫面後會做兩件事，這是「載入後 JS 仍能運作」的關鍵：
+ *   <section data-render-blade-object="customerPanel" data-render-allow="render">
+ *       <button data-cg-event="renderBlade"
+ *               data-render-name="App\\Http\\Controllers\\CustomerController"
+ *               data-render-method="components"
+ *               data-render-target="#customer-panel"
+ *               data-param-id="1">開啟</button>
+ *   </section>
+ *
+ * 放進畫面後會做三件事，這是「載入後 JS 仍能運作」的關鍵：
  *   1. 重建 <script> 節點 —— innerHTML 塞進去的 script 瀏覽器不會執行
  *   2. 對新節點呼叫 CGEvent.bind() —— 讓 data-cg-event 重新生效
+ *   3. 對新節點呼叫 bindState() —— 讓 data-state-* 重新生效
  *
- * 狀態：window.renderBlade.state（見 state.js）是純客戶端的存放區，
- * 只在瀏覽器裡，不會併進上面這個請求。片段被換掉後仍讀得回來。
+ * 狀態（state.js）同樣不在 window 上，也不會併進這個請求。
  */
 
 const meta = (name) => {
@@ -54,48 +59,35 @@ function runScripts(root) {
     });
 }
 
-/**
- * 這次渲染要用的狀態命名空間。
- * 以 target 為準（同一個容器重新渲染就是同一份狀態，這正是要接回去的東西）；
- * 沒有 target 的 toast / page 退而用 name + method，至少不會互相蓋。
- */
-function scopeOf(config, method) {
-    const target = config.target;
-    const key = target
-        ? (typeof target === 'string' ? target : (target.id ? '#' + target.id : ''))
-        : '';
-
-    return state.scope(key || ((config.name || 'anonymous') + '@' + method));
-}
-
 /** 插入後的共同收尾：跑 script、重新綁事件、通知頁面 */
-function activate(root, payload, scope) {
+function activate(root, payload) {
     // 片段內的 inline script 用 window.cgRenderRoot 定位自己。
     // shadow DOM 裡 document.getElementById / currentScript 都拿不到東西，
     // 這是唯一在四種 method 下都成立的方式。
+    //
+    // 這是 inline script 唯一拿得到的東西：只有它自己那段 DOM。
+    // renderBlade 與狀態都不在 window 上，片段要做什麼都得走宣告式屬性。
     window.cgRenderRoot = root;
-
-    // 同理，inline script 用 window.cgRenderState 拿到自己這一份狀態，
-    // 不用知道命名空間怎麼拼。只在 script 執行期間有值。
-    window.cgRenderState = scope;
 
     try {
         runScripts(root);
     } finally {
         window.cgRenderRoot = null;
-        window.cgRenderState = null;
     }
 
     CGEvent.bind(root);
 
+    // data-state-* 綁定。排在 script 之後：片段自己在 inline script 裡改過的
+    // DOM 會被這裡讀到，順序相反的話畫面會先閃一次舊值
+    bindState(root);
+
     // 插進來的內容可能還有自動渲染容器
-    if (window.renderBladeAuto) {
-        window.renderBladeAuto(root);
-    }
+    renderBladeAuto(root);
 
     document.dispatchEvent(new CustomEvent('cg:rendered', {
-        // payload 先展開：root / state 是本地算出來的，不讓伺服器回傳同名欄位蓋掉
-        detail: { ...payload, root: root, state: scope },
+        // payload 先展開：root 是本地算出來的，不讓伺服器回傳同名欄位蓋掉。
+        // detail 不帶狀態物件 —— 這個事件任何人都聽得到，帶了等於開後門。
+        detail: { ...payload, root: root },
         bubbles: true,
     }));
 
@@ -125,8 +117,10 @@ function paramsOf(element) {
  *
  * 需要 id，因為 renderBlade 是靠 CSS 選擇器決定插入位置。
  * 渲染完成後移除 data-render-auto，避免巢狀內容被重複觸發。
+ *
+ * 容器一樣要在允許 render 的 data-render-blade-object 裡面，否則不動作。
  */
-window.renderBladeAuto = function (root) {
+export function renderBladeAuto(root) {
     const hosts = (root || document).querySelectorAll('[data-render-auto]');
 
     return Promise.all(Array.from(hosts).map((host) => {
@@ -135,9 +129,15 @@ window.renderBladeAuto = function (root) {
             return Promise.resolve(null);
         }
 
+        if (!permit(host, 'render').ok) {
+            // permit() 已經說明拒絕原因。把屬性拿掉，免得每次插入內容都再吵一次
+            host.removeAttribute('data-render-auto');
+            return Promise.resolve(null);
+        }
+
         host.removeAttribute('data-render-auto');
 
-        return window.renderBlade({
+        return renderBlade({
             name: host.dataset.renderName,
             method: host.dataset.renderMethod || 'components',
             target: '#' + host.id,
@@ -149,7 +149,7 @@ window.renderBladeAuto = function (root) {
             return null;
         });
     }));
-};
+}
 
 function resolveTarget(target) {
     if (!target) {
@@ -219,17 +219,18 @@ const placers = {
     },
 };
 
-window.renderBlade = function (options) {
+/**
+ * 只在 bundle 內部流通。頁面要觸發渲染只有一條路：
+ * 在允許 render 的 data-render-blade-object 裡放 data-cg-event="renderBlade"
+ * 或 data-render-auto。
+ */
+export function renderBlade(options) {
     const config = options || {};
     const method = config.method || 'components';
 
     if (!placers[method]) {
         return Promise.reject(new Error('renderBlade：不支援的 method ' + method));
     }
-
-    // 這次渲染的狀態命名空間。只給片段自己用，下面組 FormData 時不碰它 ——
-    // 狀態永遠不出瀏覽器。
-    const scope = scopeOf(config, method);
 
     const body = new FormData();
     body.append('name', config.name || '');
@@ -308,7 +309,7 @@ window.renderBlade = function (options) {
 
             const root = placers[method](payload.html, config.target, config);
 
-            return activate(root, payload, scope);
+            return activate(root, payload);
         })
         .finally(() => {
             progressDone();
@@ -340,25 +341,18 @@ window.renderBlade = function (options) {
 
             throw error;
         });
-};
+}
 
 /**
- * 客戶端狀態掛在函式物件上，呼叫端只要記得一個名字：
+ * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發 —— 但按鈕要待在允許 render 的
+ * 物件裡面，否則按了只會在 console 看到拒絕原因：
  *
- *   window.renderBlade.state.set('panel.tab', 'detail');
- *   window.renderBlade.state.scope('#panel').get('tab', 'summary');
- *
- * 這份資料只在瀏覽器（預設 sessionStorage），不會出現在任何請求裡。
- */
-window.renderBlade.state = state;
-
-/**
- * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發：
- *
- *   <button data-cg-event="renderBlade"
- *           data-render-name="App\Http\Controllers\CustomerController"
- *           data-render-method="components"
- *           data-render-target="#panel">開啟</button>
+ *   <section data-render-blade-object="customerPanel" data-render-allow="render">
+ *       <button data-cg-event="renderBlade"
+ *               data-render-name="App\Http\Controllers\CustomerController"
+ *               data-render-method="components"
+ *               data-render-target="#panel">開啟</button>
+ *   </section>
  */
 function RenderBladeEvent() {
     CGEvent.call(this, RenderBladeEvent.eventName);
@@ -373,9 +367,13 @@ RenderBladeEvent.prototype.handle = function (element) {
     const data = element.dataset;
     const params = paramsOf(element);
 
+    if (!permit(element, 'render').ok) {
+        return Promise.resolve(null);
+    }
+
     this.lock(element, true);
 
-    return window.renderBlade({
+    return renderBlade({
         name: data.renderName,
         method: data.renderMethod || 'components',
         target: data.renderTarget,
@@ -386,4 +384,6 @@ RenderBladeEvent.prototype.handle = function (element) {
 
 CGEvent.register(RenderBladeEvent);
 
-export default window.renderBlade;
+export { bindState };
+
+export default renderBlade;

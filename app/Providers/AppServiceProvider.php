@@ -60,6 +60,17 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function registerBladeDirectives(): void
     {
+        /*
+         * 授權邊界。renderBlade 與狀態都不掛 window，頁面唯一的入口是屬性，
+         * 所以「哪一塊 DOM 被允許做什麼」也寫在模板上：
+         *
+         *   <section @renderObject('customerPanel', ['render', 'state:write'])>
+         */
+        Blade::directive(
+            'renderObject',
+            fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::object({$expression}); ?>"
+        );
+
         Blade::directive(
             'renderBlade',
             fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::render({$expression}); ?>"

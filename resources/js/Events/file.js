@@ -1,5 +1,6 @@
 import CGEvent from './Event.js';
 import { swapPage } from '../navigate.js';
+import { renderBlade } from '../renderBlade.js';
 
 /**
  * 檔案頁的事件。結構與 customer.js 一一對應：
@@ -27,7 +28,7 @@ function swapForm(params) {
         return Promise.resolve(null);
     }
 
-    return window.renderBlade({
+    return renderBlade({
         name: container.dataset.renderName,
         method: 'components',
         target: HOST,

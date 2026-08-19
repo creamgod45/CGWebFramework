@@ -15,14 +15,15 @@ import './Events/customer.js';
 import './Events/file.js';
 import './Events/menu.js';
 
-// renderBlade helper：註冊 window.renderBlade() 與 renderBlade 事件
-import './renderBlade.js';
+// renderBlade：註冊 renderBlade 事件。函式本身不掛 window，
+// 需要的模組自己 import，頁面只能靠 data-render-blade-object 授權的屬性觸發
+import { renderBladeAuto, bindState } from './renderBlade.js';
 
 // FileDrop 上傳元件：自行掃描 [data-filedrop]，不掛 window
 import './FileDrop/index.js';
 
 // notify helper：註冊 window.notify（toast / callout）
-// 必須排在 renderBlade 之後，遠端渲染模式會用到 window.renderBlade
+// 必須排在 renderBlade 之後，遠端渲染模式會用到 renderBlade
 import './notify.js';
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -32,6 +33,9 @@ window.addEventListener('DOMContentLoaded', () => {
     // 綁定 [data-cg-event]；動態插入的 HTML 由 renderBlade 自己再呼叫一次
     CGEvent.bind(document);
 
+    // 綁定 [data-state-*]；同樣地，片段那一份由 renderBlade 負責
+    bindState(document);
+
     // 渲染 [data-render-auto] 容器
-    window.renderBladeAuto(document);
+    renderBladeAuto(document);
 });

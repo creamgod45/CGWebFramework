@@ -13,6 +13,48 @@ use Illuminate\Support\HtmlString;
  */
 class RenderAttributes
 {
+    /** 前端 renderObject.js 認得的動作，順序無所謂 */
+    public const ACTIONS = ['render', 'state:read', 'state:write'];
+
+    /**
+     * 授權邊界：一段 DOM 宣告成 render-blade 物件，裡面的觸發屬性才會生效。
+     *
+     *   <section @renderObject('customerPanel', ['render', 'state:write'])>
+     *       <button @renderBlade(CustomerController::class)>重新載入</button>
+     *       <input data-state-bind="keyword">
+     *   </section>
+     *
+     * 產出：
+     *   data-render-blade-object="customerPanel"
+     *   data-render-allow="render state:write"
+     *
+     * 名稱同時是狀態的命名空間 —— 同一個片段渲染在兩個物件裡，狀態不會互相蓋。
+     * 沒有這層的話，data-cg-event="renderBlade" 與 data-state-* 都會被前端拒絕。
+     *
+     * @param  array<int, string>  $allow  ACTIONS 的子集
+     */
+    public static function object(string $name, array $allow = ['render']): HtmlString
+    {
+        if ($name === '') {
+            throw new \InvalidArgumentException('@renderObject 需要名稱（狀態命名空間用它）');
+        }
+
+        // 打錯字在這裡就炸，不必等使用者按下去才在 console 看到拒絕
+        $unknown = array_diff($allow, self::ACTIONS);
+
+        if ($unknown !== []) {
+            throw new \InvalidArgumentException(
+                '@renderObject 不認得的動作：'.implode(' ', $unknown)
+                .'（可用：'.implode(' ', self::ACTIONS).'）'
+            );
+        }
+
+        return self::bag([
+            'data-render-blade-object' => $name,
+            'data-render-allow' => implode(' ', $allow),
+        ]);
+    }
+
     /**
      * 點擊觸發 render-blade。
      *
@@ -23,6 +65,8 @@ class RenderAttributes
      *   data-render-name="App\Http\Controllers\CustomerController"
      *   data-render-method="page"
      *   data-param-id="3"
+     *
+     * 要放在允許 render 的 @renderObject 裡面，否則前端會拒絕。
      */
     public static function render(
         string $controller,
@@ -41,6 +85,7 @@ class RenderAttributes
 
     /**
      * 頁面載入時自動渲染的容器。需要 id，renderBlade 靠選擇器決定插入位置。
+     * 同樣要在允許 render 的 @renderObject 裡面。
      *
      *   <div id="detail" @renderAuto(CustomerController::class, 'components', ['id' => 3, 'mode' => 'detail'])>
      */
