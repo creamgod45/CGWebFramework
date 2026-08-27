@@ -238,12 +238,14 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 
 | 情況 | 用什麼 | 為什麼 |
 |---|---|---|
-| 檔案上傳 | FileDrop | JSON 傳不了檔案；分塊上傳有自己的協定 |
+| 檔案**位元組** | FileDrop | JSON 傳不了檔案；分塊上傳有自己的協定。上傳完成後的 **file id 是純量，可以走 linker** |
 | 要回一大塊 HTML | renderBlade | linker 不做 HTML |
 | 純前端的顯示切換 | `data-state-toggle` | 不需要問伺服器 |
 | 需要 SEO 或無 JS 可用 | 一般路由 + 表單 POST | linker 是漸進增強，不是唯一路徑 |
 
-客戶頁的「儲存」目前仍走傳統表單 POST，正是因為第一列 —— 有頭像檔案。詳見 [customer-refactor.md](customer-refactor.md)。
+客戶頁的建立 / 更新 / 刪除都走 linker，包含頭像 —— 因為表單送的是 FileDrop 完成後的 `avatar_file` id，不是檔案本身。詳見 [customer-refactor.md](customer-refactor.md)。
+
+**漸進增強**：送出鈕保留 `type="submit"`，`<form action>` 也留著。沒有 JS 時走原本的路由，有 JS 時 linker 接手。所以 `CustomerController::create()` / `update()` 沒有刪。
 
 ---
 

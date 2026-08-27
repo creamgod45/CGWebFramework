@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use ReflectionMethod;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
@@ -136,6 +137,19 @@ abstract class LinkerComponent
             }
 
             return $reflection->invoke($this, $validated);
+        } catch (HttpExceptionInterface $e) {
+            // 業務程式碼裡的 abort()（例如 claimUploadedFile 擋掉別人的檔案）
+            // 要翻成前端認得的 kind，不能一律變成 fatal
+            return match ($e->getStatusCode()) {
+                401, 403 => LinkerResponse::policy(),
+                404 => LinkerResponse::service(__('linker.not_found')),
+                409 => LinkerResponse::conflict(),
+                422 => LinkerResponse::validation([]),
+                default => LinkerResponse::fail(
+                    LinkerResponse::KIND_SERVICE,
+                    config('app.debug') ? $e->getMessage() : __('linker.fatal')
+                ),
+            };
         } catch (Throwable $e) {
             report($e);
 

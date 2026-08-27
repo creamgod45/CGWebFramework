@@ -91,6 +91,16 @@ function argsOf(element, scope) {
             return {};
         }
 
+        /*
+         * 讓已註冊的 submit guard 有機會擋下（FileDrop 在上傳中 / 失敗時會擋）。
+         * 對 form 派事件不會真的送出，只是讓 handler 有機會 preventDefault()。
+         * 這一段是從 CGEvent.guardSubmit() 搬過來的 —— 換了通訊層，
+         * 但「上傳沒完成就不准送」這條規則不該重寫一次。
+         */
+        if (!form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) {
+            return null;
+        }
+
         const out = {};
 
         // 檔案欄位不進 JSON —— 上傳走 FileDrop 自己的端點，見架構書
@@ -326,8 +336,14 @@ export function bindLinker(root) {
 
             const fire = () => {
                 const scope = scopeFor(element);
+                const args = argsOf(element, scope);
 
-                return call(host, element.dataset.linkerCall, argsOf(element, scope), element);
+                // null 代表被 guard 擋下（例如 FileDrop 還在上傳）
+                if (args === null) {
+                    return Promise.resolve(null);
+                }
+
+                return call(host, element.dataset.linkerCall, args, element);
             };
 
             const go = () => {

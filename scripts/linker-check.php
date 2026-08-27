@@ -135,6 +135,102 @@ if ($mine) {
     echo "  --    沒有客戶資料，跳過編輯檢查\n";
 }
 
+/* 建立 / 更新 / 刪除：完整走一輪 --------------------------------------- */
+
+$email = 'linker-check-'.uniqid().'@example.com';
+
+// 新增（伺服器狀態 editing = null）
+$component->fillState(['editing' => null, 'keyword' => '']);
+$response = $component->dispatch('save', [
+    'name' => '檢查用客戶',
+    'email' => $email,
+    'phone' => '0900000000',
+], $user->id);
+
+check('save 新增成功', $response->ok, $response->message ?? '');
+
+$created = Customer::where('email', $email)->first();
+check('新增真的落地', $created !== null);
+check('擁有權是伺服器指派的', $created?->user_id === $user->id);
+check('save 之後 editing 歸零', $component->state()['editing'] === null);
+
+$payload = $response->toArray();
+check(
+    'save 的 pipeline 含 toast / state.clear / 兩次重畫',
+    count($payload['pipeline']) === 4
+        && $payload['pipeline'][0]['fn'] === 'ui.toast'
+        && $payload['pipeline'][1]['fn'] === 'state.clear',
+    json_encode(array_column($payload['pipeline'], 'fn'))
+);
+
+// email 重複
+$response = $component->dispatch('save', ['name' => '重複', 'email' => $email], $user->id);
+check(
+    'email 重複回 validation',
+    ! $response->ok && $response->kind === LinkerResponse::KIND_VALIDATION && isset($response->errors['email'])
+);
+
+// 更新：走伺服器記住的 editing，前端沒送 id
+if ($created) {
+    $component->dispatch('edit', ['id' => $created->id], $user->id);
+    check('edit 之後 editing 是這一筆', $component->state()['editing'] === $created->id);
+
+    $response = $component->dispatch('save', [
+        'name' => '改過的名字',
+        'email' => $email,
+    ], $user->id);
+
+    $created->refresh();
+
+    check('save 更新成功', $response->ok && $created->name === '改過的名字', $created->name);
+    check('更新沒有另外建一筆', Customer::where('email', $email)->count() === 1);
+}
+
+// 頭像：別人上傳的 file id 要被擋下（claimUploadedFile 的 abort(403) → policy）
+$foreignFile = \App\Models\File::where('user_id', '!=', $user->id)->first();
+
+if ($foreignFile && $created) {
+    $component->dispatch('edit', ['id' => $created->id], $user->id);
+    $response = $component->dispatch('save', [
+        'name' => '改頭像',
+        'email' => $email,
+        'avatar_file' => $foreignFile->id,
+    ], $user->id);
+
+    check(
+        '別人的 file id 被擋下',
+        ! $response->ok && $response->kind === LinkerResponse::KIND_POLICY,
+        $response->kind ?? '?'
+    );
+} else {
+    echo "  --    沒有別人的檔案，跳過頭像擁有權檢查
+";
+}
+
+// 不存在的 file id 走 #[Validate] 的 exists 規則
+if ($created) {
+    $component->dispatch('edit', ['id' => $created->id], $user->id);
+    $response = $component->dispatch('save', [
+        'name' => '假檔案',
+        'email' => $email,
+        'avatar_file' => 999999999,
+    ], $user->id);
+
+    check(
+        '不存在的 file id 回 validation',
+        ! $response->ok && $response->kind === LinkerResponse::KIND_VALIDATION
+    );
+}
+
+// 刪除
+if ($created) {
+    $component->fillState(['editing' => null, 'keyword' => '']);
+    $response = $component->dispatch('remove', ['id' => $created->id], $user->id);
+
+    check('remove 成功', $response->ok, $response->message ?? '');
+    check('刪除真的落地', Customer::whereKey($created->id)->doesntExist());
+}
+
 /* 動作參數規格 ------------------------------------------------------- */
 
 try {

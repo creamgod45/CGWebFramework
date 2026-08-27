@@ -103,15 +103,27 @@
         @endif
     </noscript>
 
+    {{--
+        送出走 linker：type="submit" 留著是為了 noscript —— 沒有 JS 時瀏覽器
+        照原本的 action POST 出去，有 JS 時 linker 會 preventDefault 接手。
+        兩條路徑的驗證規則、頭像處理都指向同一份業務規則。
+
+        表單不用送 id：伺服器記得現在在編輯誰。
+    --}}
     <div class="form-input-grid">
-        <x-forms.submit type="full" event="customerSave">
+        <button type="submit"
+                class="form-input-button full"
+                data-linker-call="save"
+                data-linker-args="form">
             {{ $editing ? __('customer.save') : __('view.customer.submit') }}
-        </x-forms.submit>
+        </button>
 
         @if($editing)
-            <x-forms.submit type="full" event="customerReset">
+            <button type="button"
+                    class="form-input-button full"
+                    data-linker-call="reset">
                 @lang('customer.cancel')
-            </x-forms.submit>
+            </button>
         @endif
     </div>
 </form>

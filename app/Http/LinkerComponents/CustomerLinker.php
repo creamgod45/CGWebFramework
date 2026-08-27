@@ -7,8 +7,9 @@ use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
 use App\Models\Customer;
 use App\Support\Linker\LinkerResponse;
+use App\Traits\ClaimsUploadedFiles;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * 客戶頁的 Linker 元件。
@@ -25,6 +26,9 @@ use Illuminate\Validation\Rule;
  */
 class CustomerLinker extends LinkerComponent
 {
+    // FileDrop 上傳完的頭像要換成 customer.avatar 管的路徑
+    use ClaimsUploadedFiles;
+
     public static string $alias = 'customer';
 
     public function mount(array $params = []): void
@@ -128,9 +132,15 @@ class CustomerLinker extends LinkerComponent
     /**
      * 建立或更新。
      *
-     * 走哪一條由**伺服器狀態**決定（$this->get('editing')），不是前端說了算。
-     * 驗證失敗回 validation kind，前端統一 handler 把 errors 畫到欄位上 ——
-     * 那段 JS 只寫一次，不是每個模組寫一次。
+     * 走哪一條由**伺服器狀態**決定（$this->get('editing')），不是前端說了算 ——
+     * 前端根本沒送 id。
+     *
+     * 頭像可以走這條路的理由：FileDrop 已經把檔案上傳到 /file-drop/complete，
+     * 表單送的是一個 file id（純量），不是檔案本身。真正的位元組永遠不經過
+     * linker —— JSON 傳不了，也不該傳。
+     *
+     * 驗證失敗回 validation kind，前端統一 handler 把 errors 畫到欄位上，
+     * 那段 JS 只寫一次。
      */
     #[Computable]
     #[Validate([
@@ -142,6 +152,9 @@ class CustomerLinker extends LinkerComponent
         'state' => 'nullable|string|max:64',
         'country' => 'nullable|string|max:64',
         'zip_code' => 'nullable|string|max:16',
+        // FileDrop 完成後送來的 file id。擁有權與 mime 在 claimUploadedFile 再驗一次
+        'avatar_file' => 'nullable|integer|exists:file,id',
+        'remove_avatar' => 'nullable|boolean',
     ])]
     public function save(array $args): LinkerResponse
     {
@@ -152,9 +165,13 @@ class CustomerLinker extends LinkerComponent
             return LinkerResponse::expired();
         }
 
-        // 編輯要過 policy。新增只要登入 —— 兩者的授權條件不同，
-        // 所以不能用方法層級的 #[Authorize]（那時候還不知道是哪一條路）
-        if ($editing && ! Auth::user()->can('update', $customer)) {
+        // 編輯與新增的授權條件不同，所以不能用方法層級的 #[Authorize]
+        // （那個時間點還不知道要走哪一條）
+        $allowed = $editing
+            ? Auth::user()->can('update', $customer)
+            : Auth::user()->can('create', Customer::class);
+
+        if (! $allowed) {
             return LinkerResponse::policy();
         }
 
@@ -170,9 +187,12 @@ class CustomerLinker extends LinkerComponent
             ]);
         }
 
-        $customer->fill($args);
+        $customer->fill(collect($args)->except(['avatar_file', 'remove_avatar'])->all());
         $customer->email = mb_strtolower(trim($args['email']));
         $customer->user_id = Auth::id();
+
+        $this->syncAvatar($customer, $args);
+
         $customer->save();
 
         $this->set('editing', null);
@@ -217,6 +237,9 @@ class CustomerLinker extends LinkerComponent
         }
 
         $name = $customer->name;
+
+        // 頭像跟著客戶走：不刪就是 disk 上的孤兒檔
+        $this->deleteAvatar($customer->avatar);
         $customer->delete();
 
         return $this->ok(['deletedId' => (int) $args['id']])
@@ -229,6 +252,41 @@ class CustomerLinker extends LinkerComponent
     }
 
     /* ------------------------------------------------------------------ */
+
+    /**
+     * 頭像的置換與移除。與 CustomerController::syncAvatar() 同一套規則 ——
+     * 兩條路徑（linker 與 noscript 表單 POST）都要能得到相同結果。
+     */
+    protected function syncAvatar(Customer $customer, array $args): void
+    {
+        if (filter_var($args['remove_avatar'] ?? false, FILTER_VALIDATE_BOOL)) {
+            $this->deleteAvatar($customer->avatar);
+            $customer->avatar = null;
+        }
+
+        if (blank($args['avatar_file'] ?? null)) {
+            return;
+        }
+
+        // 舊檔先刪，不然換過幾次就在 disk 上留一堆孤兒檔
+        $this->deleteAvatar($customer->avatar);
+
+        // 這支會擋掉「別人上傳的 id」與「不是圖片的 mime」，
+        // 擋下來是丟 HttpException，由 dispatch() 翻成 policy / validation
+        $customer->avatar = $this->claimUploadedFile(
+            $args['avatar_file'],
+            'customers',
+            (int) Auth::id(),
+            'image/',
+        );
+    }
+
+    protected function deleteAvatar(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
 
     protected function query(string $keyword)
     {
