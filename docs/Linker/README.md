@@ -1,0 +1,263 @@
+# Linker
+
+用 PHP 寫互動。前端不寫業務邏輯，也不寫錯誤處理。
+
+- [architecture.md](architecture.md) — 架構書：分工、wire format、生命週期、安全模型
+- [customer-refactor.md](customer-refactor.md) — 客戶頁重構前後對照
+- 回歸檢查：`docker exec filament-test-case php scripts/linker-check.php`
+
+這份文件從「為什麼要有它」開始寫，當你完全沒看過。
+
+---
+
+## 1. 問題
+
+一個「儲存客戶」的按鈕，傳統寫法要動幾個地方？
+
+```
+路由 → Controller → FormRequest → JsonResource
+  ↓
+前端：組請求、送出、判斷 HTTP 狀態、422 拆 errors 畫到欄位、
+      403 顯示沒權限、409 提示重整、500 顯示錯誤卡、成功後重載列表
+```
+
+後面那七件事**每個模組都要重寫一次**，而且每個人寫得都不太一樣。真正的業務只有「存一筆客戶」，其餘都是通訊層的重複勞動。
+
+Linker 把這一層收掉：**PHP 寫業務，前端只有一個統一的收信人。**
+
+---
+
+## 2. 一分鐘看懂
+
+伺服器：
+
+```php
+class CustomerLinker extends LinkerComponent
+{
+    public static string $alias = 'customer';
+
+    #[Computable]                                            // ← 前端可以呼叫
+    #[Validate(['keyword' => 'nullable|string|max:64'])]      // ← 參數規則
+    public function search(array $args): LinkerResponse
+    {
+        $this->set('keyword', $args['keyword'] ?? '');        // ← 狀態存伺服器
+
+        return $this->ok(['matchCount' => $this->query()->count()])
+            ->call('render.fragment', [                       // ← 叫瀏覽器做事
+                'target' => '#customer-list-results',
+                'name' => CustomerController::class,
+                'params' => ['mode' => 'results', 'keyword' => $args['keyword']],
+            ]);
+    }
+}
+```
+
+模板：
+
+```blade
+<div class="customer-page" @linker('customer')>
+    <input type="search"
+           data-linker-call="search"
+           data-linker-on="input"
+           data-linker-debounce="400"
+           data-linker-args="keyword">
+
+    <p>符合 <span data-state-text="matchCount">0</span> 筆</p>
+
+    <div id="customer-list-results">@include('partials.customer.results')</div>
+</div>
+```
+
+**模組端的 JavaScript：零行。**
+
+---
+
+## 3. 三個角色
+
+```mermaid
+flowchart LR
+    subgraph 瀏覽器
+        DOM["模板屬性<br/>data-linker-*"]
+        LJ["linker.js<br/>只送請求、收結果"]
+        ACT["actions.js<br/>具名動作表"]
+        ST[("state.js<br/>客戶端記憶")]
+        RB["renderBlade.js<br/>HTML 運輸"]
+    end
+
+    subgraph 伺服器
+        EP["/linker/call<br/>唯一端點"]
+        LC["LinkerComponent<br/>#[Computable] 方法"]
+        IS[("Cache<br/>實例狀態")]
+    end
+
+    DOM -->|"呼叫哪支方法 + 參數"| LJ
+    LJ -->|JSON| EP --> LC
+    LC <--> IS
+    LC -->|"data + pipeline"| LJ
+    LJ -->|data| ST
+    ST -->|"data-state-* 自己上畫"| DOM
+    LJ -->|pipeline| ACT
+    ACT -->|"render.fragment"| RB
+    RB -->|HTML| DOM
+
+    style IS fill:#0f766e,color:#fff
+    style ST fill:#4f46e5,color:#fff
+```
+
+| 系統 | 唯一職責 | 不做什麼 |
+|---|---|---|
+| **linker** | 業務往返：呼叫進、`data` + `pipeline` 出 | 不回 HTML、不碰 DOM |
+| **renderBlade** | HTML 運輸 | 不決定業務 |
+| **state** | 客戶端記憶 + 宣告式上畫 | 不發請求 |
+
+三者不重疊。linker 想換一塊 HTML，是回一個 `render.fragment` 動作請 renderBlade 去做。
+
+---
+
+## 4. 為什麼不是 Livewire
+
+| | Livewire | Linker |
+|---|---|---|
+| 狀態 | 隨每次請求往返（snapshot + HMAC 簽章） | **只在伺服器**，前端拿 uuid |
+| 暴露面 | 所有 public 方法與屬性 | **只有標了 `#[Computable]` 的方法** |
+| 回傳 | HTML diff | 資料 + 具名動作 |
+| 伺服器叫瀏覽器做事 | `$this->js('任意 JS')`（走 Alpine evaluator，等同 eval） | 具名動作表，**沒有 eval** |
+
+第一列是重點：不往返就沒有「前端改了我的屬性」這個問題，**整類竄改攻擊消失**，也不用簽章、不用 hydrate/dehydrate。步驟型流程（精靈）因此天生安全 —— 第 5 步的 guard 在伺服器，跳不過去。
+
+代價是伺服器要存狀態（Cache，TTL 30 分鐘），以及水平擴充時要共用 Redis。
+
+---
+
+## 5. 五分鐘上手
+
+### 步驟一：寫元件
+
+`app/Http/LinkerComponents/TicketLinker.php`
+
+```php
+class TicketLinker extends LinkerComponent
+{
+    public static string $alias = 'ticket';
+
+    public function mount(array $params = []): void
+    {
+        $this->set('step', 1);          // 伺服器端狀態，前端看不到也改不到
+    }
+
+    #[Computable]
+    #[Validate(['subject' => 'required|string|max:120'])]
+    public function saveStep1(array $args): LinkerResponse
+    {
+        $this->set('subject', $args['subject']);
+        $this->set('step', 2);
+
+        return $this->ok(['step' => 2])
+            ->call('dom.scrollTo', ['target' => '#step-2']);
+    }
+}
+```
+
+### 步驟二：註冊別名
+
+`AppServiceProvider::registerLinker()`
+
+```php
+LinkerRegistry::register('ticket', TicketLinker::class);
+```
+
+前端送的是**別名**不是類別名 —— 它連你的命名空間長什麼樣都不知道。
+
+### 步驟三：模板
+
+```blade
+<div @linker('ticket')>
+    <form>
+        <input name="subject">
+        <button type="button" data-linker-call="saveStep1" data-linker-args="form">下一步</button>
+    </form>
+
+    <div id="step-2" data-state-show="step">…</div>
+</div>
+```
+
+完成。沒有新路由、沒有 Controller、沒有 Resource、沒有前端程式碼。
+
+---
+
+## 6. 屬性一覽
+
+| 屬性 | 作用 |
+|---|---|
+| `@linker('alias')` | 掛載點。伺服器建立實例並輸出 `data-linker` / `-instance` / `-rev` |
+| `data-linker-call="method"` | 呼叫哪一支 `#[Computable]` 方法 |
+| `data-linker-args='{"id":3}'` | 參數：JSON 字面值 |
+| `data-linker-args="form"` | 參數：最近的 `<form>` 全部欄位（**檔案除外**） |
+| `data-linker-args="keyword,tab"` | 參數：具名，先找同名欄位再找客戶端狀態 |
+| `data-linker-on="input"` | 觸發事件。預設按鈕 `click`、表單元素 `change` |
+| `data-linker-debounce="400"` | 節流，毫秒 |
+| `data-linker-confirm="確定？"` | 送出前二次確認 |
+
+---
+
+## 7. 錯誤處理：寫一次，全站生效
+
+伺服器回的失敗一律是這個形狀：
+
+```json
+{ "ok": false, "kind": "validation", "message": "…", "errors": { "email": ["已被使用"] } }
+```
+
+`kind` 只有六種：`validation` / `policy` / `expired` / `conflict` / `service` / `fatal`。
+
+前端的處理**寫在 linker.js 裡，只有一份**：`validation` 把 errors 畫到對應欄位、`policy` 與 `service` 出 toast、`expired` 提示重整、`fatal` 走既有的錯誤卡。模組端一行都不用寫。
+
+這是這套設計省下最多程式碼的地方 —— 比 RPC 本身多。
+
+---
+
+## 8. 動作表：伺服器能叫瀏覽器做什麼
+
+伺服器不送 JS，送的是「呼叫哪一支具名動作」：
+
+```php
+->call('ui.toast', ['level' => 'success', 'message' => '已儲存'])
+->then('state.clear', ['scope' => 'customerForm'])
+->then('render.fragment', ['target' => '#list', 'name' => …, 'params' => …]);
+```
+
+目前註冊了九支（`dom.scrollTo`、`dom.class`、`form.focus`、`form.reset`、`state.set`、`state.clear`、`render.fragment`、`ui.toast`、`ui.confirm`）。
+
+**這份清單就是「伺服器最多能叫瀏覽器做什麼」的完整答案。** 實作在 [`resources/js/linker/actions.js`](../../resources/js/linker/actions.js)，參數規格在 `AppServiceProvider::registerLinker()`，兩邊一對一。
+
+新增能力要動兩個檔案 —— 這個摩擦力是刻意的：能力清單要小到一個人看得完。
+
+---
+
+## 9. 什麼**不**該走 linker
+
+| 情況 | 用什麼 | 為什麼 |
+|---|---|---|
+| 檔案上傳 | FileDrop | JSON 傳不了檔案；分塊上傳有自己的協定 |
+| 要回一大塊 HTML | renderBlade | linker 不做 HTML |
+| 純前端的顯示切換 | `data-state-toggle` | 不需要問伺服器 |
+| 需要 SEO 或無 JS 可用 | 一般路由 + 表單 POST | linker 是漸進增強，不是唯一路徑 |
+
+客戶頁的「儲存」目前仍走傳統表單 POST，正是因為第一列 —— 有頭像檔案。詳見 [customer-refactor.md](customer-refactor.md)。
+
+---
+
+## 10. 除錯
+
+```js
+// 貼進 console：看每一次呼叫的往返
+document.addEventListener('cg:state', e => console.log('state', e.detail.key, '→', e.detail.value));
+```
+
+| 症狀 | 先看 |
+|---|---|
+| 按了沒反應 | console 有沒有「不在任何 @linker 掛載點裡面」 |
+| 一直回 `expired` | 實例過了 30 分鐘 TTL，或換過使用者 |
+| 一直回 `conflict` | 有兩個地方在同一個實例上並行呼叫 |
+| 回 `policy` 但應該有權限 | 方法忘了標 `#[Computable]`，或 `#[Authorize]` 的 `arg` 名字不對 |
+| 動作沒執行 | 名字沒註冊 —— console 會說 |

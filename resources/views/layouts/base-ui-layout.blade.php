@@ -14,6 +14,8 @@
         {{-- renderBlade 的一次性 token 與端點；成功渲染後由 JS 就地更新 --}}
         <meta name="render-token" content="{{ \App\Http\Controllers\RenderBladeController::renderBefore() }}" />
         <meta name="render-url" content="{{ route('renderBlade') }}" />
+        {{-- linker 的端點。走標準 CSRF，不用 render-blade 的一次性 token 池 --}}
+        <meta name="linker-url" content="{{ route('linker.call') }}" />
     @endif
 
     <title>{{ config('app.name') }}</title>
@@ -44,5 +46,10 @@
 
 @filamentScripts
 @vite('resources/js/app.js')
+
+{{-- OpenObserve RUM（前端監測）。RUM_ENABLED=false 時整段不輸出 --}}
+@if(config('rum.enabled'))
+    @include('observability.rum')
+@endif
 </body>
 </html>

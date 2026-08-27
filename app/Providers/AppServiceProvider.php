@@ -8,6 +8,9 @@ use App\Http\ViewComposers\NoteViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
 use App\Support\TranslationExporter;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->registerBladeDirectives();
+        $this->registerLinker();
+        $this->registerRealUserMonitoring();
 
         View::composers([
             // Composer 類別 => 對應的 View (可以是字串或陣列)
@@ -45,10 +50,53 @@ class AppServiceProvider extends ServiceProvider
             MenuViewComposer::class => ['components.layout.menu-bar', 'layouts.base-ui-layout'], // 萬用字元
             UploadViewComposer::class => ['pages.file.index', 'partials.file.list'],
             // list partial 也要綁：render-blade 直接渲染它時不會經過 pages.customer.index
-            CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list'],
+            CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list', 'partials.customer.results'],
             // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
             NoteViewComposer::class => ['pages.note.index', 'partials.note.list', 'partials.note.results'],
         ]);
+    }
+
+    /**
+     * OpenObserve RUM：Filament 面板的頁面不走 layouts/*，
+     * 所以另外掛在 panel 的 HEAD_END render hook 上。
+     * 一般頁面的注入點在 layouts/app 與 layouts/base-ui-layout。
+     */
+    protected function registerRealUserMonitoring(): void
+    {
+        if (! config('rum.enabled') || blank(config('rum.client_token'))) {
+            return;
+        }
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::HEAD_END,
+            fn (): ViewContract => view('observability.rum'),
+        );
+    }
+
+    /**
+     * Linker：元件別名表 + 動作註冊表。
+     *
+     * 兩張表就是這套機制的全部攻擊面：
+     *   - 別名表 = 前端能呼叫哪些元件（方法還要另外標 #[Computable]）
+     *   - 動作表 = 伺服器最多能叫瀏覽器做什麼
+     * 集中在這裡，稽核時看一個檔案就夠。
+     */
+    protected function registerLinker(): void
+    {
+        \App\Support\Linker\LinkerRegistry::register('customer', \App\Http\LinkerComponents\CustomerLinker::class);
+
+        // 參數規格要與 resources/js/linker/actions.js 一對一
+        $actions = \App\Support\Linker\LinkerAction::class;
+
+        $actions::define('dom.scrollTo', ['target' => 'string']);
+        $actions::define('dom.class', ['target' => 'string', 'class' => 'string', 'on' => 'bool?']);
+        $actions::define('form.focus', ['target' => 'string']);
+        $actions::define('form.reset', ['target' => 'string?']);
+        $actions::define('state.set', ['scope' => 'string', 'key' => 'string', 'value' => 'mixed']);
+        $actions::define('state.clear', ['scope' => 'string']);
+        $actions::define('render.fragment', ['target' => 'string', 'name' => 'string', 'params' => 'array?']);
+        $actions::define('ui.toast', ['level' => 'string', 'message' => 'string']);
+        $actions::define('ui.confirm', ['message' => 'string']);
     }
 
     /**
@@ -63,6 +111,17 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function registerBladeDirectives(): void
     {
+        /*
+         * Linker 掛載點。會真的建立一個伺服器端實例（cache，TTL 30 分鐘），
+         * 所以一個容器只能寫一次：
+         *
+         *   <div class="customer-page" @linker('customer')>
+         */
+        Blade::directive(
+            'linker',
+            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::mount({$expression}); ?>"
+        );
+
         /*
          * 授權邊界。renderBlade 與狀態都不掛 window，頁面唯一的入口是屬性，
          * 所以「哪一塊 DOM 被允許做什麼」也寫在模板上：

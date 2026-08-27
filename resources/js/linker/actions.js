@@ -1,0 +1,131 @@
+import state from '../state.js';
+import { renderBlade } from '../renderBlade.js';
+
+/**
+ * Linker 的動作註冊表。
+ *
+ * **這份檔案就是「伺服器最多能叫瀏覽器做什麼」的完整答案。**
+ * 伺服器送的是 { fn: 'dom.scrollTo', args: {...} }，這裡查表執行 ——
+ * 沒有 eval、沒有字串拼接、CSP 不需要 unsafe-eval。
+ *
+ * 新增能力 = 在這裡註冊一支具名函式，並在 AppServiceProvider 用
+ * LinkerAction::define() 登記參數規格（PHP 端才能在開發期擋下打錯字）。
+ * 這個摩擦力是刻意的：能力清單要小到一個人看得完。
+ *
+ * 規則：
+ *   - 動作實作**不准出現 innerHTML / insertAdjacentHTML / eval**
+ *   - 選擇器型參數一律限制在該 linker 實例的子樹內（見 within()）
+ *   - 回 Promise 的話 pipeline 會等它
+ */
+
+const registry = new Map();
+
+export function register(name, fn) {
+    if (registry.has(name)) {
+        console.warn('linker.actions：重複註冊 ' + name);
+    }
+
+    registry.set(name, fn);
+}
+
+export function has(name) {
+    return registry.has(name);
+}
+
+export function run(name, args, context) {
+    const fn = registry.get(name);
+
+    if (!fn) {
+        return Promise.reject(new Error('沒有註冊的 linker 動作：' + name));
+    }
+
+    return Promise.resolve(fn(args || {}, context || {}));
+}
+
+/**
+ * 選擇器限制在掛載點內。
+ *
+ * 不限制的話，伺服器可以操作頁面上任何節點 —— 那等於把整頁的控制權
+ * 交給某一個元件。要跨出去必須另外開一個明確的動作。
+ */
+function within(context, selector) {
+    const root = context.host || document;
+
+    return root.querySelector(selector);
+}
+
+/* DOM ---------------------------------------------------------------- */
+
+register('dom.scrollTo', (args, context) => {
+    within(context, args.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+register('dom.class', (args, context) => {
+    const node = within(context, args.target);
+
+    node?.classList.toggle(args.class, args.on !== false);
+});
+
+/* 表單 ---------------------------------------------------------------- */
+
+register('form.focus', (args, context) => {
+    within(context, args.target)?.focus();
+});
+
+register('form.reset', (args, context) => {
+    const node = within(context, args.target || 'form');
+
+    if (node && typeof node.reset === 'function') {
+        node.reset();
+    }
+});
+
+/* 客戶端狀態 ----------------------------------------------------------- */
+
+register('state.set', (args) => {
+    state.scope(args.scope).set(args.key, args.value);
+});
+
+/**
+ * 清掉某個命名空間。存檔成功後清表單草稿就是靠這個 ——
+ * note 那邊要每個模組自己記得 clear()，現在伺服器一句話解決。
+ */
+register('state.clear', (args) => {
+    state.scope(args.scope).clear();
+});
+
+/* 渲染：交給 renderBlade ---------------------------------------------- */
+
+/**
+ * linker 決定「要重畫哪一塊、帶什麼參數」，HTML 仍然由 renderBlade 運輸。
+ * 兩套不重疊：一個管業務往返，一個管 HTML。
+ */
+register('render.fragment', (args) => renderBlade({
+    name: args.name,
+    method: 'components',
+    target: args.target,
+    params: args.params || {},
+}));
+
+/* UI ------------------------------------------------------------------ */
+
+register('ui.toast', (args) => {
+    if (window.notify?.toast) {
+        window.notify.toast(args.message, (t) => {
+            if (args.level === 'error') { t.danger(); } else if (args.level === 'warning') { t.warning(); } else { t.success(); }
+        });
+
+        return;
+    }
+
+    console.info('[linker]', args.level || 'info', args.message);
+});
+
+/**
+ * 二次確認。回 Promise<boolean>，pipeline 會等它。
+ * 現在用原生 confirm 是為了先把契約跑通；要換成 notify 的 callout
+ * 只要改這一支，PHP 端與模板都不用動 —— 這就是具名動作的好處。
+ */
+register('ui.confirm', (args) => Promise.resolve(window.confirm(args.message)));
+
+export default { register, has, run };

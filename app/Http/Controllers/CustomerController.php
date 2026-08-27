@@ -40,9 +40,20 @@ class CustomerController extends Controller
         $id = (int) ($params['id'] ?? 0);
         $mode = $params['mode'] ?? 'form';
 
-        // 列表不需要 id，先處理掉；標記 standalone 讓片段自帶選單
+        // 搜尋只換結果那一塊：篩選欄留在原地，使用者打字時焦點不會掉
+        if ($mode === 'results') {
+            $this->bridgeFilters($params);
+
+            return view('partials.customer.results');
+        }
+
+        // 列表不需要 id，先處理掉。
+        // standalone 要看 $method 不能寫死：components 模式自帶選單的話，
+        // 會在元件裡面塞進一整頁（Notebook 那邊實測撞過）
         if ($mode === 'list') {
-            return view('partials.customer.list', ['standalone' => true]);
+            $this->bridgeFilters($params);
+
+            return view('partials.customer.list', ['standalone' => $method === 'page']);
         }
 
         $readOnly = in_array($mode, ['detail', 'page'], true);
@@ -66,6 +77,20 @@ class CustomerController extends Controller
         }
 
         return view('partials.customer.form', ['customer' => $customer]);
+    }
+
+    /**
+     * render-blade 的 params 搬進 query string。
+     *
+     * CustomerViewComposer 對兩條路徑（正常導頁、render-blade）只認一種來源，
+     * 而正常導頁只有 query string 可用，所以是 render-blade 這邊配合。
+     * 少了這段，搜尋結果與分頁連結都不會帶關鍵字。
+     */
+    protected function bridgeFilters(array $params): void
+    {
+        request()->query->add([
+            'keyword' => (string) ($params['keyword'] ?? ''),
+        ]);
     }
 
     public function view(Customer $customer)

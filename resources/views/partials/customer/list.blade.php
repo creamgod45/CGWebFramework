@@ -15,7 +15,12 @@
     @include('components.layout.menu-bar')
 @endif
 
-<div class="customer-page">
+{{--
+    @linker 會掛載一個 CustomerLinker 實例並輸出 data-linker / data-linker-instance。
+    實例狀態（正在編輯哪一筆、目前關鍵字）住在伺服器，前端只拿到一個 uuid ——
+    看不到也改不到，所以「正在編輯的 id」對伺服器來說是可信的。
+--}}
+<div class="customer-page" @linker('customer')>
 
     {{--
         表單由伺服器渲染，交換時走 render-blade。
@@ -26,67 +31,29 @@
         @include('partials.customer.form')
     </div>
 
-    <section class="customer-list">
-        <h2 class="customer-list-title">
-            @lang('customer.list', ['count' => $customers->total()])
-        </h2>
+    {{--
+        搜尋列。整個互動只有屬性，沒有模組 JS：
+        送出 → CustomerLinker::search() → 伺服器回 data + 一個 render.fragment 動作
+    --}}
+    <section class="customer-filters" @renderObject('customerList', ['render', 'state:read', 'state:write'])>
+        <label>
+            @lang('customer.search')
+            <input type="search"
+                   data-state-bind="keyword"
+                   data-linker-call="search"
+                   data-linker-on="input"
+                   data-linker-debounce="400"
+                   data-linker-args="keyword"
+                   placeholder="@lang('customer.search_hint')">
+        </label>
 
-        @forelse($customers as $customer)
-            <article class="customer-card" data-customer-row="{{ $customer->id }}">
-                <div class="customer-card-avatar">
-                    @if($customer->avatarUrl())
-                        <img src="{{ $customer->avatarUrl() }}" alt="{{ $customer->name }}">
-                    @else
-                        <span>{{ Str::upper(Str::substr($customer->name, 0, 1)) }}</span>
-                    @endif
-                </div>
-
-                <div class="customer-card-body">
-                    <p class="customer-card-name">{{ $customer->name }}</p>
-                    <p class="customer-card-meta">{{ $customer->email }}</p>
-                    @if($customer->phone)
-                        <p class="customer-card-meta">{{ $customer->phone }}</p>
-                    @endif
-                    @if($customer->city || $customer->state || $customer->country)
-                        <p class="customer-card-meta">
-                            {{ collect([$customer->city, $customer->state, $customer->country])->filter()->implode(', ') }}
-                        </p>
-                    @endif
-                </div>
-
-                <div class="customer-card-actions">
-                    {{-- 保留 href：中鍵開新分頁、無 JS 時都走正常導頁 --}}
-                    <a class="form-input-button fit"
-                       href="{{ route('customer.view', $customer) }}"
-                       @cgEvent('customerView', [
-                           'render-name' => \App\Http\Controllers\CustomerController::class,
-                           'params' => ['id' => $customer->id],
-                       ])>
-                        @lang('customer.view')
-                    </a>
-
-                    {{-- 只傳 id；表單內容由伺服器渲染，DOM 裡不再攤開整筆資料 --}}
-                    <button type="button"
-                            class="form-input-button fit"
-                            @cgEvent('customerEdit', ['params' => ['id' => $customer->id]])>
-                        @lang('customer.edit')
-                    </button>
-
-                    <button type="button"
-                            class="form-input-button fit"
-                            @cgEvent('customerDelete', [
-                                'name' => $customer->name,
-                                'notify-target' => '#customer-form-host',
-                                'url' => route('customer.delete', $customer),
-                            ])>
-                        @lang('customer.delete')
-                    </button>
-                </div>
-            </article>
-        @empty
-            <p class="customer-empty">@lang('customer.empty')</p>
-        @endforelse
-
-        {{ $customers->links() }}
+        <p class="customer-filter-hint" data-state-show="hasKeyword">
+            @lang('customer.search_result', ['count' => ''])<span data-state-text="matchCount">0</span>
+        </p>
     </section>
+
+    {{-- 重新渲染的注入點。只有這一塊會被換掉 --}}
+    <div id="customer-list-results">
+        @include('partials.customer.results')
+    </div>
 </div>

@@ -1,0 +1,10 @@
+<?php
+
+return [
+    'validation' => 'Please fix the highlighted fields.',
+    'policy' => 'You are not allowed to do that.',
+    'expired' => 'This screen has been idle too long. Reload and try again.',
+    'conflict' => 'The data changed elsewhere. Reload to continue.',
+    'fatal' => 'Something went wrong. The error has been logged.',
+    'unknown_method' => 'Unsupported operation.',
+];

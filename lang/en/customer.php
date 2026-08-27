@@ -24,7 +24,12 @@ return [
         'create' => 'New customer',
         'edit' => 'Editing ":name"',
     ],
+    'search' => 'Search',
+    'search_hint' => 'Name or email',
+    'search_result' => 'Matches: :count',
+    'missing' => 'Customer not found.',
     'validation' => [
+        'email_taken' => 'That email is already in use',
         'name' => 'Enter the customer name.',
         'email' => 'Enter the email address.',
     ],

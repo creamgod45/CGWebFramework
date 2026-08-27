@@ -14,11 +14,7 @@ Route::get('/', function () {
  * 計算機 demo：狀態存放區 + 宣告式綁定 + 授權邊界的實測頁。
  * 只是給開發者看的，跟著 render-demo 一樣不放到正式環境。
  */
-Route::get('/calculator-demo', function () {
-    abort_unless(app()->environment('local', 'testing') || config('app.debug'), 404);
-
-    return app(\App\Http\Controllers\CalculatorDemoController::class)->index();
-})->name('calculator.demo');
+Route::get('/calculator-demo', [\App\Http\Controllers\CalculatorDemoController::class, 'index'])->name('calculator.demo');
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
 Route::post('/render-blade', [\App\Http\Controllers\RenderBladeController::class, 'renderBlade'])->name('renderBlade');
@@ -56,6 +52,17 @@ Route::middleware('auth')->group(function () {
         Route::post('remove', [$controller, 'fileDropRemove'])->name('remove');
         Route::get('status', [$controller, 'fileDropStatus'])->name('status');
     });
+
+    /*
+     * Linker：整個機制只有這一條路由。
+     * 新增業務不開新路由，而是在元件上加一個 #[Computable]。
+     *
+     * 高頻通道，所以不共用 render-blade 的一次性 token 池（只有 16 個，
+     * 會立刻 419）：這裡走標準 CSRF，重放保護靠實例的 rev。
+     */
+    Route::post('linker/call', \App\Http\Controllers\LinkerController::class)
+        ->middleware('throttle:120,1')
+        ->name('linker.call');
 
     Route::prefix('customer')->group(function () {
         Route::get('/index', [\App\Http\Controllers\CustomerController::class, 'index'])->name('customer.index');

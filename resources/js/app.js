@@ -21,6 +21,10 @@ import './Events/note.js';
 // 需要的模組自己 import，頁面只能靠 data-render-blade-object 授權的屬性觸發
 import { renderBladeAuto, bindState } from './renderBlade.js';
 
+// linker：$linker 通訊層。自行掃描 [data-linker-call] 並聽 cg:rendered，
+// 不掛 window，也不含任何業務邏輯
+import './linker.js';
+
 // FileDrop 上傳元件：自行掃描 [data-filedrop]，不掛 window
 import './FileDrop/index.js';
 
