@@ -16,11 +16,17 @@
         ? route('customer.update', $customer)
         : route('customer.create');
 @endphp
+{{--
+    表單自己一個命名空間（巢狀物件，最近的祖先說了算）。
+    存檔成功後伺服器會回 state.clear{scope:'customerForm'}，
+    清的就是這一份 —— 名字要跟這裡一致。
+--}}
 <form id="customer-form"
       class="customer-form"
       method="POST"
       enctype="multipart/form-data"
       action="{{ $action }}"
+      @renderObject('customerForm', ['render', 'state:read', 'state:write'])
       data-customer-id="{{ $editing ? $customer->id : '' }}">
     @csrf
     @include('partials.form-errors')

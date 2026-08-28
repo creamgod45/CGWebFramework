@@ -16,6 +16,7 @@
  *   - pipeline 只能出現註冊過的動作
  *   - 實例狀態存得回來、rev 會前進
  *   - 別的使用者的資料過不了 #[Authorize]
+ *   - 每個 data-linker-call 都同時落在 @linker 掛載點與 @renderObject 物件裡面
  */
 
 require __DIR__.'/../vendor/autoload.php';
@@ -31,6 +32,7 @@ use App\Support\Linker\LinkerAction;
 use App\Support\Linker\LinkerRegistry;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 
 $failed = 0;
 
@@ -245,6 +247,54 @@ try {
     check('未註冊的動作會被擋下', false, '沒有丟例外');
 } catch (InvalidArgumentException $e) {
     check('未註冊的動作會被擋下', true);
+}
+
+/* 模板邊界：每個觸發都要同時在掛載點與物件裡面 ------------------------ */
+
+/*
+ * 只驗**組合後**的頁面。form / results 單獨渲染時當然沒有掛載點 ——
+ * 它們永遠是被插進 list 的容器裡，那才是實際存在的形狀。
+ *
+ * 這一段是實測撞出來的：物件原本只包了搜尋列，清單與表單的按鈕全在外面，
+ * console 一次噴八行「不在任何 data-render-blade-object 裡面」。
+ */
+$composed = [
+    'partials.customer.list' => [],
+    'partials.customer.detail' => ['customer' => Customer::where('user_id', $user->id)->first()],
+];
+
+View::share('errors', new Illuminate\Support\ViewErrorBag);
+
+foreach ($composed as $view => $data) {
+    if (($data['customer'] ?? false) === null) {
+        echo "  --    {$view} 沒有資料可渲染，跳過邊界檢查
+";
+
+        continue;
+    }
+
+    $html = View::make($view, $data)->render();
+
+    $dom = new DOMDocument;
+    libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="utf-8"?><body>'.$html.'</body>');
+    libxml_clear_errors();
+
+    $orphans = 0;
+
+    foreach ((new DOMXPath($dom))->query('//*[@data-linker-call]') as $node) {
+        $object = false;
+        $mount = false;
+
+        for ($p = $node; $p instanceof DOMElement; $p = $p->parentNode) {
+            $object = $object || $p->hasAttribute('data-render-blade-object');
+            $mount = $mount || $p->hasAttribute('data-linker');
+        }
+
+        $orphans += ($object && $mount) ? 0 : 1;
+    }
+
+    check("{$view} 的觸發都在邊界內", $orphans === 0, "{$orphans} 個在外面");
 }
 
 /* 清理 --------------------------------------------------------------- */

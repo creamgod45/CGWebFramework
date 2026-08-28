@@ -226,7 +226,7 @@ class CustomerLinker extends LinkerComponent
      * 前端只是照著回來的 pipeline 問一句話。
      */
     #[Computable]
-    #[Validate(['id' => 'required|integer'])]
+    #[Validate(['id' => 'required|integer', 'back' => 'nullable|boolean'])]
     #[Authorize('delete', Customer::class)]
     public function remove(array $args): LinkerResponse
     {
@@ -242,13 +242,24 @@ class CustomerLinker extends LinkerComponent
         $this->deleteAvatar($customer->avatar);
         $customer->delete();
 
-        return $this->ok(['deletedId' => (int) $args['id']])
-            ->call('ui.toast', ['level' => 'success', 'message' => __('customer.deleted', ['name' => $name])])
-            ->then('render.fragment', [
-                'target' => '#customer-list-results',
+        $response = $this->ok(['deletedId' => (int) $args['id']])
+            ->call('ui.toast', ['level' => 'success', 'message' => __('customer.deleted', ['name' => $name])]);
+
+        // 明細頁沒有 #customer-list-results 可以重畫 —— 那裡刪完要整頁換回列表。
+        // 呼叫端用 back 告訴伺服器自己在哪，伺服器決定要回哪一種動作
+        if (filter_var($args['back'] ?? false, FILTER_VALIDATE_BOOL)) {
+            return $response->then('render.page', [
                 'name' => \App\Http\Controllers\CustomerController::class,
-                'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
+                'params' => ['mode' => 'list'],
+                'url' => route('customer.index'),
             ]);
+        }
+
+        return $response->then('render.fragment', [
+            'target' => '#customer-list-results',
+            'name' => \App\Http\Controllers\CustomerController::class,
+            'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */

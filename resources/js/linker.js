@@ -135,7 +135,7 @@ function argsOf(element, scope) {
  * 統一的失敗處理。這一段是整套設計省下最多程式碼的地方 ——
  * 每個模組不再各寫一次「這次失敗是哪一種、要畫在哪」。
  */
-function handleFailure(payload, element, scope) {
+function handleFailure(payload, element) {
     const form = element.closest('form');
 
     switch (payload.kind) {
@@ -145,16 +145,16 @@ function handleFailure(payload, element, scope) {
 
         case 'policy':
         case 'service':
-            runAction('ui.toast', { level: 'error', message: payload.message || '' }, { element, scope });
+            runAction('ui.toast', { level: 'error', message: payload.message || '' }, { element });
             break;
 
         case 'expired':
             // 實例過期是正常流程：重載這一塊，伺服器會發新的 instance
-            runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element, scope });
+            runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element });
             break;
 
         case 'conflict':
-            runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element, scope });
+            runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element });
             break;
 
         default:
@@ -243,7 +243,6 @@ function call(host, method, args, element) {
 
 async function send(host, method, args, element) {
     const alias = host.dataset.linker;
-    const scope = scopeFor(element);
 
     host.setAttribute('aria-busy', 'true');
 
@@ -274,17 +273,25 @@ async function send(host, method, args, element) {
         }
 
         if (!payload.ok) {
-            handleFailure(payload, element, scope);
+            handleFailure(payload, element);
 
             return payload;
         }
 
-        // 先寫狀態再跑 pipeline：順序反過來的話，dom.scrollTo 會看到還沒更新的畫面
-        if (payload.data && scope) {
-            Object.entries(payload.data).forEach(([key, value]) => scope.set(key, value));
+        // 先寫狀態再跑 pipeline：順序反過來的話，dom.scrollTo 會看到還沒更新的畫面。
+        // 有東西要寫才去要 scope —— 沒有 data 的呼叫不需要 state:write，
+        // 也就不該因為缺權限而在 console 留紀錄
+        const entries = Object.entries(payload.data || {});
+
+        if (entries.length > 0) {
+            const scope = scopeFor(element);
+
+            if (scope) {
+                entries.forEach(([key, value]) => scope.set(key, value));
+            }
         }
 
-        await runPipeline(payload.pipeline, { element, scope, host });
+        await runPipeline(payload.pipeline, { element, host });
 
         return payload;
     } finally {
@@ -292,11 +299,32 @@ async function send(host, method, args, element) {
     }
 }
 
-/** linker 寫狀態一樣要過允許清單，模板才會是真相 */
+/**
+ * linker 寫狀態一樣要過允許清單，模板才會是真相。
+ *
+ * 但**只在真的要寫的時候問**：permit() 被拒絕會 console.warn，
+ * 如果每個 data-linker-call 元素一觸發就先要 scope，畫面上有幾顆按鈕
+ * 就會洗幾行警告 —— 即使那次呼叫根本沒有 data 要寫。
+ */
 function scopeFor(element) {
     const { ok, name } = permit(element, 'state:write');
 
     return ok ? state.scope(name) : null;
+}
+
+/** 給 argsOf 用的延遲版本：真的需要從狀態取值時才解析 */
+function lazyScope(element) {
+    let resolved;
+
+    return {
+        get(key, fallback) {
+            if (resolved === undefined) {
+                resolved = scopeFor(element);
+            }
+
+            return resolved ? resolved.get(key, fallback) : fallback;
+        },
+    };
 }
 
 /* 綁定 --------------------------------------------------------------- */
@@ -335,8 +363,7 @@ export function bindLinker(root) {
             const confirmText = element.dataset.linkerConfirm;
 
             const fire = () => {
-                const scope = scopeFor(element);
-                const args = argsOf(element, scope);
+                const args = argsOf(element, lazyScope(element));
 
                 // null 代表被 guard 擋下（例如 FileDrop 還在上傳）
                 if (args === null) {

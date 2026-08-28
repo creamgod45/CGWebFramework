@@ -107,6 +107,17 @@ register('render.fragment', (args) => renderBlade({
     params: args.params || {},
 }));
 
+/**
+ * 整頁換頁（renderBlade 的 page 模式）。
+ * 明細頁刪掉資料之後要回列表 —— 那一頁沒有 #customer-list-results 可以重畫。
+ */
+register('render.page', (args) => renderBlade({
+    name: args.name,
+    method: 'page',
+    params: args.params || {},
+    url: args.url || undefined,
+}));
+
 /* UI ------------------------------------------------------------------ */
 
 register('ui.toast', (args) => {
