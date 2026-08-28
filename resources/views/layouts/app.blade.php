@@ -26,5 +26,10 @@
 
         @filamentScripts
         @vite('resources/js/app.js')
+
+        {{-- OpenObserve RUM（前端監測）。RUM_ENABLED=false 時整段不輸出 --}}
+        @if(config('rum.enabled'))
+            @include('observability.rum')
+        @endif
     </body>
 </html>
