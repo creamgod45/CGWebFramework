@@ -25,7 +25,11 @@ import { run as runAction, has as hasAction } from './linker/actions.js';
  *           data-linker-on="input"               預設 click；表單元素預設 change
  *           data-linker-debounce="400"           節流，避免每個鍵一次請求
  *           data-linker-args="keyword"           從狀態或欄位取值
- *           data-linker-confirm="確定刪除？">     送出前二次確認
+ *           data-linker-confirm="確定刪除？"        送出前二次確認（notify callout）
+ *           data-linker-confirm-danger              破壞性：danger 樣式且要按兩次
+ *           data-linker-confirm-title="刪除"        callout 標題
+ *           data-linker-confirm-label="刪除"        確認鈕文字
+ *           data-linker-confirm-target="#host">     插在哪個容器（預設右下角堆疊）
  */
 
 const ENDPOINT = () => meta('linker-url');
@@ -347,6 +351,14 @@ export function bindLinker(root) {
             }
 
             const confirmText = element.dataset.linkerConfirm;
+            const confirmArgs = {
+                message: confirmText || '',
+                title: element.dataset.linkerConfirmTitle || '',
+                label: element.dataset.linkerConfirmLabel || '',
+                target: element.dataset.linkerConfirmTarget || '',
+                // 有這個屬性就走 abort（danger + 要按兩次）
+                destructive: element.hasAttribute('data-linker-confirm-danger'),
+            };
 
             const fire = () => {
                 const args = argsOf(element, scopeName);
@@ -364,7 +376,7 @@ export function bindLinker(root) {
                     return fire();
                 }
 
-                return runAction('ui.confirm', { message: confirmText }, { element })
+                return runAction('ui.confirm', confirmArgs, { element })
                     .then((confirmed) => (confirmed ? fire() : null));
             };
 

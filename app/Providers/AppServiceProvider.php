@@ -97,7 +97,14 @@ class AppServiceProvider extends ServiceProvider
         $actions::define('render.fragment', ['target' => 'string', 'name' => 'string', 'params' => 'array?']);
         $actions::define('render.page', ['name' => 'string', 'params' => 'array?', 'url' => 'string?']);
         $actions::define('ui.toast', ['level' => 'string', 'message' => 'string']);
-        $actions::define('ui.confirm', ['message' => 'string']);
+        $actions::define('ui.confirm', [
+            'message' => 'string',
+            'title' => 'string?',
+            'label' => 'string?',
+            'target' => 'string?',
+            'level' => 'string?',
+            'destructive' => 'bool?',
+        ]);
     }
 
     /**

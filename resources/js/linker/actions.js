@@ -134,9 +134,49 @@ register('ui.toast', (args) => {
 
 /**
  * 二次確認。回 Promise<boolean>，pipeline 會等它。
- * 現在用原生 confirm 是為了先把契約跑通；要換成 notify 的 callout
- * 只要改這一支，PHP 端與模板都不用動 —— 這就是具名動作的好處。
+ *
+ * 走 notify 的 callout：跟改成 linker 之前的刪除流程長得一樣 ——
+ * danger 樣式、標題、破壞性動作要按兩次、可以指定插在哪個容器。
+ * notify.callout() 本來就回一個 Promise，resolve 出來的 key 是使用者
+ * 按了哪一顆，所以這裡只要把它翻成布林。
+ *
+ * destructive 用 abort 而不是 confirm：abort 是 danger + 需要二次按下，
+ * 刪除這種不可復原的動作應該多那一下。
  */
-register('ui.confirm', (args) => Promise.resolve(window.confirm(args.message)));
+register('ui.confirm', (args) => {
+    if (! window.notify?.callout) {
+        // notify 還沒載入時的退路，至少不會靜默通過
+        return Promise.resolve(window.confirm(args.message));
+    }
+
+    return window.notify.callout(args.message, (c) => {
+        if (args.level === 'danger' || args.destructive) {
+            c.danger();
+        }
+
+        if (args.title) {
+            c.title(args.title);
+        }
+
+        const label = (a) => {
+            if (args.label) {
+                a.label(args.label);
+            }
+        };
+
+        // 不給 url：讓 notify 直接 resolve，POST 由 linker 自己送
+        if (args.destructive) {
+            c.abort(label);
+        } else {
+            c.confirm(label);
+        }
+
+        c.cancel();
+
+        if (args.target) {
+            c.target(args.target);
+        }
+    }).then((answer) => answer.key === 'confirm' || answer.key === 'abort');
+});
 
 export default { register, has, run };

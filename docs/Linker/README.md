@@ -199,7 +199,11 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 | `data-linker-args="keyword,tab"` | 參數：具名，先找同名欄位再找客戶端狀態 |
 | `data-linker-on="input"` | 觸發事件。預設按鈕 `click`、表單元素 `change` |
 | `data-linker-debounce="400"` | 節流，毫秒 |
-| `data-linker-confirm="確定？"` | 送出前二次確認 |
+| `data-linker-confirm="確定？"` | 送出前二次確認，走 notify 的 callout |
+| `data-linker-confirm-danger` | 破壞性：danger 樣式 + 要按兩次（notify 的 abort 動作） |
+| `data-linker-confirm-title="刪除"` | callout 標題 |
+| `data-linker-confirm-label="刪除"` | 確認鈕的文字 |
+| `data-linker-confirm-target="#host"` | callout 插在哪個容器；省略就走右下角堆疊 |
 
 ---
 
@@ -229,7 +233,9 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 ->then('render.fragment', ['target' => '#list', 'name' => …, 'params' => …]);
 ```
 
-目前註冊了九支（`dom.scrollTo`、`dom.class`、`form.focus`、`form.reset`、`state.set`、`state.clear`、`render.fragment`、`ui.toast`、`ui.confirm`）。
+目前註冊了十支（`dom.scrollTo`、`dom.class`、`form.focus`、`form.reset`、`state.set`、`state.clear`、`render.fragment`、`render.page`、`ui.toast`、`ui.confirm`）。
+
+`ui.confirm` 回的是 `Promise<boolean>`，pipeline 會等它 —— 它接的是既有的 `notify.callout()`，所以樣式、二次按下、容器定位都跟改成 linker 之前一樣。
 
 **這份清單就是「伺服器最多能叫瀏覽器做什麼」的完整答案。** 實作在 [`resources/js/linker/actions.js`](../../resources/js/linker/actions.js)，參數規格在 `AppServiceProvider::registerLinker()`，兩邊一對一。
 

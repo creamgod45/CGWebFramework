@@ -54,13 +54,20 @@
                         @lang('customer.edit')
                     </button>
 
-                    {{-- 二次確認由伺服器決定要不要問（回一個 ui.confirm 動作），
-                         前端只是照著 pipeline 執行 --}}
+                    {{--
+                        二次確認走 notify 的 callout（跟改成 linker 之前一樣）：
+                        danger 樣式、有標題、破壞性動作要按兩次、插在表單容器旁邊。
+                        -danger 這個屬性就是「用 abort 而不是 confirm」的開關。
+                    --}}
                     <button type="button"
                             class="form-input-button fit"
                             data-linker-call="remove"
+                            data-linker-args='{"id": {{ $customer->id }}}'
                             data-linker-confirm="{{ __('customer.confirm_delete', ['name' => $customer->name]) }}"
-                            data-linker-args='{"id": {{ $customer->id }}}'>
+                            data-linker-confirm-danger
+                            data-linker-confirm-title="{{ __('customer.delete') }}"
+                            data-linker-confirm-label="{{ __('customer.delete') }}"
+                            data-linker-confirm-target="#customer-form-host">
                         @lang('customer.delete')
                     </button>
                 </div>

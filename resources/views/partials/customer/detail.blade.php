@@ -57,8 +57,12 @@
         <button type="button"
                 class="form-input-button fit"
                 data-linker-call="remove"
+                data-linker-args='{"id": {{ $customer->id }}, "back": true}'
                 data-linker-confirm="{{ __('customer.confirm_delete', ['name' => $customer->name]) }}"
-                data-linker-args='{"id": {{ $customer->id }}, "back": true}'>
+                data-linker-confirm-danger
+                data-linker-confirm-title="{{ __('customer.delete') }}"
+                data-linker-confirm-label="{{ __('customer.delete') }}"
+                data-linker-confirm-target=".customer-detail-actions">
             @lang('customer.delete')
         </button>
     </footer>
