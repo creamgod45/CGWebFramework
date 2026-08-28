@@ -241,7 +241,9 @@ Livewire 的 `$this->js()` 走 Alpine 的 evaluator（`new AsyncFunction`）。�
 規則：
 
 1. **linker 不碰 DOM。** 要改畫面就回 `data`（走 state）或 `render.fragment`（走 renderBlade）。
-2. **linker 寫狀態一樣要過 `permit()`** —— 元素得在允許 `state:write` 的 `@renderObject` 裡面，否則模板就不再是真相。
+2. **linker 寫狀態一樣要過 `permit()`**，而且是在**綁定當下**就決定 —— 元素得在允許 `state:write` 的 `@renderObject` 裡面。
+
+   不能等回應回來才問：那時元素常常已經被前一個 `render.fragment` 換掉，`closest()` 在脫離 DOM 的節點上一定找不到祖先，於是每次呼叫都會誤報「不在任何物件裡面」。授權本來就屬於模板，不屬於回應時機。
 3. **注入點不能是掛載點本身。** 跟 render-blade 那條規則相同：往自己身上重畫會長出第二個自己。
 4. 綁定順序：`CGEvent.bind()` → `bindState()` → `bindLinker()`（由 `cg:rendered` 事件觸發）。
 

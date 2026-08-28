@@ -266,3 +266,4 @@ document.addEventListener('cg:state', e => console.log('state', e.detail.key, '�
 | 一直回 `conflict` | 有兩個地方在同一個實例上並行呼叫 |
 | 回 `policy` 但應該有權限 | 方法忘了標 `#[Computable]`，或 `#[Authorize]` 的 `arg` 名字不對 |
 | 動作沒執行 | 名字沒註冊 —— console 會說 |
+| `state:write 被拒絕` | 觸發元素不在允許 `state:write` 的 `@renderObject` 裡面。**掛載點（`@linker`）與物件（`@renderObject`）是兩件事，兩個都要包到** |

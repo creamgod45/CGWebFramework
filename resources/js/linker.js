@@ -67,7 +67,7 @@ function hostOf(element) {
  *   data-linker-args="form"        最近的 form 全部欄位
  *   data-linker-args="keyword,tab" 具名：先找同名欄位，再找狀態
  */
-function argsOf(element, scope) {
+function argsOf(element, scopeName) {
     const raw = (element.dataset.linkerArgs || '').trim();
 
     if (!raw) {
@@ -123,8 +123,8 @@ function argsOf(element, scope) {
             out[key] = element.type === 'checkbox' ? element.checked : element.value;
         } else if (field) {
             out[key] = field.type === 'checkbox' ? field.checked : field.value;
-        } else if (scope) {
-            out[key] = scope.get(key, null);
+        } else if (scopeName) {
+            out[key] = state.scope(scopeName).get(key, null);
         }
     });
 
@@ -228,20 +228,20 @@ async function runPipeline(pipeline, context) {
 /**
  * 送一次呼叫。同一個實例會排隊，避免 rev 對不上。
  */
-function call(host, method, args, element) {
+function call(host, method, args, element, scopeName) {
     const alias = host.dataset.linker;
     const instance = host.dataset.linkerInstance;
     const key = alias + ':' + instance;
     const previous = queues.get(key) || Promise.resolve();
 
-    const next = previous.then(() => send(host, method, args, element)).catch(() => null);
+    const next = previous.then(() => send(host, method, args, element, scopeName)).catch(() => null);
 
     queues.set(key, next);
 
     return next;
 }
 
-async function send(host, method, args, element) {
+async function send(host, method, args, element, scopeName) {
     const alias = host.dataset.linker;
 
     host.setAttribute('aria-busy', 'true');
@@ -279,16 +279,11 @@ async function send(host, method, args, element) {
         }
 
         // 先寫狀態再跑 pipeline：順序反過來的話，dom.scrollTo 會看到還沒更新的畫面。
-        // 有東西要寫才去要 scope —— 沒有 data 的呼叫不需要 state:write，
-        // 也就不該因為缺權限而在 console 留紀錄
-        const entries = Object.entries(payload.data || {});
-
-        if (entries.length > 0) {
-            const scope = scopeFor(element);
-
-            if (scope) {
-                entries.forEach(([key, value]) => scope.set(key, value));
-            }
+        // scopeName 是綁定時就決定好的，所以這裡不受「元素已經被換掉」影響
+        if (scopeName) {
+            Object.entries(payload.data || {}).forEach(
+                ([key, value]) => state.scope(scopeName).set(key, value)
+            );
         }
 
         await runPipeline(payload.pipeline, { element, host });
@@ -300,31 +295,19 @@ async function send(host, method, args, element) {
 }
 
 /**
- * linker 寫狀態一樣要過允許清單，模板才會是真相。
+ * 命名空間在**綁定當下**解析，不是等回應回來才問。
  *
- * 但**只在真的要寫的時候問**：permit() 被拒絕會 console.warn，
- * 如果每個 data-linker-call 元素一觸發就先要 scope，畫面上有幾顆按鈕
- * 就會洗幾行警告 —— 即使那次呼叫根本沒有 data 要寫。
+ * 這是實測撞出來的：permit() 靠 closest() 往上找物件，而回應回來的時候
+ * 元素常常已經不在 DOM 上了 —— 佇列裡的第二個呼叫尤其明顯，前一個
+ * pipeline 的 render.fragment 剛把它的容器換掉。對脫離的節點呼叫
+ * closest() 一定找不到祖先，於是每次呼叫都噴一行「不在任何物件裡面」。
+ *
+ * 授權本來就該在綁定時決定：那時元素還在樹上，模板也還是真相。
  */
-function scopeFor(element) {
+function grantOf(element) {
     const { ok, name } = permit(element, 'state:write');
 
-    return ok ? state.scope(name) : null;
-}
-
-/** 給 argsOf 用的延遲版本：真的需要從狀態取值時才解析 */
-function lazyScope(element) {
-    let resolved;
-
-    return {
-        get(key, fallback) {
-            if (resolved === undefined) {
-                resolved = scopeFor(element);
-            }
-
-            return resolved ? resolved.get(key, fallback) : fallback;
-        },
-    };
+    return ok ? name : null;
 }
 
 /* 綁定 --------------------------------------------------------------- */
@@ -351,6 +334,9 @@ export function bindLinker(root) {
             return;
         }
 
+        // 綁定當下就決定命名空間與授權，之後所有呼叫共用
+        const scopeName = grantOf(element);
+
         const isField = ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName);
         const type = element.dataset.linkerOn || (isField ? 'change' : 'click');
         const wait = Number(element.dataset.linkerDebounce || 0);
@@ -363,14 +349,14 @@ export function bindLinker(root) {
             const confirmText = element.dataset.linkerConfirm;
 
             const fire = () => {
-                const args = argsOf(element, lazyScope(element));
+                const args = argsOf(element, scopeName);
 
                 // null 代表被 guard 擋下（例如 FileDrop 還在上傳）
                 if (args === null) {
                     return Promise.resolve(null);
                 }
 
-                return call(host, element.dataset.linkerCall, args, element);
+                return call(host, element.dataset.linkerCall, args, element, scopeName);
             };
 
             const go = () => {
