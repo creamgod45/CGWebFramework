@@ -13,6 +13,7 @@ return [
     |
     */
 
+    'label' => 'Pagination Navigation',
     'previous' => '&laquo; Previous',
     'next' => 'Next &raquo;',
 

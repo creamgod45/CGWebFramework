@@ -29,7 +29,7 @@
 | 別名表 | [`LinkerRegistry`](../../app/Support/Linker/LinkerRegistry.php) |
 | 動作表 | [`LinkerAction`](../../app/Support/Linker/LinkerAction.php) |
 | 實例狀態 | [`InstanceStore`](../../app/Support/Linker/InstanceStore.php) |
-| 掛載屬性 | [`LinkerAttributes`](../../app/Support/Linker/LinkerAttributes.php) + `@linker` directive |
+| 掛載屬性 | [`LinkerAttributes`](../../app/Support/Linker/LinkerAttributes.php) + `@linker` / `@linkerBind` directive |
 | 屬性標記 | `#[Computable]` / `#[Validate]` / `#[Authorize]` |
 | 前端 | [`linker.js`](../../resources/js/linker.js)、[`linker/actions.js`](../../resources/js/linker/actions.js) |
 

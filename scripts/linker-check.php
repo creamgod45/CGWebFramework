@@ -271,6 +271,55 @@ try {
     check('未註冊的動作會被擋下', true);
 }
 
+/* 多組綁定：@linkerBind 的開發期把關 ---------------------------------- */
+
+$bind = (string) \App\Support\Linker\LinkerAttributes::bind([
+    ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
+    ['on' => 'blur', 'call' => 'commit', 'args' => 'form', 'confirm' => '確定送出？'],
+]);
+
+check('@linkerBind 產生 data-linker-bind', str_starts_with($bind, 'data-linker-bind="'));
+check('綁定 JSON 有兩組', substr_count($bind, '&quot;call&quot;') === 2, $bind);
+// 屬性值裡的雙引號一律變 &quot;，所以整段只剩下界定屬性的那兩個
+check('屬性值有逃逸', substr_count($bind, '"') === 2, $bind);
+
+$decoded = json_decode(html_entity_decode(
+    substr($bind, strlen('data-linker-bind="'), -1),
+    ENT_QUOTES
+), true);
+
+check('confirm 字串轉成 message', ($decoded[1]['confirm']['message'] ?? null) === '確定送出？');
+check('debounce 保持整數', ($decoded[0]['debounce'] ?? null) === 300);
+
+$rejects = [
+    '認不得的 key' => [['call' => 'save', 'onn' => 'click']],
+    '不合法的 call' => [['call' => 'save(); alert(1)']],
+    '不合法的 on' => [['call' => 'save', 'on' => 'click onerror=1']],
+    'debounce 不是整數' => [['call' => 'save', 'debounce' => '300']],
+    '重複的同事件同方法' => [
+        ['on' => 'click', 'call' => 'save'],
+        ['on' => 'click', 'call' => 'save'],
+    ],
+    '空的綁定清單' => [],
+];
+
+foreach ($rejects as $label => $bad) {
+    try {
+        \App\Support\Linker\LinkerAttributes::bind($bad);
+        check("{$label} 會被擋下", false, '沒有丟例外');
+    } catch (InvalidArgumentException $e) {
+        check("{$label} 會被擋下", true);
+    }
+}
+
+// PHP 產生的屬性要有人讀：前端的掃描與規格解析對得上才算數
+$linkerJs = file_get_contents(__DIR__.'/../resources/js/linker.js');
+
+check('前端會掃 data-linker-bind', str_contains($linkerJs, '[data-linker-call], [data-linker-bind]'));
+check('debounce timer 掛在元素上', str_contains($linkerJs, 'const pending = new WeakMap()'));
+check('新觸發會清掉 pending', str_contains($linkerJs, 'cancelPending(element)'));
+check('prevent 只預設給 click 與 submit', str_contains($linkerJs, "PREVENT_BY_DEFAULT = ['click', 'submit']"));
+
 /* 模板邊界：每個觸發都要同時在掛載點與物件裡面 ------------------------ */
 
 /*
@@ -304,7 +353,7 @@ foreach ($composed as $view => $data) {
 
     $orphans = 0;
 
-    foreach ((new DOMXPath($dom))->query('//*[@data-linker-call]') as $node) {
+    foreach ((new DOMXPath($dom))->query('//*[@data-linker-call or @data-linker-bind]') as $node) {
         $object = false;
         $mount = false;
 

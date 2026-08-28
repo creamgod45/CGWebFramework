@@ -3,14 +3,17 @@
 namespace App\Providers;
 
 use App\Http\ViewComposers\CustomerViewComposer;
+use App\Http\ViewComposers\IssueViewComposer;
 use App\Http\ViewComposers\MenuViewComposer;
 use App\Http\ViewComposers\NoteViewComposer;
+use App\Http\ViewComposers\TicketViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
 use App\Support\TranslationExporter;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View as ViewContract;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -40,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerBladeDirectives();
         $this->registerLinker();
+        $this->registerPagination();
         $this->registerRealUserMonitoring();
 
         View::composers([
@@ -54,7 +58,10 @@ class AppServiceProvider extends ServiceProvider
             // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
             NoteViewComposer::class => ['pages.note.index', 'partials.note.list', 'partials.note.results'],
             // 問題單：使用者端與管理端各一個 composer，資料範圍不同
-            \App\Http\ViewComposers\IssueViewComposer::class => [
+            TicketViewComposer::class => [
+                'pages.ticket.index', 'partials.ticket.list', 'partials.ticket.results', 'partials.ticket.form',
+            ],
+            IssueViewComposer::class => [
                 'pages.issue.index', 'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
             ],
             \App\Http\ViewComposers\IssueAdminViewComposer::class => [
@@ -95,6 +102,7 @@ class AppServiceProvider extends ServiceProvider
         $registry::register('customer', \App\Http\LinkerComponents\CustomerLinker::class);
         $registry::register('issue', \App\Http\LinkerComponents\IssueLinker::class);
         $registry::register('issueAdmin', \App\Http\LinkerComponents\IssueAdminLinker::class);
+        $registry::register('ticket', \App\Http\LinkerComponents\TicketLinker::class);
 
         // 參數規格要與 resources/js/linker/actions.js 一對一
         $actions = \App\Support\Linker\LinkerAction::class;
@@ -128,6 +136,26 @@ class AppServiceProvider extends ServiceProvider
      * 直接把參數原封不動轉給 RenderAttributes，所以具名參數也能用：
      *   @renderBlade(CustomerController::class, params: ['id' => 3])
      */
+    /**
+     * 分頁器的預設模板。
+     *
+     * 換掉 Laravel 內建那份的兩個理由：
+     *   1. 內建的是 Tailwind 的一大包 markup，跟這個專案的元件樣式不一致
+     *   2. 內建的 href 是「當前請求的網址 + ?page=N」。片段被 render-blade
+     *      重畫時當前請求是 POST /render-blade，連結會變成
+     *      /render-blade?page=2 —— 點下去是 GET /render-blade → 405
+     *
+     * 我們那份用 MenuContext 當基準網址，並且在呼叫端有給 render / target 時
+     * 順便接管點擊（只換清單那一塊）。
+     *
+     * 只設 defaultView：simplePaginate() 沒有 lastPage() / total()，
+     * 那份模板餵不進去，留給內建的處理。
+     */
+    protected function registerPagination(): void
+    {
+        Paginator::defaultView('components.pagination.render-blade');
+    }
+
     protected function registerBladeDirectives(): void
     {
         /*
@@ -139,6 +167,21 @@ class AppServiceProvider extends ServiceProvider
         Blade::directive(
             'linker',
             fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::mount({$expression}); ?>"
+        );
+
+        /*
+         * 一個元素掛多組觸發，各自有方法、參數、節流、確認：
+         *
+         *   <input name="keyword" @linkerBind([
+         *       ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
+         *       ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
+         *   ])>
+         *
+         * 單組觸發用純量屬性就好（data-linker-call="…"）。
+         */
+        Blade::directive(
+            'linkerBind',
+            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::bind({$expression}); ?>"
         );
 
         /*

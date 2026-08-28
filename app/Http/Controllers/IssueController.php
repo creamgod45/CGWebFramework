@@ -104,10 +104,12 @@ class IssueController extends Controller
      */
     protected function bridgeFilters(array $params): void
     {
-        request()->query->add([
+        // 空值不進 query：分頁連結會帶著 query 走（withQueryString），
+        // 加了空的就會變成 ?keyword=&status=&product=&page=2
+        request()->query->add(array_filter([
             'keyword' => (string) ($params['keyword'] ?? ''),
             'status' => (string) ($params['status'] ?? ''),
             'product' => (string) ($params['product'] ?? ''),
-        ]);
+        ], fn ($value) => $value !== ''));
     }
 }

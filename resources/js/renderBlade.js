@@ -3,6 +3,7 @@ import { report, renderErrorCard } from './debug.js';
 import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
 import bindState from './stateBind.js';
 import { permit } from './renderObject.js';
+import { pushPage } from './pageHistory.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
@@ -242,10 +243,15 @@ export function renderBlade(options) {
         body.append('target', String(config.target));
     }
 
-    // 目標網址：伺服器靠它反解路由，選單的 isActive 才會亮對
-    if (config.url) {
-        body.append('url', String(config.url));
-    }
+    /*
+     * 這個片段代表哪一頁。
+     *
+     * page 模式是「要換去的那一頁」，其餘模式是「現在所在的這一頁」——
+     * 所以一律要送，不能只在 page 模式送。伺服器用它做兩件事：
+     *   1. 選單的 isActive（實際處理請求的路由是 renderBlade，反解不出來）
+     *   2. 分頁連結的基準網址（不送的話 links() 會產出 /render-blade?page=2）
+     */
+    body.append('url', String(config.url || window.location.href));
 
     Object.entries(config.params || {}).forEach(([key, value]) => {
         body.append('params[' + key + ']', value === null ? '' : String(value));
@@ -355,9 +361,7 @@ export function renderBlade(options) {
  */
 function afterPageSwap(element) {
     // 沒有 href 就沒有「要換到哪個網址」可言（例如按鈕觸發的整頁替換）
-    if (element.href) {
-        window.history.pushState({ cgPage: true }, '', element.href);
-    }
+    pushPage(element.href);
 
     window.scrollTo({ top: 0 });
 }

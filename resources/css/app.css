@@ -1309,3 +1309,36 @@
 .issue-reply-internal {
     @apply flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300;
 }
+
+/* 分頁器 ------------------------------------------------------------
+   components/pagination/render-blade.blade.php 的樣式。
+   取代 Laravel 內建那份的 Tailwind markup —— 那份跟這裡的元件不一致，
+   而且它的 href 基準網址在 render-blade 重畫過的片段裡是錯的。 */
+
+.cg-pager {
+    @apply flex flex-wrap items-center justify-center gap-2 py-3 text-sm;
+}
+
+.cg-pager-pages {
+    @apply flex items-center gap-1;
+}
+
+.cg-pager-step, .cg-pager-page {
+    @apply rounded-md border border-gray-300 px-2 py-1 text-gray-700 no-underline
+           hover:border-gray-400 hover:bg-gray-50
+           dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800;
+}
+
+.cg-pager-page.is-current {
+    @apply border-blue-500 bg-blue-50 font-semibold text-blue-700
+           dark:border-blue-400 dark:bg-gray-800 dark:text-blue-300;
+}
+
+/* 停用的上一頁 / 下一頁保留位置，避免按鈕在最後一頁跳動 */
+.cg-pager-step.is-disabled {
+    @apply border-transparent text-gray-400 dark:text-gray-600;
+}
+
+.cg-pager-count {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}

@@ -34,6 +34,23 @@ import { run as runAction, has as hasAction } from './linker/actions.js';
  *           data-linker-confirm-title="刪除"        callout 標題
  *           data-linker-confirm-label="刪除"        確認鈕文字
  *           data-linker-confirm-target="#host">     插在哪個容器（預設右下角堆疊）
+ *
+ * 一個元素要掛多組觸發（例如「打字時預查、離開欄位才送出」）用 @linkerBind，
+ * 產出的是一個 JSON 陣列，每組各自有方法、參數、節流、確認：
+ *
+ *   <input data-linker-bind='[
+ *       {"on":"input","call":"preview","debounce":300,"args":"keyword"},
+ *       {"on":"blur","call":"commit","args":"form"}
+ *   ]'>
+ *
+ * 三條規則讓多組綁定不會互相打架：
+ *   1. 同一個元素上的新觸發，會清掉這個元素還在等的 debounce
+ *      —— blur 的 commit 會取消還沒送出的 preview
+ *   2. timer 是 per-binding 的，不同元素、不同綁定互不干擾
+ *   3. prevent 預設只對 click 與 submit 為真，其餘事件不擋預設行為
+ *
+ * **純前端的預處理不要走這裡。** 格式化、算字數、顯示預覽是 data-state-*
+ * 的工作；第二組綁定留給真的需要伺服器的預查（查重、算金額、算運費）。
  */
 
 const ENDPOINT = () => meta('linker-url');
@@ -74,17 +91,20 @@ function hostOf(element) {
  *   data-linker-args='{"id": 3}'   固定值（JSON）
  *   data-linker-args="form"        最近的 form 全部欄位
  *   data-linker-args="keyword,tab" 具名：先找同名欄位，再找狀態
+ *
+ * 規格（args / extra / value）來自 binding 而不是 dataset —— 一個元素可以有
+ * 多組綁定，各自帶各自的參數。值還是每次觸發才讀，規格則是綁定時就定了。
  */
-function argsOf(element, scopeName) {
-    const raw = (element.dataset.linkerArgs || '').trim();
+function argsOf(element, binding, scopeName) {
+    const raw = (binding.args || '').trim();
 
     if (!raw) {
-        return withExtra(element, withOwnValue(element, {}));
+        return withExtra(element, binding, withOwnValue(element, binding, {}));
     }
 
     if (raw.charAt(0) === '{') {
         try {
-            return withExtra(element, withOwnValue(element, JSON.parse(raw)));
+            return withExtra(element, binding, withOwnValue(element, binding, JSON.parse(raw)));
         } catch (error) {
             console.warn('linker：data-linker-args JSON 格式錯誤', element, error);
             return {};
@@ -162,7 +182,7 @@ function argsOf(element, scopeName) {
         }
     });
 
-    return withExtra(element, out);
+    return withExtra(element, binding, out);
 }
 
 /**
@@ -173,8 +193,8 @@ function argsOf(element, scopeName) {
  *
  * 放最後是刻意的 —— 固定值不該被同名欄位蓋掉。
  */
-function withExtra(element, args) {
-    const raw = (element.dataset.linkerExtra || '').trim();
+function withExtra(element, binding, args) {
+    const raw = (binding.extra || '').trim();
 
     if (!raw) {
         return args;
@@ -198,8 +218,8 @@ function withExtra(element, args) {
  * 少了這個的話，JSON 形式的參數是死的 —— 下拉選了誰伺服器完全不知道。
  * 這是實測撞出來的：assign() 收到的 args 只有 id，讀 user 就是 undefined。
  */
-function withOwnValue(element, args) {
-    const key = element.dataset.linkerValue;
+function withOwnValue(element, binding, args) {
+    const key = binding.value;
 
     if (!key) {
         return args;
@@ -390,81 +410,244 @@ function grantOf(element) {
     return ok ? name : null;
 }
 
+/* 綁定規格 ------------------------------------------------------------ */
+
+/**
+ * 只有這兩種事件預設會擋掉瀏覽器的預設行為。
+ *
+ * submit 在列表裡是刻意的：綁在 form 的 submit 上而不擋，會變成
+ * linker 呼叫送出去、瀏覽器同時原生送出跳頁 —— 送兩次。
+ * 要走漸進增強（沒有 JS 時用原生送出）就明寫 prevent: false。
+ */
+const PREVENT_BY_DEFAULT = ['click', 'submit'];
+
+/**
+ * 一個元素身上的綁定清單。
+ *
+ * 兩種來源，新的優先：
+ *   data-linker-bind='[{...},{...}]'   多組（@linkerBind 產生）
+ *   data-linker-call="…" + 其餘純量屬性  單組（舊語法，繼續支援）
+ *
+ * 舊語法的 data-linker-on 收逗號分隔的多個事件，展開成多組相同的綁定
+ * —— 「同一支方法、多個時機」不值得為它寫一個 JSON 陣列。
+ */
+function bindingsOf(element) {
+    const raw = (element.dataset.linkerBind || '').trim();
+
+    if (raw) {
+        let list;
+
+        try {
+            list = JSON.parse(raw);
+        } catch (error) {
+            console.warn('linker：data-linker-bind JSON 格式錯誤', element, error);
+
+            return [];
+        }
+
+        if (!Array.isArray(list)) {
+            console.warn('linker：data-linker-bind 要是陣列', element);
+
+            return [];
+        }
+
+        return list.map((item) => normalizeBinding(item, element)).filter(Boolean);
+    }
+
+    if (!element.dataset.linkerCall) {
+        return [];
+    }
+
+    const base = {
+        call: element.dataset.linkerCall,
+        args: element.dataset.linkerArgs,
+        value: element.dataset.linkerValue,
+        extra: element.dataset.linkerExtra,
+        debounce: element.dataset.linkerDebounce,
+        confirm: {
+            message: element.dataset.linkerConfirm || '',
+            title: element.dataset.linkerConfirmTitle || '',
+            label: element.dataset.linkerConfirmLabel || '',
+            target: element.dataset.linkerConfirmTarget || '',
+            // 有這個屬性就走 abort（danger + 要按兩次）
+            danger: element.hasAttribute('data-linker-confirm-danger'),
+        },
+    };
+
+    const events = (element.dataset.linkerOn || '').split(/[\s,]+/).filter(Boolean);
+
+    if (events.length === 0) {
+        return [normalizeBinding(base, element)].filter(Boolean);
+    }
+
+    return events
+        .map((on) => normalizeBinding({ ...base, on: on }, element))
+        .filter(Boolean);
+}
+
+/**
+ * 把一組綁定整成固定形狀。
+ *
+ * args / extra 一律收斂成字串，讓 argsOf() 只有一條程式碼路徑：
+ * JSON 寫成物件、具名寫成陣列都可以，這裡轉回它認得的形式。
+ */
+function normalizeBinding(item, element) {
+    if (!item || typeof item !== 'object' || !item.call) {
+        console.warn('linker：綁定缺少 call', element, item);
+
+        return null;
+    }
+
+    const isField = ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName);
+    const on = item.on || (isField ? 'change' : 'click');
+    const confirm = typeof item.confirm === 'string' ? { message: item.confirm } : (item.confirm || {});
+
+    return {
+        call: String(item.call),
+        on: on,
+        // slot 同時是防重綁的鍵：同一個元素上「同事件同方法」只綁一次
+        slot: on + '·' + item.call,
+        args: stringifySpec(item.args),
+        value: item.value ? String(item.value) : '',
+        extra: stringifySpec(item.extra),
+        debounce: Number(item.debounce || 0),
+        prevent: typeof item.prevent === 'boolean' ? item.prevent : PREVENT_BY_DEFAULT.includes(on),
+        confirm: {
+            message: confirm.message || '',
+            title: confirm.title || '',
+            label: confirm.label || '',
+            target: confirm.target || '',
+            destructive: Boolean(confirm.danger || confirm.destructive),
+        },
+    };
+}
+
+function stringifySpec(value) {
+    if (value === undefined || value === null || value === '') {
+        return '';
+    }
+
+    if (typeof value === 'string') {
+        return value;
+    }
+
+    // 陣列 = 具名清單，物件 = JSON 字面值
+    return Array.isArray(value) ? value.join(',') : JSON.stringify(value);
+}
+
 /* 綁定 --------------------------------------------------------------- */
 
-const bound = new WeakSet();
-const timers = new Map();
+/** 元素 → 已經綁過的 slot。用 WeakMap 而不是旗標：一個元素可以有多組綁定 */
+const claimed = new WeakMap();
+
+/**
+ * 元素 → 還在等的 debounce timer。
+ *
+ * 掛在元素上而不是全域 Map 是必要的：舊版的 key 是「方法名 + 欄位 name」，
+ * 兩顆都沒有 name、又呼叫同一支方法的按鈕會互相取消。
+ */
+const pending = new WeakMap();
+
+/**
+ * 同一個元素上的新觸發，清掉這個元素還在等的所有 debounce。
+ *
+ * 這條規則就是多組綁定的競態答案：input 的預查還在等 300ms，blur 的
+ * commit 進來時預查就該作廢 —— 送出去只會多一次往返，而且回應順序
+ * 還可能讓舊的欄位錯誤蓋掉新的。要保留就把 debounce 拿掉自己排。
+ */
+function cancelPending(element) {
+    const timers = pending.get(element);
+
+    if (!timers) {
+        return;
+    }
+
+    timers.forEach((id) => clearTimeout(id));
+    timers.clear();
+}
 
 export function bindLinker(root) {
     if (!root || !root.querySelectorAll) {
         return;
     }
 
-    root.querySelectorAll('[data-linker-call]').forEach((element) => {
-        if (bound.has(element)) {
+    root.querySelectorAll('[data-linker-call], [data-linker-bind]').forEach((element) => {
+        const bindings = bindingsOf(element);
+
+        if (bindings.length === 0) {
             return;
         }
-
-        bound.add(element);
 
         const host = hostOf(element);
 
         if (!host) {
             console.warn('linker：這個元素不在任何 @linker 掛載點裡面', element);
+
             return;
         }
 
-        // 綁定當下就決定命名空間與授權，之後所有呼叫共用
+        // 綁定當下就決定命名空間與授權，同一個元素的每組綁定共用
         const scopeName = grantOf(element);
 
-        const isField = ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName);
-        const type = element.dataset.linkerOn || (isField ? 'change' : 'click');
-        const wait = Number(element.dataset.linkerDebounce || 0);
+        let slots = claimed.get(element);
 
-        element.addEventListener(type, (event) => {
-            if (type === 'click') {
-                event.preventDefault();
-            }
+        if (!slots) {
+            slots = new Set();
+            claimed.set(element, slots);
+        }
 
-            const confirmText = element.dataset.linkerConfirm;
-            const confirmArgs = {
-                message: confirmText || '',
-                title: element.dataset.linkerConfirmTitle || '',
-                label: element.dataset.linkerConfirmLabel || '',
-                target: element.dataset.linkerConfirmTarget || '',
-                // 有這個屬性就走 abort（danger + 要按兩次）
-                destructive: element.hasAttribute('data-linker-confirm-danger'),
-            };
-
-            const fire = () => {
-                const args = argsOf(element, scopeName);
-
-                // null 代表被 guard 擋下（例如 FileDrop 還在上傳）
-                if (args === null) {
-                    return Promise.resolve(null);
-                }
-
-                return call(host, element.dataset.linkerCall, args, element, scopeName);
-            };
-
-            const go = () => {
-                if (!confirmText) {
-                    return fire();
-                }
-
-                return runAction('ui.confirm', confirmArgs, { element })
-                    .then((confirmed) => (confirmed ? fire() : null));
-            };
-
-            if (wait > 0) {
-                const key = element.dataset.linkerCall + ':' + (element.name || '');
-                clearTimeout(timers.get(key));
-                timers.set(key, setTimeout(go, wait));
-
+        bindings.forEach((binding) => {
+            if (slots.has(binding.slot)) {
                 return;
             }
 
-            go();
+            slots.add(binding.slot);
+
+            element.addEventListener(binding.on, (event) => {
+                if (binding.prevent) {
+                    event.preventDefault();
+                }
+
+                cancelPending(element);
+
+                const fire = () => {
+                    const args = argsOf(element, binding, scopeName);
+
+                    // null 代表被 guard 擋下（例如 FileDrop 還在上傳）
+                    if (args === null) {
+                        return Promise.resolve(null);
+                    }
+
+                    return call(host, binding.call, args, element, scopeName);
+                };
+
+                const go = () => {
+                    if (!binding.confirm.message) {
+                        return fire();
+                    }
+
+                    return runAction('ui.confirm', binding.confirm, { element })
+                        .then((confirmed) => (confirmed ? fire() : null));
+                };
+
+                if (binding.debounce > 0) {
+                    let timers = pending.get(element);
+
+                    if (!timers) {
+                        timers = new Map();
+                        pending.set(element, timers);
+                    }
+
+                    timers.set(binding.slot, setTimeout(() => {
+                        timers.delete(binding.slot);
+                        go();
+                    }, binding.debounce));
+
+                    return;
+                }
+
+                go();
+            });
         });
     });
 }

@@ -76,5 +76,11 @@
             <p class="customer-empty">@lang('customer.empty')</p>
         @endforelse
 
-        {{ $customers->links() }}
+        {{-- 換頁只換這一塊：href 保留真實網址（中鍵、無 JS 照樣能用），
+             有 JS 時由 renderBlade 接管，客戶端狀態不會歸零 --}}
+        {{ $customers->links('components.pagination.render-blade', [
+            'render' => \App\Http\Controllers\CustomerController::class,
+            'params' => ['mode' => 'results'],
+            'target' => '#customer-list-results',
+        ]) }}
 </section>

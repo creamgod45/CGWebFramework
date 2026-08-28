@@ -199,13 +199,47 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 | `data-linker-args="keyword,tab"` | 參數：具名，先找同名欄位再找客戶端狀態 |
 | `data-linker-value="user"` | 把**這個元素自己的值**併進參數的這個 key。JSON 形式的參數是死的，欄位要送自己的值就得配這一個 |
 | `data-linker-extra='{"id":12}'` | 固定值，最後併上去。給「幾個欄位 + 一個伺服器已知的 id」用；不會被同名欄位蓋掉 |
-| `data-linker-on="input"` | 觸發事件。預設按鈕 `click`、表單元素 `change` |
+| `data-linker-on="input"` | 觸發事件。預設按鈕 `click`、表單元素 `change`。逗號分隔可以掛多個時機（同一支方法） |
 | `data-linker-debounce="400"` | 節流，毫秒 |
 | `data-linker-confirm="確定？"` | 送出前二次確認，走 notify 的 callout |
 | `data-linker-confirm-danger` | 破壞性：danger 樣式 + 要按兩次（notify 的 abort 動作） |
 | `data-linker-confirm-title="刪除"` | callout 標題 |
 | `data-linker-confirm-label="刪除"` | 確認鈕的文字 |
 | `data-linker-confirm-target="#host"` | callout 插在哪個容器；省略就走右下角堆疊 |
+
+### 6.1 一個元素掛多組觸發
+
+「打字時預查、離開欄位才真的送出」這種需求，兩個時機要走**不同的方法**，
+純量屬性放不下。用 `@linkerBind`：
+
+```blade
+<input name="keyword" @linkerBind([
+    ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
+    ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
+])>
+```
+
+每一組都可以有自己的 `args` / `value` / `extra` / `debounce` / `confirm` / `prevent`。
+單組觸發**繼續用純量屬性**就好，不需要為它包一層陣列。
+
+走 PHP 產生器而不是讓人手寫 JSON，理由與動作表相同：**打錯字要在開發期就擋掉**。
+事件名、方法名、`debounce` 型別、認不得的 key、重複的「同事件同方法」在 Blade
+渲染時就丟例外；手寫 JSON 的話，錯字的症狀是「按了沒反應」。
+
+三條規則讓多組綁定不會互相打架：
+
+| 規則 | 行為 | 為什麼 |
+|---|---|---|
+| **後來的取消先前的** | 同一個元素上的新觸發，清掉這個元素還在等的 debounce | `blur` 的 commit 進來時，還沒送出的 preview 就該作廢 —— 送出去只多一次往返，而且回應順序可能讓舊的欄位錯誤蓋掉新的 |
+| **timer 是 per-binding** | 掛在元素上，不是全域表 | 舊版的 key 是「方法名 + 欄位 name」，兩顆都沒有 `name`、又呼叫同一支方法的按鈕會互相取消 |
+| **`prevent` 只預設給 `click` 與 `submit`** | 其餘事件不擋預設行為，可用 `'prevent' => false` 覆寫 | 綁在 form 的 `submit` 上不擋，會變成 linker 送一次、瀏覽器原生再送一次 |
+
+欄位錯誤不需要額外開關：`paintFieldErrors` 每次呼叫都先清掉舊的 `[data-linker-error]`，
+所以是「最後回來的贏」，配上第一條規則就不會兩組互相蓋。
+
+**純前端的預處理不要走 linker。** 格式化、算字數、顯示預覽是 `data-state-*` 的工作；
+第二組綁定留給真的需要伺服器的預查（查重、算金額、算運費）。
+不守這條的話，linker 會變成 keyup handler —— 每個鍵一個請求。
 
 ---
 

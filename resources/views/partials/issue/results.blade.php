@@ -63,5 +63,11 @@
         <p class="issue-empty">@lang('issue.empty')</p>
     @endforelse
 
-    {{ $issues->links() }}
+    {{-- 換頁只換這一塊：href 保留真實網址（中鍵、無 JS 照樣能用），
+         有 JS 時由 renderBlade 接管，客戶端狀態不會歸零 --}}
+    {{ $issues->links('components.pagination.render-blade', [
+        'render' => IssueController::class,
+        'params' => ['mode' => 'results'],
+        'target' => '#issue-list-results',
+    ]) }}
 </section>

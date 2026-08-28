@@ -88,9 +88,10 @@ class CustomerController extends Controller
      */
     protected function bridgeFilters(array $params): void
     {
-        request()->query->add([
+        // 空值不進 query：分頁連結會帶著 query 走，加了空的就是 ?keyword=&page=2
+        request()->query->add(array_filter([
             'keyword' => (string) ($params['keyword'] ?? ''),
-        ]);
+        ], fn ($value) => $value !== ''));
     }
 
     public function view(Customer $customer)

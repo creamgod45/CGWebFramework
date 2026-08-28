@@ -325,13 +325,18 @@ flowchart LR
 
 | # | 缺口 | 現況 | 影響 |
 |---|---|---|---|
-| 1 | 輸出型綁定會清掉 HTML 初值 | `bindOutput` 綁上去就用 `undefined` 畫一次，`data-state-text` 因此把原本的文字寫成空字串 | `<output data-state-text="display">0</output>` 載入後是空白，不是 `0` |
-| 2 | 沒有初始化屬性 | 只有欄位能從 HTML 收預設值 | 顯示型的初值只能靠 CGEvent 先 `set` |
-| 3 | 沒有重複綁定保護 | `bindState` 不像 `CGEvent.bind` 會標記 `data-cg-bound` | 同一個元素被掃兩次會訂閱兩次。目前流程不會發生，但沒有結構性保證 |
-| 4 | 沒有 computed | 衍生值要自己算完再 `set` | 見計算機 demo 的 `paint()` |
-| 5 | 沒有清單渲染 | 陣列要自己組成字串餵 `data-state-text` | 見計算機 demo 的 `tape()` |
-| 6 | 沒有相等性檢查 | `set` 寫入相同值一樣通知 | 多餘重畫；訂閱者寫回同 key 會無窮迴圈 |
-| 7 | 綁定不能比較值 | `data-state-class` 只看真假 | 「只有選中的分頁亮起來」要寫 CGEvent |
-| 8 | 沒有 `File` 支援 | `data-state-bind` 綁 `type="file"` 會存到 `C:\fakepath\…` | 不要綁 |
+| 1 | 沒有 computed | 衍生值要自己算完再 `set` | 見計算機 demo 的 `paint()` |
+| 2 | 沒有清單渲染 | 陣列要自己組成字串餵 `data-state-text` | 見計算機 demo 的 `tape()` |
+| 3 | 沒有相等性檢查 | `set` 寫入相同值一樣通知 | 多餘重畫；訂閱者寫回同 key 會無窮迴圈 |
+| 4 | 綁定不能比較值 | `data-state-class` 只看真假 | 「只有選中的分頁亮起來」要寫 CGEvent |
+| 5 | 沒有 `File` 支援 | `data-state-bind` 綁 `type="file"` 會存到 `C:\fakepath\…` | 不要綁 |
 
-1–3 有現成的修法（`undefined` 時不動 DOM、`data-state-init="k=v"`、綁定後標記屬性），約 30 行。要不要做請說一聲。
+### 已經補掉的
+
+這三項曾經列在上表，現在有實作了 —— 定義寫在前面對應的小節：
+
+| 曾經的缺口 | 現在的行為 | 在哪 |
+|---|---|---|
+| 輸出型綁定會清掉 HTML 初值 | key 沒有值時 `data-state-text` 退回綁定當下的文字 | [4.4](#44-初始化的優先序) |
+| 沒有初始化屬性 | `data-state-init="k=v"` 或 JSON，只在 key 不存在時寫入 | [4.1.1](#411-data-state-init) |
+| 沒有重複綁定保護 | `WeakMap<Element, Set<slot>>`，同一個 slot 掃到第二次略過 | [4.5](#45-重複綁定保護) |

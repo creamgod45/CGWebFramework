@@ -170,11 +170,12 @@ class NoteController extends Controller
     {
         $request = request();
 
-        $request->query->add([
+        // 空值不進 query：分頁連結會帶著 query 走，加了空的就是 ?keyword=&notebook=0&page=2
+        $request->query->add(array_filter([
             'keyword' => (string) ($params['keyword'] ?? ''),
             'notebook' => (int) ($params['notebook'] ?? 0),
             'archived' => (int) ($params['archived'] ?? 0),
-        ]);
+        ], fn ($value) => $value !== '' && $value !== 0));
     }
 
     /**

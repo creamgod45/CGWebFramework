@@ -75,8 +75,12 @@
         <p class="note-empty">@lang('note.empty')</p>
     @endforelse
 
-    {{-- 分頁連結是普通 <a href>：點下去是整頁導向，客戶端狀態會歸零。
-         篩選條件同時放進 query string（withQueryString），所以換頁後
-         伺服器仍然知道要篩什麼，只是精簡模式那種純前端狀態會重來 --}}
-    {{ $notes->links() }}
+    {{-- 換頁只換這一塊：href 保留真實網址（中鍵、無 JS 照樣能用），
+         有 JS 時由 renderBlade 接管 —— 所以精簡模式那種純前端狀態不再歸零。
+         篩選條件跟著 query string 走，兩條路徑都知道要篩什麼 --}}
+    {{ $notes->links('components.pagination.render-blade', [
+        'render' => NoteController::class,
+        'params' => ['mode' => 'results'],
+        'target' => '#note-list-results',
+    ]) }}
 </section>
