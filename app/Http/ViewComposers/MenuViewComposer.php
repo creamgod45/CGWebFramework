@@ -12,7 +12,7 @@ use Illuminate\View\View;
 class MenuViewComposer
 {
     /** 會長出子選單的區塊，key 是路由名稱前綴 */
-    protected const GROUPS = ['customer', 'file', 'note'];
+    protected const GROUPS = ['customer', 'file', 'note', 'issue'];
 
     /**
      * 可以用 render-blade 換頁的選單項目：路由名稱 => [controller, params]。
@@ -32,6 +32,10 @@ class MenuViewComposer
         ],
         'note.index' => [
             'controller' => \App\Http\Controllers\NoteController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'issue.index' => [
+            'controller' => \App\Http\Controllers\IssueController::class,
             'params' => ['mode' => 'list'],
         ],
         'profile.show' => [

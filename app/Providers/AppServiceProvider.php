@@ -53,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
             CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list', 'partials.customer.results'],
             // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
             NoteViewComposer::class => ['pages.note.index', 'partials.note.list', 'partials.note.results'],
+            // 問題單：使用者端與管理端各一個 composer，資料範圍不同
+            \App\Http\ViewComposers\IssueViewComposer::class => [
+                'pages.issue.index', 'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
+            ],
+            \App\Http\ViewComposers\IssueAdminViewComposer::class => [
+                'pages.admin.issue.index', 'partials.admin.issue.table', 'partials.admin.issue.rows',
+            ],
         ]);
     }
 
@@ -83,7 +90,11 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function registerLinker(): void
     {
-        \App\Support\Linker\LinkerRegistry::register('customer', \App\Http\LinkerComponents\CustomerLinker::class);
+        $registry = \App\Support\Linker\LinkerRegistry::class;
+
+        $registry::register('customer', \App\Http\LinkerComponents\CustomerLinker::class);
+        $registry::register('issue', \App\Http\LinkerComponents\IssueLinker::class);
+        $registry::register('issueAdmin', \App\Http\LinkerComponents\IssueAdminLinker::class);
 
         // 參數規格要與 resources/js/linker/actions.js 一對一
         $actions = \App\Support\Linker\LinkerAction::class;

@@ -394,6 +394,29 @@ export function bindLinker(root) {
 }
 
 /**
+ * 程式式入口，給 bundle 內部的 CGEvent 用。
+ *
+ * 屬性層做不到的事才走這條 —— 目前唯一的案例是「把客戶端狀態裡的
+ * 一個陣列（表格勾選）塞進呼叫參數」。授權一樣過 permit()，
+ * 所以模板還是真相。
+ *
+ * @param {Element} element 觸發元素，用來定位掛載點與命名空間
+ */
+export function callLinker(element, method, args) {
+    const host = hostOf(element);
+
+    if (!host) {
+        console.warn('linker：這個元素不在任何 @linker 掛載點裡面', element);
+
+        return Promise.resolve(null);
+    }
+
+    const { ok, name } = permit(element, 'state:write');
+
+    return call(host, method, args || {}, element, ok ? name : null);
+}
+
+/**
  * 片段插入後重新掃描。
  *
  * 用事件而不是讓 renderBlade 直接 import 這支 —— linker.js 已經 import 了

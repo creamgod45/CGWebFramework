@@ -74,6 +74,27 @@ Route::middleware('auth')->group(function () {
     });
 
     /*
+     * 問題單。使用者端與管理端是兩條路由、兩個 controller、兩個 Linker 元件 ——
+     * 兩邊看得到的資料範圍與可用動作都不同，混在一起就會變成到處 if。
+     *
+     * 只有 GET：所有寫入都走 linker 的單一端點，不需要每個動作一條路由。
+     * 這就是「省掉 Route / Controller / Resource」的實際兌現。
+     */
+    Route::prefix('issue')->group(function () {
+        Route::get('/index', [\App\Http\Controllers\IssueController::class, 'index'])->name('issue.index');
+        Route::get('/view/{issue}', [\App\Http\Controllers\IssueController::class, 'view'])->name('issue.view');
+    });
+
+    /*
+     * 管理端。路由名稱刻意不放在 issue.* 底下 —— MenuViewComposer 會把
+     * issue.* 的無參數 GET 自動變成子選單，那樣每個使用者都會看到
+     * 「管理」入口（點進去才被擋）。換個前綴就不會被掃到。
+     *
+     * 授權在 controller 與每個 Linker 方法各擋一次。
+     */
+    Route::get('admin/issue', [\App\Http\Controllers\IssueAdminController::class, 'index'])->name('admin.issue.index');
+
+    /*
      * Notebook 小筆記。
      *
      * 讀取走 GET，會改變狀態的一律 POST —— GET 會被瀏覽器預抓、被 <img> 觸發，
