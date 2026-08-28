@@ -17,7 +17,7 @@
 | 使用者端 | `/issue/index`、`/issue/view/{issue}` | `IssueLinker` | 所有登入者，只看得到自己開的單 |
 | 管理端 | `/admin/issue` | `IssueAdminLinker` | 管理員 |
 
-欄位：產品、問題種類、客戶、附件、問題描述、處理者、接手者（多個）、編輯紀錄。
+欄位：產品、問題種類、客戶、附件、問題描述、處理者、接手者（多個）、編輯紀錄、往返訊息（含內部備註）。
 
 **模組級 JavaScript 只有一支** —— [`Events/issueAdmin.js`](../../resources/js/Events/issueAdmin.js)，而且只做一件事：把表格勾選的陣列塞進批次動作的參數。其餘互動（篩選、排序、分頁、開單、編輯、狀態轉移、單列指派）全部是屬性。
 
@@ -97,6 +97,28 @@ public function save(array $args): LinkerResponse
 按鈕是照 `IssueStatus::allowedForReporter()` 長出來的，而**同一份規則在送出時會再驗一次**（`IssueService::transition()`）。前端硬送 `closed` 會拿到 `service` kind 的失敗 —— 檢查腳本有驗這一條。
 
 開單者能走的路只有兩條：補資料（回到待處理）、確認關單。想把單改成「處理中」得是處理者。
+
+### 往返訊息
+
+明細頁有對話串。開單者、處理者、接手者都能回覆（結案後不行，由 policy 擋）：
+
+```blade
+@can('comment', $issue)
+    <textarea data-state-bind="body"></textarea>
+
+    @can('viewInternal', $issue)
+        <label><input type="checkbox" data-state-bind="internal"> 內部備註</label>
+    @endcan
+
+    <button data-linker-call="reply"
+            data-linker-args="body,internal"
+            data-linker-extra='{"id": {{ $issue->id }}}'>送出回覆</button>
+@endcan
+```
+
+**內部備註**只有處理端看得到 —— 過濾在查詢層（`comments()->visibleTo()`），不是模板的 `@if`。開單者就算把 `internal` 送成 `true` 也會被伺服器擋下。
+
+回覆還會順手推進狀態：處理端回覆待處理的單 → 處理中；開單者回覆等待回覆的單 → 處理中。
 
 ### 編輯紀錄
 

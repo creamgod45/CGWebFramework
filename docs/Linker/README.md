@@ -198,6 +198,7 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 | `data-linker-args="form"` | 參數：最近的 `<form>` 全部欄位（**檔案位元組除外**）。`name[]` 會收成陣列 |
 | `data-linker-args="keyword,tab"` | 參數：具名，先找同名欄位再找客戶端狀態 |
 | `data-linker-value="user"` | 把**這個元素自己的值**併進參數的這個 key。JSON 形式的參數是死的，欄位要送自己的值就得配這一個 |
+| `data-linker-extra='{"id":12}'` | 固定值，最後併上去。給「幾個欄位 + 一個伺服器已知的 id」用；不會被同名欄位蓋掉 |
 | `data-linker-on="input"` | 觸發事件。預設按鈕 `click`、表單元素 `change` |
 | `data-linker-debounce="400"` | 節流，毫秒 |
 | `data-linker-confirm="確定？"` | 送出前二次確認，走 notify 的 callout |

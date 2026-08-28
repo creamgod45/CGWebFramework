@@ -84,7 +84,22 @@ class IssueController extends Controller
     protected function load(Issue $issue): Issue
     {
         // 明細要顯示這些，不 eager load 就是 N+1
-        return $issue->load(['customer', 'handler', 'assignees', 'files', 'revisions.user']);
+        $issue->load(['customer', 'handler', 'assignees', 'files', 'revisions.user']);
+
+        /*
+         * 留言另外查，因為要依權限過濾內部備註。
+         *
+         * 過濾在查詢層而不是模板的 if：模板漏一個判斷就是內部備註外洩，
+         * 查詢層漏掉則是「什麼都看不到」—— 前者悄悄出事，後者馬上被發現。
+         */
+        $issue->setRelation(
+            'comments',
+            $issue->comments()
+                ->visibleTo(auth()->user()?->can('viewInternal', $issue) ?? false)
+                ->get()
+        );
+
+        return $issue;
     }
 
     /**

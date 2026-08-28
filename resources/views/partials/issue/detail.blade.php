@@ -42,6 +42,59 @@
     @endif
 
     {{--
+        往返訊息。跟編輯紀錄分開顯示：一個是人說的話，一個是系統記的異動。
+
+        內部備註已經在查詢層過濾掉了（IssueController::load()），這裡的
+        is-internal 只是把「這則客戶看不到」標出來給處理端自己看。
+    --}}
+    <section class="issue-conversation">
+        <h3>@lang('issue.conversation')</h3>
+
+        @forelse($issue->comments as $comment)
+            <article class="issue-comment @if($comment->internal) is-internal @endif">
+                <p class="issue-comment-head">
+                    <strong>{{ $comment->user_name }}</strong>
+                    <span>{{ $comment->created_at?->format('Y-m-d H:i') }}</span>
+                    @if($comment->internal)
+                        <span class="issue-chip is-pending">@lang('issue.internal_badge')</span>
+                    @endif
+                </p>
+                {{-- 逃逸後才換行。順序反過來會把 <br> 一起逃掉 --}}
+                <div class="issue-comment-body">{!! nl2br(e($comment->body)) !!}</div>
+            </article>
+        @empty
+            <p class="issue-empty">@lang('issue.no_comments')</p>
+        @endforelse
+
+        {{--
+            回覆框。能不能回由 policy 決定（結案的單不能再回），
+            而模板只是照著畫 —— 送出時 IssueLinker::reply() 會再判一次。
+        --}}
+        @can('comment', $issue)
+            <div class="issue-reply" @renderObject('issueReply', ['render', 'state:read', 'state:write'])>
+                <textarea name="body" rows="3" maxlength="4000"
+                          data-state-bind="body"
+                          placeholder="@lang('issue.reply_placeholder')"></textarea>
+
+                @can('viewInternal', $issue)
+                    {{-- 內部備註只有處理端看得到這個選項，伺服器也會再驗一次 --}}
+                    <label class="issue-reply-internal">
+                        <input type="checkbox" name="internal" value="1" data-state-bind="internal">
+                        @lang('issue.internal_note')
+                    </label>
+                @endcan
+
+                <button type="button" class="form-input-button fit"
+                        data-linker-call="reply"
+                        data-linker-args="body,internal"
+                        data-linker-extra='{"id": {{ $issue->id }}}'>
+                    @lang('issue.reply')
+                </button>
+            </div>
+        @endcan
+    </section>
+
+    {{--
         編輯紀錄：誰在什麼時候把哪個欄位從 A 改成 B。
         user_name 是快照，所以人被刪掉之後仍然看得到是誰改的。
     --}}

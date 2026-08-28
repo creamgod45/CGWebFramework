@@ -15,6 +15,14 @@ return [
     'no_customer' => '不指定客戶',
     'no_revisions' => '還沒有編輯紀錄。',
     'existing_files' => '已上傳的附件',
+    'conversation' => '往返訊息',
+    'no_comments' => '還沒有訊息。',
+    'reply_placeholder' => '輸入回覆內容…',
+    'reply' => '送出回覆',
+    'replied' => '已送出回覆。',
+    'internal_note' => '內部備註（開單者看不到）',
+    'internal_badge' => '內部',
+    'closed_no_comment' => '這張單已結案，不能再回覆。',
     'revisions' => '編輯紀錄',
     'updated_at' => '更新於 :date',
     'files_count' => '附件 :count',
@@ -87,6 +95,7 @@ return [
     ],
 
     'revision' => [
+        'by_comment' => '因回覆而變更',
         'created' => '建立問題單',
     ],
 

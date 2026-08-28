@@ -66,6 +66,18 @@ class Issue extends Model
     }
 
     /**
+     * 往返訊息，舊的在前 —— 對話從上往下讀。
+     *
+     * 排序帶 id 的理由跟編輯紀錄一樣：同一秒內兩則訊息的順序要穩定。
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(IssueComment::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    /**
      * 編輯紀錄，最新的在前。
      *
      * 排序要帶 id：created_at 是秒級精度，同一秒內存兩次（改完馬上再改、

@@ -14,6 +14,14 @@ return [
     'no_customer' => 'No customer',
     'no_revisions' => 'No edit history yet.',
     'existing_files' => 'Attached files',
+    'conversation' => 'Conversation',
+    'no_comments' => 'No messages yet.',
+    'reply_placeholder' => 'Write a reply…',
+    'reply' => 'Send reply',
+    'replied' => 'Reply sent.',
+    'internal_note' => 'Internal note (hidden from reporter)',
+    'internal_badge' => 'Internal',
+    'closed_no_comment' => 'This issue is closed; replies are disabled.',
     'revisions' => 'Edit history',
     'updated_at' => 'Updated :date',
     'files_count' => ':count file(s)',
@@ -86,6 +94,7 @@ return [
     ],
 
     'revision' => [
+        'by_comment' => 'Changed by reply',
         'created' => 'Issue created',
     ],
 

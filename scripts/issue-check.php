@@ -220,6 +220,42 @@ check('有改動就寫紀錄', $issue->revisions()->count() === $before + 1);
 check('紀錄含新舊值', isset($latest->changes['subject']['from'], $latest->changes['subject']['to']));
 check('紀錄留下改動者姓名快照', $latest->user_name === $user->name);
 
+/* 往返訊息 ------------------------------------------------------------ */
+
+$response = $linker->dispatch('reply', ['id' => $issue->id, 'body' => '開單者的回覆'], $user->id);
+check('開單者可以回覆', $response->ok, $response->message ?? '');
+check('回覆真的落地', $issue->comments()->where('body', '開單者的回覆')->exists());
+
+// 開單者不是處理端，不該能寫內部備註
+$response = $linker->dispatch('reply', [
+    'id' => $issue->id,
+    'body' => '偷寫的內部備註',
+    'internal' => true,
+], $user->id);
+
+$issue->refresh();
+$reporterIsHandler = $issue->handler_id === $user->id;
+
+if ($reporterIsHandler) {
+    echo "  --    這張單的開單者同時是處理者，跳過內部備註權限檢查
+";
+} else {
+    check(
+        '開單者寫不了內部備註',
+        ! $response->ok && $response->kind === LinkerResponse::KIND_POLICY,
+        $response->kind ?? '?'
+    );
+    check('偷寫的內部備註沒有落地', ! $issue->comments()->where('internal', true)->exists());
+}
+
+// 過濾在查詢層：看不到內部備註的人查出來就是沒有
+app(IssueService::class)->comment($issue, $user, '處理端的內部備註', internal: true);
+
+$visibleToReporter = $issue->comments()->visibleTo(false)->count();
+$visibleToHandler = $issue->comments()->visibleTo(true)->count();
+
+check('內部備註對開單者不可見', $visibleToHandler === $visibleToReporter + 1, "{$visibleToReporter} vs {$visibleToHandler}");
+
 /* 狀態機在伺服器 ------------------------------------------------------ */
 
 check(

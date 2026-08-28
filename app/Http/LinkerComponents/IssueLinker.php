@@ -207,6 +207,61 @@ class IssueLinker extends LinkerComponent
             ]);
     }
 
+    /* 往返訊息 ---------------------------------------------------------- */
+
+    /**
+     * 回覆。
+     *
+     * 這一支同時服務三種身分（開單者、處理者、接手者）—— 誰能說話由
+     * IssuePolicy::comment() 決定，誰能寫內部備註由 viewInternal() 決定。
+     * 兩個判斷都在伺服器：前端把 internal 送成 true 也要先過那一關。
+     *
+     * 沒有用 #[Authorize] 是因為這裡要分兩段判斷（能不能留言、能不能寫
+     * 內部備註），而那個屬性只表達得了一個。
+     */
+    #[Computable]
+    #[Validate([
+        'id' => 'required|integer',
+        'body' => 'required|string|max:4000',
+        'internal' => 'nullable|boolean',
+    ])]
+    public function reply(array $args): LinkerResponse
+    {
+        $user = Auth::user();
+        $issue = Issue::find($args['id']);
+
+        if ($issue === null) {
+            return LinkerResponse::service(__('issue.missing'));
+        }
+
+        if (! $user->can('comment', $issue)) {
+            // 已結案的單也走這裡 —— 對使用者來說「不能留言」就是不能留言，
+            // 不需要再細分原因
+            return LinkerResponse::policy(
+                $issue->isClosed() ? __('issue.closed_no_comment') : null
+            );
+        }
+
+        $internal = filter_var($args['internal'] ?? false, FILTER_VALIDATE_BOOL);
+
+        // 開單者把 internal 打勾（或直接送 true）也不算數
+        if ($internal && ! $user->can('viewInternal', $issue)) {
+            return LinkerResponse::policy();
+        }
+
+        app(IssueService::class)->comment($issue, $user, $args['body'], $internal);
+
+        return $this->ok(['replied' => true])
+            ->call('ui.toast', ['level' => 'success', 'message' => __('issue.replied')])
+            // 清掉草稿，否則重畫後輸入框還留著剛送出的內容
+            ->then('state.clear', ['scope' => 'issueReply'])
+            ->then('render.fragment', [
+                'target' => '#issue-detail-host',
+                'name' => IssueController::class,
+                'params' => ['mode' => 'detail', 'id' => (string) $issue->id],
+            ]);
+    }
+
     /* ------------------------------------------------------------------ */
 
     protected function query(array $filters)

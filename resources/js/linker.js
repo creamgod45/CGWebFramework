@@ -23,6 +23,8 @@ import { run as runAction, has as hasAction } from './linker/actions.js';
  *           data-linker-args='{"id": 3}'>        參數：JSON、欄位名清單、或 "form"
  *   <select data-linker-args='{"id": 3}'
  *           data-linker-value="user">            把自己的值併進參數的哪個 key
+ *   <button data-linker-args="body,internal"
+ *           data-linker-extra='{"id": 12}'>      固定值，最後併上去
  *   <input  data-linker-call="search"
  *           data-linker-on="input"               預設 click；表單元素預設 change
  *           data-linker-debounce="400"           節流，避免每個鍵一次請求
@@ -77,12 +79,12 @@ function argsOf(element, scopeName) {
     const raw = (element.dataset.linkerArgs || '').trim();
 
     if (!raw) {
-        return withOwnValue(element, {});
+        return withExtra(element, withOwnValue(element, {}));
     }
 
     if (raw.charAt(0) === '{') {
         try {
-            return withOwnValue(element, JSON.parse(raw));
+            return withExtra(element, withOwnValue(element, JSON.parse(raw)));
         } catch (error) {
             console.warn('linker：data-linker-args JSON 格式錯誤', element, error);
             return {};
@@ -160,7 +162,31 @@ function argsOf(element, scopeName) {
         }
     });
 
-    return out;
+    return withExtra(element, out);
+}
+
+/**
+ * data-linker-extra='{"id": 5}'：固定值，最後併上去。
+ *
+ * 給「幾個欄位 + 一個伺服器已知的 id」這種組合用：
+ *   data-linker-args="body,internal" data-linker-extra='{"id": 12}'
+ *
+ * 放最後是刻意的 —— 固定值不該被同名欄位蓋掉。
+ */
+function withExtra(element, args) {
+    const raw = (element.dataset.linkerExtra || '').trim();
+
+    if (!raw) {
+        return args;
+    }
+
+    try {
+        return { ...args, ...JSON.parse(raw) };
+    } catch (error) {
+        console.warn('linker：data-linker-extra JSON 格式錯誤', element, error);
+
+        return args;
+    }
 }
 
 /**

@@ -54,6 +54,35 @@ class IssuePolicy
         return $this->involved($user, $issue) || $this->isAdmin($user);
     }
 
+    /**
+     * 留言：跟這張單有關的人都可以（開單者、處理者、接手者）＋管理員。
+     * 已結案的單不能再留言 —— 要繼續談就重開。
+     */
+    public function comment(User $user, Issue $issue): bool
+    {
+        if ($issue->isClosed()) {
+            return false;
+        }
+
+        return $this->involved($user, $issue) || $this->isAdmin($user);
+    }
+
+    /**
+     * 內部備註：只有處理端看得到，開單者看不到。
+     *
+     * 「接手者」也算處理端 —— 他們是被拉進來幫忙的同事，不是客戶。
+     * 但開單者就算同時是接手者也看得到（那是同一個人的情況，無所謂）。
+     */
+    public function viewInternal(User $user, Issue $issue): bool
+    {
+        if ($this->isAdmin($user)) {
+            return true;
+        }
+
+        return $issue->handler_id === $user->id
+            || $issue->assignees()->whereKey($user->id)->exists();
+    }
+
     /** 指派處理者 / 接手者：只有管理員與現任處理者 */
     public function assign(User $user, Issue $issue): bool
     {

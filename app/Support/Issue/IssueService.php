@@ -5,6 +5,7 @@ namespace App\Support\Issue;
 use App\Enums\IssueStatus;
 use App\Models\File as FileModel;
 use App\Models\Issue;
+use App\Models\IssueComment;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class IssueService
      * 只記**真的變了**的欄位：把整份表單存成一筆紀錄的話，紀錄會被
      * 「按了儲存但什麼都沒改」洗版，之後沒人想看。
      */
-    public function update(Issue $issue, User $editor, array $data, array $fileIds = null): Issue
+    public function update(Issue $issue, User $editor, array $data, ?array $fileIds = null): Issue
     {
         return DB::transaction(function () use ($issue, $editor, $data, $fileIds) {
             $issue->fill($data);
@@ -157,6 +158,64 @@ class IssueService
                 ],
             ]);
         });
+    }
+
+    /**
+     * 留言。
+     *
+     * 順手推進狀態，因為那是使用者真正想表達的意思：
+     *   處理端回覆待處理的單   → 處理中（有人接手了）
+     *   開單者回覆等待回覆的單 → 處理中（客戶把資料補上了，球回到我方）
+     *
+     * 不推進的情況也很多（已處理、已結案），所以用 match 而不是一串 if。
+     * 狀態變更照樣寫進編輯紀錄 —— 留言與異動是兩條時間軸，各記各的。
+     */
+    public function comment(Issue $issue, User $author, string $body, bool $internal = false): IssueComment
+    {
+        return DB::transaction(function () use ($issue, $author, $body, $internal) {
+            $comment = $issue->comments()->make([
+                'body' => $body,
+                'internal' => $internal,
+            ]);
+
+            // user_id / user_name 不在 $fillable：作者不該被表單欄位決定
+            $comment->user_id = $author->id;
+            $comment->user_name = $author->name;
+            $comment->save();
+
+            // 內部備註不推進狀態：那是同事之間的討論，對外沒有進展
+            if (! $internal) {
+                $this->advanceAfterComment($issue, $author);
+            }
+
+            return $comment;
+        });
+    }
+
+    /** 留言之後的狀態推進。看的是「誰在說話」，不是「誰有權限」 */
+    protected function advanceAfterComment(Issue $issue, User $author): void
+    {
+        $fromHandler = $issue->handler_id === $author->id
+            || $issue->assignees()->whereKey($author->id)->exists();
+
+        $target = match (true) {
+            $fromHandler && $issue->status === IssueStatus::Open => IssueStatus::InProgress,
+            ! $fromHandler && $issue->status === IssueStatus::Pending => IssueStatus::InProgress,
+            default => null,
+        };
+
+        if ($target === null) {
+            return;
+        }
+
+        $from = $issue->status;
+
+        $issue->status = $target;
+        $issue->save();
+
+        $this->revise($issue, $author, [
+            'status' => ['from' => $from->label(), 'to' => $target->label()],
+        ], __('issue.revision.by_comment'));
     }
 
     /** 加接手者。已經在裡面就不重複，也不寫紀錄 */
