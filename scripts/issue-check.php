@@ -381,6 +381,26 @@ if (! $wasAdmin) {
     config(['issue.admin_ids' => [$user->id]]);
 }
 
+/* 表單的客戶下拉 ------------------------------------------------------ */
+
+/*
+ * 建立模式的表單是由列表頁 @include 進去的，編輯模式走
+ * renderCallSafely(mode=form)。客戶清單只由 controller 傳的話，前者會拿到
+ * 空集合而且不會報錯（$customers ?? collect() 靜靜吞掉）—— 實測回報的。
+ */
+$myCustomer = Customer::where('user_id', $user->id)->first();
+
+if ($myCustomer) {
+    $listHtml = View::make('partials.issue.list')->render();
+    $formHtml = View::make('partials.issue.form', ['issue' => null])->render();
+
+    check('建立模式的客戶下拉有選項', str_contains($listHtml, e($myCustomer->name)), '下拉是空的');
+    check('表單單獨渲染時也有客戶選項', str_contains($formHtml, e($myCustomer->name)));
+} else {
+    echo "  --    沒有客戶資料，跳過客戶下拉檢查
+";
+}
+
 /* 選單入口只給管理員 -------------------------------------------------- */
 
 /*

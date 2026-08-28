@@ -5,6 +5,7 @@ namespace App\Http\ViewComposers;
 use App\Enums\IssueCategory;
 use App\Enums\IssueProduct;
 use App\Enums\IssueStatus;
+use App\Models\Customer;
 use App\Models\Issue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -22,7 +23,7 @@ class IssueViewComposer
         $user = Auth::user();
 
         if ($user === null) {
-            $view->with(['issues' => collect(), 'issueFilters' => []]);
+            $view->with(['issues' => collect(), 'issueFilters' => [], 'customers' => collect()]);
 
             return;
         }
@@ -48,6 +49,16 @@ class IssueViewComposer
                 ->paginate(config('issue.per_page', 10))
                 ->withQueryString(),
             'issueFilters' => $filters,
+            /*
+             * 表單的客戶下拉。放在 composer 而不是只由 controller 傳：
+             * 表單有兩個入口 —— 列表頁 @include（建立模式）與
+             * renderCallSafely(mode=form)（編輯模式）。只有後者傳的話，
+             * 建立模式的下拉會是空的，而且不會報錯（$customers ?? collect()
+             * 靜靜吞掉）。這是實測回報的。
+             *
+             * 只列自己的客戶：下拉本身就是一道邊界，伺服器再驗一次。
+             */
+            'customers' => Customer::where('user_id', $user->id)->orderBy('name')->get(),
             'issueStatuses' => IssueStatus::options(),
             'issueProducts' => IssueProduct::options(),
             'issueCategories' => IssueCategory::options(),

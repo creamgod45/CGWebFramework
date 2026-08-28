@@ -33,7 +33,8 @@
     <h1 class="issue-title">@lang('issue.index')</h1>
 
     <div id="issue-form-host" data-render-name="{{ IssueController::class }}">
-        @include('partials.issue.form', ['issue' => null, 'customers' => $customers ?? collect()])
+        {{-- customers 由 IssueViewComposer 提供，兩個入口共用同一個來源 --}}
+        @include('partials.issue.form', ['issue' => null])
     </div>
 
     {{-- 篩選列不會被重畫，所以打字時焦點不會掉 --}}

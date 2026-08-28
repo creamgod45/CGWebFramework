@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Models\Issue;
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -72,11 +70,9 @@ class IssueController extends Controller
             );
         }
 
-        return view('partials.issue.form', [
-            'issue' => $issue,
-            // 只給自己的客戶：下拉選單本身就是一道邊界，不要列出別人的
-            'customers' => Customer::where('user_id', Auth::id())->orderBy('name')->get(),
-        ]);
+        // customers 由 IssueViewComposer 供應（它也綁在 partials.issue.form 上），
+        // 這裡再查一次只會讓兩條路徑有機會不一致
+        return view('partials.issue.form', ['issue' => $issue]);
     }
 
     /* ------------------------------------------------------------------ */
