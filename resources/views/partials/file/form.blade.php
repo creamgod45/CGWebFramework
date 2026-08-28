@@ -46,10 +46,10 @@
                 --}}
                 @fileDrop('uploaded', fn ($d) => $d
                     ->multiple(10)
-                    ->layout(\App\Enums\FileDropLayout::TAG)
+                    ->layout(\App\Enums\FileDropLayout::GRID)
                     ->dropzone('auto')
                     ->auto()
-                    ->maxSize('100MB')
+                    ->maxSize('1000MB')
                     ->chunk('2MB')
                     ->thumbnail(120, 120, 'cover')
                     ->guard('pending')
