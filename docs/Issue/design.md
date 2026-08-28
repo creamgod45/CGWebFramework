@@ -139,5 +139,6 @@ enum IssueStatus: string {
 | 沒有通知 | 指派、狀態變更都不發信 | 接上 notification 即可，`IssueService` 是唯一的觸發點 |
 | 沒有 SLA / 到期時間 | — | 要做的話是 `issue` 加欄位 + 排程 |
 | 附件沒有刪除介面 | 只能新增 | pivot 有了，補一個 `#[Computable]` 即可 |
+| 指派下拉列出全部使用者 | `IssueAdminViewComposer` 沒有過濾 | 要限制成客服團隊就在那裡加條件（例如只列有 support 角色的） |
 | 管理端沒有「我的單」快捷 | 有 handler 篩選器 | 加一個預設篩選就好 |
 | 批次動作上限 200 | `#[Validate(['ids' => 'max:200'])]` | 要更多就得改成佇列，同步做會逾時 |

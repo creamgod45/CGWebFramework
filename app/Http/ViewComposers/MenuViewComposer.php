@@ -58,6 +58,7 @@ class MenuViewComposer
             ];
         }
 
+        $menus += $this->adminMenus();
         $menus += $this->accountMenus();
 
         $view->with('menus', $menus);
@@ -158,6 +159,36 @@ class MenuViewComposer
     protected function hasRequiredParameters(RoutingRoute $route): bool
     {
         return (bool) preg_match('/\{[^}?]+\}/', $route->uri());
+    }
+
+    /**
+     * 管理端入口。
+     *
+     * 不是靠 childrenOf() 自動掃出來的 —— 那支會把某個前綴底下所有
+     * 無參數的 GET 都變成子選單，**不管使用者有沒有權限**，結果是每個人
+     * 都看得到入口、點進去才被擋。難看，也洩漏功能存在。
+     *
+     * 所以管理端路由不放在 issue.* 底下，而是在這裡手動加，並且先問 policy。
+     */
+    protected function adminMenus(): array
+    {
+        if (! Auth::check() || Auth::user()->cannot('viewAdmin', \App\Models\Issue::class)) {
+            return [];
+        }
+
+        return [
+            'admin.issue.index' => [
+                'url' => route('admin.issue.index'),
+                'name' => __('issue.admin.title'),
+                'isActive' => MenuContext::is('admin.issue.*'),
+                'children' => [],
+                // 走 render-blade 的 page 模式換頁，跟其他選單項目一致
+                'render' => [
+                    'controller' => \App\Http\Controllers\IssueAdminController::class,
+                    'params' => ['mode' => 'table'],
+                ],
+            ],
+        ];
     }
 
     protected function accountMenus(): array

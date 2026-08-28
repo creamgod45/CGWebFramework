@@ -44,12 +44,17 @@
         </td>
 
         <td>
-            {{-- 單列指派：改一列就送一次，不需要先勾選 --}}
+            {{--
+                單列指派：改一列就送一次，不需要先勾選。
+
+                data-linker-value="user" 是關鍵 —— JSON 形式的參數是死的，
+                沒有它的話伺服器只會收到 id，不知道選了誰。
+            --}}
             <select class="issue-row-assign"
                     data-linker-call="assign"
                     data-linker-on="change"
                     data-linker-args='{"id": {{ $issue->id }}}'
-                    data-param-issue="{{ $issue->id }}">
+                    data-linker-value="user">
                 <option value="">@lang('issue.unassigned')</option>
                 @foreach($handlers as $handler)
                     <option value="{{ $handler->id }}" @selected($issue->handler_id === $handler->id)>

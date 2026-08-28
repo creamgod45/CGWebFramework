@@ -21,6 +21,8 @@ import { run as runAction, has as hasAction } from './linker/actions.js';
  *   <div @linker('customer')>                    掛載點（伺服器產生 instance）
  *   <button data-linker-call="edit"              呼叫哪一支方法
  *           data-linker-args='{"id": 3}'>        參數：JSON、欄位名清單、或 "form"
+ *   <select data-linker-args='{"id": 3}'
+ *           data-linker-value="user">            把自己的值併進參數的哪個 key
  *   <input  data-linker-call="search"
  *           data-linker-on="input"               預設 click；表單元素預設 change
  *           data-linker-debounce="400"           節流，避免每個鍵一次請求
@@ -75,12 +77,12 @@ function argsOf(element, scopeName) {
     const raw = (element.dataset.linkerArgs || '').trim();
 
     if (!raw) {
-        return {};
+        return withOwnValue(element, {});
     }
 
     if (raw.charAt(0) === '{') {
         try {
-            return JSON.parse(raw);
+            return withOwnValue(element, JSON.parse(raw));
         } catch (error) {
             console.warn('linker：data-linker-args JSON 格式錯誤', element, error);
             return {};
@@ -107,10 +109,36 @@ function argsOf(element, scopeName) {
 
         const out = {};
 
-        // 檔案欄位不進 JSON —— 上傳走 FileDrop 自己的端點，見架構書
         new FormData(form).forEach((value, key) => {
-            if (!(value instanceof File) && key !== '_token') {
-                out[key] = value;
+            // 檔案位元組不進 JSON —— 上傳走 FileDrop 自己的端點，見架構書。
+            // 這裡進來的是 FileDrop 完成後寫下的 file id（純量）
+            if (value instanceof File || key === '_token') {
+                return;
+            }
+
+            /*
+             * name[] 要收成陣列。
+             *
+             * FileDrop 多檔模式會產生一組 <input name="files[]">，每個檔案一個。
+             * 直接 out[key] = value 的話：key 會是 "files[]"（伺服器要的是
+             * "files"），而且後面的值會蓋掉前面的，五個附件只剩一個。
+             * 重複的同名欄位（checkbox 群組）也走同一條路。
+             */
+            const many = key.endsWith('[]');
+            const name = many ? key.slice(0, -2) : key;
+
+            if (! many && ! Object.prototype.hasOwnProperty.call(out, name)) {
+                out[name] = value;
+
+                return;
+            }
+
+            const current = out[name];
+
+            if (Array.isArray(current)) {
+                current.push(value);
+            } else {
+                out[name] = current === undefined ? [value] : [current, value];
             }
         });
 
@@ -133,6 +161,28 @@ function argsOf(element, scopeName) {
     });
 
     return out;
+}
+
+/**
+ * data-linker-value="user"：把**這個元素自己的值**併進參數。
+ *
+ * 給「固定 id + 自己的值」這種組合用，例如表格裡的指派下拉：
+ *   data-linker-args='{"id": 5}' data-linker-value="user"
+ *
+ * 少了這個的話，JSON 形式的參數是死的 —— 下拉選了誰伺服器完全不知道。
+ * 這是實測撞出來的：assign() 收到的 args 只有 id，讀 user 就是 undefined。
+ */
+function withOwnValue(element, args) {
+    const key = element.dataset.linkerValue;
+
+    if (!key) {
+        return args;
+    }
+
+    return {
+        ...args,
+        [key]: element.type === 'checkbox' ? element.checked : element.value,
+    };
 }
 
 /**

@@ -125,6 +125,61 @@ if ($foreignCustomer) {
     echo "  --    沒有別人的客戶，跳過 IDOR 檢查\n";
 }
 
+/* 附件 --------------------------------------------------------------- */
+
+$myFile = App\Models\File::where('user_id', $user->id)->first();
+$foreignFile = App\Models\File::where('user_id', '!=', $user->id)->first();
+
+if ($myFile) {
+    $linker->dispatch('edit', ['id' => $issue->id], $user->id);
+    $linker->dispatch('save', [
+        'subject' => $issue->subject,
+        'description' => $issue->description,
+        'product' => $issue->product->value,
+        'category' => $issue->category->value,
+        'customer_id' => null,
+        // 陣列形式（FileDrop 多檔會送 files[]，前端收成陣列）
+        'files' => [$myFile->id],
+    ], $user->id);
+
+    $issue->refresh();
+    check('附件掛得上（陣列形式）', $issue->files()->whereKey($myFile->id)->exists());
+
+    // 字串形式（單檔或舊寫法）
+    $linker->dispatch('edit', ['id' => $issue->id], $user->id);
+    $linker->dispatch('save', [
+        'subject' => $issue->subject,
+        'description' => $issue->description,
+        'product' => $issue->product->value,
+        'category' => $issue->category->value,
+        'customer_id' => null,
+        'files' => (string) $myFile->id,
+    ], $user->id);
+
+    check('附件掛得上（字串形式）', $issue->files()->whereKey($myFile->id)->exists());
+} else {
+    echo "  --    沒有自己的檔案，跳過附件檢查
+";
+}
+
+if ($foreignFile) {
+    $linker->dispatch('edit', ['id' => $issue->id], $user->id);
+    $linker->dispatch('save', [
+        'subject' => $issue->subject,
+        'description' => $issue->description,
+        'product' => $issue->product->value,
+        'category' => $issue->category->value,
+        'customer_id' => null,
+        'files' => [$foreignFile->id],
+    ], $user->id);
+
+    $issue->refresh();
+    check('別人的檔案掛不上', ! $issue->files()->whereKey($foreignFile->id)->exists());
+} else {
+    echo "  --    沒有別人的檔案，跳過附件擁有權檢查
+";
+}
+
 /* 編輯紀錄只記真的變了的 --------------------------------------------- */
 
 $linker->dispatch('edit', ['id' => $issue->id], $user->id);
@@ -244,6 +299,19 @@ if ($isAdmin) {
     $admin->dispatch('sort', ['by' => 'password'], $user->id);
     check('排序欄位有白名單', $admin->state()['sort']['by'] === 'updated_at', $admin->state()['sort']['by']);
 
+    // 指派時不送 user（下拉選「尚未指派」）。#[Validate] 的 nullable 代表
+    // 「可以不送」，validated() 不會補上缺席的 key —— 直接讀就是 undefined。
+    // 這是實測回報的錯誤，補一條盯著
+    $response = $admin->dispatch('assign', ['id' => $issue->id], $user->id);
+    check('指派時缺 user 參數不會炸', $response->ok, $response->message ?? '');
+
+    $issue->refresh();
+    check('缺 user 等於收回處理者', $issue->handler_id === null);
+
+    $response = $admin->dispatch('assign', ['id' => $issue->id, 'user' => $user->id], $user->id);
+    $issue->refresh();
+    check('指派帶 user 會生效', $response->ok && $issue->handler_id === $user->id);
+
     $response = $admin->dispatch('bulkStatus', ['ids' => [$issue->id], 'status' => 'resolved'], $user->id);
     $issue->refresh();
 
@@ -269,6 +337,23 @@ check(
 if (! $wasAdmin) {
     config(['issue.admin_ids' => [$user->id]]);
 }
+
+/* 選單入口只給管理員 -------------------------------------------------- */
+
+/*
+ * 管理端不是靠 MenuViewComposer::childrenOf() 自動掃出來的 —— 那支不看
+ * 權限。這裡驗的是「非管理員的選單裡不該出現管理入口」，而不是
+ * 「點進去會被擋」：後者是最後一道，前者是不該讓人看到功能存在。
+ */
+$menuHtml = function () {
+    return View::make('components.layout.menu-bar')->render();
+};
+
+config(['issue.admin_ids' => []]);
+check('非管理員的選單沒有管理入口', ! str_contains($menuHtml(), 'admin/issue'));
+
+config(['issue.admin_ids' => [$user->id]]);
+check('管理員的選單有管理入口', str_contains($menuHtml(), 'admin/issue'));
 
 /* 模板邊界 ----------------------------------------------------------- */
 

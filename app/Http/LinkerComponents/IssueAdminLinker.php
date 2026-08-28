@@ -122,9 +122,12 @@ class IssueAdminLinker extends LinkerComponent
             return LinkerResponse::policy();
         }
 
-        $handler = $args['user'] ? User::find($args['user']) : null;
+        // ?? null：#[Validate] 的 nullable 代表「可以不送」，validated()
+        // 不會補上缺席的 key，直接讀就是 undefined array key
+        $target = $args['user'] ?? null;
+        $handler = $target ? User::find($target) : null;
 
-        if ($args['user'] && $handler === null) {
+        if ($target && $handler === null) {
             return LinkerResponse::validation(['user' => [__('issue.validation.handler')]]);
         }
 
