@@ -344,6 +344,25 @@ export function renderBlade(options) {
 }
 
 /**
+ * page 模式換頁後的收尾：網址列與捲動位置。
+ *
+ * 少了這一段的症狀是「畫面換了但網址還停在原本那頁」：重新整理會回到
+ * 舊頁、上一頁也失效、複製網址給別人看到的是另一個畫面。
+ *
+ * navigate.js 的 swapPage() 做的是同一件事 —— 那是給程式式呼叫用的
+ * （customerView 之類的自訂事件），這裡是給宣告式的 @renderBlade 用的。
+ * 兩條路徑都要有，否則只有寫過自訂事件的模組才更新得了網址。
+ */
+function afterPageSwap(element) {
+    // 沒有 href 就沒有「要換到哪個網址」可言（例如按鈕觸發的整頁替換）
+    if (element.href) {
+        window.history.pushState({ cgPage: true }, '', element.href);
+    }
+
+    window.scrollTo({ top: 0 });
+}
+
+/**
  * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發 —— 但按鈕要待在允許 render 的
  * 物件裡面，否則按了只會在 console 看到拒絕原因：
  *
@@ -371,14 +390,25 @@ RenderBladeEvent.prototype.handle = function (element) {
         return Promise.resolve(null);
     }
 
+    const method = data.renderMethod || 'components';
+    const isPage = method === 'page';
+
     this.lock(element, true);
 
     return renderBlade({
         name: data.renderName,
-        method: data.renderMethod || 'components',
+        method: method,
         target: data.renderTarget,
         params: params,
         element: element,
+        // page 模式要讓伺服器知道「換到哪一頁」，選單的 isActive 才會亮對
+        url: isPage ? (element.href || window.location.href) : undefined,
+    }).then((root) => {
+        if (isPage) {
+            afterPageSwap(element);
+        }
+
+        return root;
     }).finally(() => this.lock(element, false));
 };
 
