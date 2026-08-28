@@ -21,7 +21,7 @@ class Issue extends Model
      * 開單者、狀態、單號、關單時間都不該被表單欄位決定。
      * 狀態走 transitionTo()，那裡有轉移規則。
      */
-    protected $fillable = ['customer_id', 'product', 'category', 'subject', 'description'];
+    protected $fillable = ['customer_id', 'product', 'category', 'subject', 'description', 'user_id', 'user_name', 'changes', 'note', 'body', 'internal'];
 
     protected $casts = [
         'product' => IssueProduct::class,

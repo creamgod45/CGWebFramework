@@ -64,6 +64,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:120,1')
         ->name('linker.call');
 
+    Route::prefix('ticket')->group(function () {
+        Route::get('/index', [\App\Http\Controllers\TicketController::class, 'index'])->name('ticket.index');
+        Route::get('/view/{ticket}', [\App\Http\Controllers\TicketController::class, 'view'])->name('ticket.view');
+    });
+
     Route::prefix('customer')->group(function () {
         Route::get('/index', [\App\Http\Controllers\CustomerController::class, 'index'])->name('customer.index');
         Route::get('/view/{customer}', [\App\Http\Controllers\CustomerController::class, 'view'])->name('customer.view');
