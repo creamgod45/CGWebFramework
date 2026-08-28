@@ -64,6 +64,28 @@ check('別名表拒絕未知元件', LinkerRegistry::resolve('nope') === null);
 check('動作表有 render.fragment', LinkerAction::has('render.fragment'));
 check('動作表拒絕未知動作', ! LinkerAction::has('evil.exec'));
 
+/* 儲存位置 ----------------------------------------------------------- */
+
+$store = config('linker.store');
+
+printf(
+    "  --    實例 store：%s（cache.default=%s）
+",
+    $store ?: '預設',
+    config('cache.default')
+);
+
+// 設了獨立 store 就要真的解析得到，不然會安靜落回預設
+if ($store) {
+    try {
+        Illuminate\Support\Facades\Cache::store($store)->put('linker:store-probe', 'ok', 10);
+        check('獨立 store 可用', Illuminate\Support\Facades\Cache::store($store)->get('linker:store-probe') === 'ok');
+        Illuminate\Support\Facades\Cache::store($store)->forget('linker:store-probe');
+    } catch (Throwable $e) {
+        check('獨立 store 可用', false, $e->getMessage());
+    }
+}
+
 /* 掛載 --------------------------------------------------------------- */
 
 $component = CustomerLinker::mountNew($user->id);

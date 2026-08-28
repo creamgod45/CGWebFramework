@@ -2,6 +2,7 @@
 
 namespace App\Support\Linker;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -18,11 +19,27 @@ use Illuminate\Support\Str;
  * 用物件名稱當命名空間是同一個道理。
  *
  * key 裡帶 user id：換人登入之後拿到的一定是 expired，不會撿到別人的狀態。
+ *
+ * store 可以獨立（config/linker.php 的 store）—— 指到專用的 redis database
+ * 之後，`php artisan cache:clear` 就不會把正在進行的流程一起清掉。
+ * 沒設定就走預設 store，單機開發不需要多這一層。
  */
 class InstanceStore
 {
-    /** 放棄的精靈不會有人來收，只能靠 TTL */
+    /** 舊常數保留給還沒改的呼叫端；實際值以 config('linker.ttl') 為準 */
     public const TTL_MINUTES = 30;
+
+    protected static function repository(): Repository
+    {
+        $store = config('linker.store');
+
+        return $store ? Cache::store($store) : Cache::store();
+    }
+
+    protected static function ttl(): int
+    {
+        return (int) (config('linker.ttl') ?: self::TTL_MINUTES);
+    }
 
     protected static function key(int $userId, string $instance): string
     {
@@ -39,22 +56,22 @@ class InstanceStore
      */
     public static function read(int $userId, string $instance): ?array
     {
-        $record = Cache::get(self::key($userId, $instance));
+        $record = self::repository()->get(self::key($userId, $instance));
 
         return is_array($record) ? $record : null;
     }
 
     public static function write(int $userId, string $instance, string $alias, array $state, int $rev): void
     {
-        Cache::put(
+        self::repository()->put(
             self::key($userId, $instance),
             ['alias' => $alias, 'state' => $state, 'rev' => $rev],
-            now()->addMinutes(self::TTL_MINUTES)
+            now()->addMinutes(self::ttl())
         );
     }
 
     public static function forget(int $userId, string $instance): void
     {
-        Cache::forget(self::key($userId, $instance));
+        self::repository()->forget(self::key($userId, $instance));
     }
 }

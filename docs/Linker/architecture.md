@@ -165,12 +165,30 @@ stateDiagram-v2
 | 性質 | 值 |
 |---|---|
 | 儲存 | `Cache`（不是 Session —— Session 有鎖，並行呼叫會被序列化） |
+| store | `config('linker.store')`，留空就用預設 store |
 | key | `linker:{userId}:{uuid}` |
-| TTL | 30 分鐘，每次成功呼叫續期 |
+| TTL | `config('linker.ttl')`，預設 30 分鐘，每次成功呼叫續期 |
 | 每個掛載一份 | 兩個分頁、同頁兩個相同元件，狀態互不相干 |
 | 回收 | 只靠 TTL。放棄的流程沒有人會來收 |
 
-**水平擴充**：伺服器有狀態，多台機器必須共用 Redis。目前是單機 docker，這條先寫在這裡。
+### 為什麼要獨立 store
+
+`php artisan cache:clear` 會清掉整個 store。實例跟應用快取放在一起的話，
+**每次部署都會把正在填表單 / 走精靈的人踢回起點**（下一次呼叫拿到 `expired`）。
+
+所以 `config/cache.php` 有一組 `linker` store，指向 `config/database.php`
+的 `linker` redis 連線（獨立的 database index，預設 3）。要啟用：
+
+```dotenv
+LINKER_CACHE_STORE=linker
+REDIS_LINKER_DB=3
+LINKER_TTL_MINUTES=30
+```
+
+沒設就落回預設 store —— 單機開發不需要多這一層。
+
+**水平擴充**：伺服器有狀態，多台機器必須指向同一個 Redis。用 file 或
+database 驅動也能動，但那時「同一個實例的下一個請求打到別台」就會 expired。
 
 ---
 

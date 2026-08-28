@@ -125,7 +125,10 @@ flowchart LR
 
 第一列是重點：不往返就沒有「前端改了我的屬性」這個問題，**整類竄改攻擊消失**，也不用簽章、不用 hydrate/dehydrate。步驟型流程（精靈）因此天生安全 —— 第 5 步的 guard 在伺服器，跳不過去。
 
-代價是伺服器要存狀態（Cache，TTL 30 分鐘），以及水平擴充時要共用 Redis。
+代價是伺服器要存狀態（Cache，預設 TTL 30 分鐘），以及水平擴充時要共用 Redis。
+
+實例建議放獨立的 store（`LINKER_CACHE_STORE=linker`），否則 `php artisan cache:clear`
+會把正在進行的表單 / 精靈流程一起清掉 —— 見 [architecture.md](architecture.md#為什麼要獨立-store)。
 
 ---
 

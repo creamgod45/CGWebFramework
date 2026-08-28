@@ -39,6 +39,16 @@ return [
             'serialize' => false,
         ],
 
+        /*
+         * Linker 元件實例。只有在 LINKER_CACHE_STORE=linker 時才會被用到；
+         * 沒設就落回預設 store（單機開發不需要隔離）。
+         */
+        'linker' => [
+            'driver' => env('LINKER_CACHE_DRIVER', 'redis'),
+            'connection' => env('LINKER_REDIS_CONNECTION', 'linker'),
+            'lock_connection' => env('LINKER_REDIS_LOCK_CONNECTION', 'default'),
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_CACHE_CONNECTION'),
