@@ -37,11 +37,7 @@
     @if($issue->files->isNotEmpty())
         <section class="issue-detail-files">
             <h3>@lang('issue.field.files')</h3>
-            <ul>
-                @foreach($issue->files as $file)
-                    <li>{{ $file->original_name }}（{{ $file->mime_type }}）</li>
-                @endforeach
-            </ul>
+            @include('partials.issue.attachments', ['files' => $issue->files])
         </section>
     @endif
 

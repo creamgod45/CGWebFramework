@@ -14,6 +14,7 @@ return [
     'unassigned' => '尚未指派',
     'no_customer' => '不指定客戶',
     'no_revisions' => '還沒有編輯紀錄。',
+    'existing_files' => '已上傳的附件',
     'revisions' => '編輯紀錄',
     'updated_at' => '更新於 :date',
     'files_count' => '附件 :count',

@@ -13,6 +13,7 @@ return [
     'unassigned' => 'Unassigned',
     'no_customer' => 'No customer',
     'no_revisions' => 'No edit history yet.',
+    'existing_files' => 'Attached files',
     'revisions' => 'Edit history',
     'updated_at' => 'Updated :date',
     'files_count' => ':count file(s)',

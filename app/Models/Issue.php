@@ -65,9 +65,18 @@ class Issue extends Model
             ->withPivot('created_at');
     }
 
+    /**
+     * 編輯紀錄，最新的在前。
+     *
+     * 排序要帶 id：created_at 是秒級精度，同一秒內存兩次（改完馬上再改、
+     * 或一次操作連帶寫兩筆）就會順序不定 —— 畫面上的「最新一筆」會跳來跳去。
+     * id 遞增是穩定的第二排序鍵。
+     */
     public function revisions(): HasMany
     {
-        return $this->hasMany(IssueRevision::class)->latest('created_at');
+        return $this->hasMany(IssueRevision::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     /* 查詢範圍 ---------------------------------------------------------- */

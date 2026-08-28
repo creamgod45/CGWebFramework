@@ -157,6 +157,13 @@ if ($myFile) {
     ], $user->id);
 
     check('附件掛得上（字串形式）', $issue->files()->whereKey($myFile->id)->exists());
+
+    // 只帶檔名沒有網址的話，使用者看得到附件卻打不開 —— 這是實測回報的
+    $issue->load('files', 'revisions.user', 'customer', 'handler', 'assignees');
+    $detail = View::make('partials.issue.detail', ['issue' => $issue])->render();
+
+    check('明細有附件的下載網址', str_contains($detail, $myFile->url ?? '###'), '只有檔名沒有連結');
+    check('明細有附件檔名', str_contains($detail, e($myFile->original_name)));
 } else {
     echo "  --    沒有自己的檔案，跳過附件檢查
 ";

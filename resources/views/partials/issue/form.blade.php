@@ -78,12 +78,12 @@
             ->guard('pending'))
     </div>
 
+    {{-- 已經掛上去的附件。新增的走上面的 FileDrop，這裡只是讓人看得到現況 --}}
     @if($editing && $issue->files->isNotEmpty())
-        <ul class="issue-file-list">
-            @foreach($issue->files as $file)
-                <li>{{ $file->original_name }}</li>
-            @endforeach
-        </ul>
+        <div class="issue-field">
+            <span>@lang('issue.existing_files')</span>
+            @include('partials.issue.attachments', ['files' => $issue->files])
+        </div>
     @endif
 
     <div class="issue-form-actions">
