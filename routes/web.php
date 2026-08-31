@@ -122,4 +122,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/update/{file}', [\App\Http\Controllers\UploadController::class, 'update'])->name('file.update');
         Route::post('/delete/{file}', [\App\Http\Controllers\UploadController::class, 'delete'])->name('file.delete');
     });
+
+    Route::prefix('test')->group(function () {
+        Route::get('index', [\App\Http\Controllers\TestController::class, 'index'])->name("test.index");
+    });
 });

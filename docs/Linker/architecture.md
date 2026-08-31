@@ -214,10 +214,20 @@ database 驅動也能動，但那時「同一個實例的下一個請求打到�
 
 | 表 | 決定什麼 | 位置 |
 |---|---|---|
-| 別名表 | 前端能碰哪些元件 | `AppServiceProvider::registerLinker()` |
-| 動作表 | 伺服器最多能叫瀏覽器做什麼 | 同上 + `resources/js/linker/actions.js` |
+| 別名表 | 前端能碰哪些元件 | `LinkerServiceProvider::registerComponents()` |
+| 動作表 | 伺服器最多能叫瀏覽器做什麼 | `LinkerServiceProvider::registerActions()` + `resources/js/linker/actions.js` |
+
+兩張表自己一個 provider，就是為了讓「攻擊面」對應到**一個檔案**，而不是散在 `AppServiceProvider` 幾百行中間。兩張都是手寫的 array literal —— **刻意不做自動掃描**：改成掃目錄的話，把一個檔案放進去就等於開一扇門，而那件事不會出現在 diff 的顯眼處。
 
 加上方法層級的 `#[Computable]`。想稽核「前端能叫伺服器做什麼」就是 `grep Computable`；想稽核「伺服器能叫瀏覽器做什麼」就是看動作表。**兩個問題都有確定答案** —— 走 eval 的話第二個問題沒有答案。
+
+兩個問題也可以直接問：
+
+```bash
+php artisan linker:list --methods
+```
+
+它同時檢查動作表與 `actions.js` 有沒有一對一，對不上回非零離開碼。
 
 ### 6.2 各層的保證
 
@@ -233,6 +243,44 @@ database 驅動也能動，但那時「同一個實例的下一個請求打到�
 | 快取洩漏 | `#[Computable(cache: true)]` 的 key 一定含 user id + 參數 |
 | 洪水呼叫 | 路由 `throttle:120,1` |
 | 例外訊息外洩 | 正式環境只回一句話，細節進 log |
+| 別的網站嵌你的端點 | 元件可以宣告來源白名單（見 6.2.1）。**只擋得住瀏覽器，擋不住腳本** |
+
+### 6.2.1 來源網址白名單
+
+元件可以宣告「我只准從這幾頁被呼叫」：
+
+```php
+public function allowsRefererUrls(): array
+{
+    return ['ticket.index', 'ticket.view'];   // 或 ['/ticket/*']
+}
+```
+
+斜線開頭比**路徑**（吃萬用字元），其餘比**路由名稱**（拿 Referer 的路徑反解，所以帶參數的明細頁不用把 id 寫進白名單）。
+
+派發順序是 **來源 → 暴露 → 授權 → 驗證 → 執行**。來源排最前面：來源不對的呼叫連「這支方法存不存在」都不該知道，否則訊息差異就是一份方法名字典。
+
+**先講清楚它的強度，不要當成授權用：**
+
+| | |
+|---|---|
+| 擋得住 | 別的網站把端點嵌進去用 —— 瀏覽器不讓頁面偽造 Referer 的 host |
+| 擋不住 | curl / Postman / 任何腳本，想寫什麼 Referer 就寫什麼 |
+
+所以它是**縮小暴露面**的東西（這支元件只服務這幾頁），真正的把關仍然是 `#[Computable]`、`#[Authorize]` 與 policy。CSRF 本來就由標準 token 擋。
+
+兩個開關在 `config/linker.php`：
+
+| key | 預設 | 意思 |
+|---|---|---|
+| `strict.referer` | `true` | 總開關。關掉之後所有白名單都不檢查 |
+| `strict.require_referer` | `false` | 連「沒有 Referer 標頭」都拒絕 |
+
+`require_referer` 預設關是刻意的：`Referrer-Policy: no-referrer`、企業代理、瀏覽器隱私設定都會讓標頭消失，開了會誤殺真實使用者。
+
+**沒有宣告白名單 = 不設限。** 這是為了讓既有元件不會一升級就全掛；哪些元件還沒宣告，`php artisan linker:list` 那張表的最後一欄會標成「不設限」。
+
+被擋下來的呼叫一律寫 `Log::warning`（元件、Referer、白名單、IP）—— 這種規則失敗的症狀是「按了沒反應」，沒有紀錄就沒人查得出來是白名單漏寫還是真的被擋。
 
 ### 6.3 為什麼不用 eval
 

@@ -8,16 +8,11 @@ import { renderBlade } from '../renderBlade.js';
  * 伺服器送的是 { fn: 'dom.scrollTo', args: {...} }，這裡查表執行 ——
  * 沒有 eval、沒有字串拼接、CSP 不需要 unsafe-eval。
  *
- * 新增能力 = 在這裡註冊一支具名函式，並在 AppServiceProvider 用
+ * 新增能力 = 在這裡註冊一支具名函式，並在 LinkerServiceProvider 用
  * LinkerAction::define() 登記參數規格（PHP 端才能在開發期擋下打錯字）。
  * 這個摩擦力是刻意的：能力清單要小到一個人看得完。
  *
- * 規則：
- *   - 動作實作**不准出現 innerHTML / insertAdjacentHTML / eval**
- *   - 選擇器型參數一律限制在該 linker 實例的子樹內（見 within()）
- *   - 回 Promise 的話 pipeline 會等它
  */
-
 const registry = new Map();
 
 export function register(name, fn) {
@@ -177,6 +172,31 @@ register('ui.confirm', (args) => {
             c.target(args.target);
         }
     }).then((answer) => answer.key === 'confirm' || answer.key === 'abort');
+});
+
+/*
+ * 新的動作插在這一行上面。標記不要刪 —— 產生器靠它定位，找不到就只會
+ * 印出該貼的程式碼要你自己貼。
+ *
+ * PHP 那邊的參數規格在 LinkerServiceProvider::registerActions()，兩邊一對一。
+ * 對不對得起來用 `php artisan linker:list` 檢查。
+ */
+
+// make:linker-action
+/**
+ * ui.test
+ *
+ * 參數規格在 LinkerServiceProvider::registerActions()，與這裡一對一：
+ * []
+ *
+ * 三條規則：
+ *   - **不准出現 innerHTML / insertAdjacentHTML / eval**（要換 HTML 是 render.fragment 的事）
+ *   - 選擇器型參數一律走 within()，限制在該 linker 實例的子樹內
+ *   - 回 Promise 的話 pipeline 會等它
+ */
+register('ui.test', (args, context) => {
+    // TODO: 實作。context.host 是掛載點，context.element 是觸發的元素
+    console.log('test', args, context);
 });
 
 export default { register, has, run };

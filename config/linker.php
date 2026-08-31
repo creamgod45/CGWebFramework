@@ -30,4 +30,35 @@ return [
 
     'ttl' => (int) env('LINKER_TTL_MINUTES', 30),
 
+    /*
+    |--------------------------------------------------------------------------
+    | 來源網址白名單
+    |--------------------------------------------------------------------------
+    |
+    | 元件可以宣告「我只准從這幾頁被呼叫」（LinkerComponent::allowsRefererUrls）。
+    |
+    | 這**不是**授權機制，先講清楚它擋得住什麼、擋不住什麼：
+    |
+    |   擋得住 —— 別的網站把你的端點嵌進去用。瀏覽器不讓頁面偽造 Referer，
+    |             所以跨來源的呼叫帶的一定是它自己的網址。
+    |   擋不住 —— curl / Postman / 腳本。那些想寫什麼 Referer 就寫什麼。
+    |
+    | 也就是說它是**縮小暴露面**的東西（這支元件只服務這幾頁），不是身分驗證。
+    | 真正的把關仍然是 #[Computable]、#[Authorize] 與 policy。
+    |
+    | referer          —— 總開關。關掉之後所有元件的白名單一律不檢查。
+    |                     測試、除錯、或用非瀏覽器客戶端打 API 時關它。
+    | require_referer  —— 連「沒有 Referer 標頭」都拒絕。預設 false，因為
+    |                     Referrer-Policy: no-referrer、某些代理與隱私設定
+    |                     都會讓標頭消失，開了會誤殺真實使用者。
+    |
+    | 元件沒有宣告白名單 = 不設限。要知道哪些元件還沒宣告，跑 linker:list。
+    |
+    */
+
+    'strict' => [
+        'referer' => (bool) env('LINKER_STRICT_REFERER', true),
+        'require_referer' => (bool) env('LINKER_REQUIRE_REFERER', false),
+    ],
+
 ];

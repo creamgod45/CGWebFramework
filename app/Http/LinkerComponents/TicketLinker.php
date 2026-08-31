@@ -84,6 +84,18 @@ class TicketLinker extends LinkerComponent
 
     public const QUICK_MODAL = 'quickTicket';
 
+    /**
+     * 掛載點：partials/ticket/list.blade.php（ticket.index）、
+     * partials/ticket/page.blade.php 與 pages/ticket/view.blade.php（ticket.view）。
+     *
+     * 兩個開單精靈都活在 ticket.index 的彈出視窗裡，不是獨立頁面，
+     * 所以不需要額外列。
+     */
+    public function allowsRefererUrls(): array
+    {
+        return ['ticket.*'];
+    }
+
     public function mount(array $params = []): void
     {
         $this->resetWizard();

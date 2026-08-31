@@ -31,6 +31,20 @@ class CustomerLinker extends LinkerComponent
 
     public static string $alias = 'customer';
 
+    /**
+     * 掛載點：partials/customer/list.blade.php（customer.index）與
+     * partials/customer/detail.blade.php（customer.view）。
+     *
+     * 用模組層級的萬用字元而不是列兩個名字，理由是 render.page 這個動作
+     * **不會推 history**（見 actions.js 與 pageHistory.js）：remove(back:true)
+     * 把畫面換成列表之後，網址列還停在 /customer/view/3，接下來的呼叫
+     * 帶的是舊頁的 Referer。寫死 customer.index 的話那些呼叫全部會被擋。
+     */
+    public function allowsRefererUrls(): array
+    {
+        return ['customer.*'];
+    }
+
     public function mount(array $params = []): void
     {
         // 伺服器端狀態：目前在編輯哪一筆、篩選條件是什麼。

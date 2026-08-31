@@ -7,9 +7,13 @@ use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
 use App\Support\Linker\InstanceStore;
 use App\Support\Linker\LinkerResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use ReflectionMethod;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -103,12 +107,18 @@ abstract class LinkerComponent
     /**
      * 前端呼叫的唯一入口。
      *
-     * 順序是刻意的：暴露 → 授權 → 驗證 → 執行。
+     * 順序是刻意的：來源 → 暴露 → 授權 → 驗證 → 執行。
+     *
+     * 來源在最前面：來源不對的呼叫連「這支方法存不存在」都不該知道。
      * 授權在驗證之前，因為「沒權限」不該因為參數格式不對而變成 422 ——
      * 那會洩漏「參數對了就有東西」這件事。
      */
     public function dispatch(string $method, array $args, int $userId): LinkerResponse
     {
+        if (! $this->passesRefererCheck()) {
+            return LinkerResponse::policy(__('linker.referer'));
+        }
+
         $reflection = $this->exposedMethod($method);
 
         if ($reflection === null) {
@@ -176,6 +186,147 @@ abstract class LinkerComponent
 
         return $this->attribute($reflection, Computable::class) === null ? null : $reflection;
     }
+
+    /* 來源網址 ---------------------------------------------------------- */
+
+    /**
+     * 這個元件只准從哪幾頁被呼叫。
+     *
+     * 回空陣列（預設）＝ 不設限。要知道哪些元件還沒宣告，跑 `linker:list`。
+     *
+     * 兩種寫法，用開頭的斜線區分：
+     *
+     *   '/ticket/index'   路徑，完全相符
+     *   '/ticket/*'       路徑，萬用字元（Str::is）
+     *   'ticket.index'    路由名稱
+     *   'ticket.*'        路由名稱，萬用字元
+     *
+     * 路由名稱是拿 Referer 的**路徑**去反解出來的，所以帶參數的明細頁
+     * （ticket.view/{ticket}）也對得上，不用把 id 寫進白名單。
+     *
+     * 為什麼是方法不是屬性：屬性的預設值只能是常數運算式，
+     * `public array $urls = [route('ticket.index')]` 是 fatal error。
+     * 要用 route() / config() / 依使用者變化就只能是方法。
+     *
+     * @return array<int, string>
+     */
+    public function allowsRefererUrls(): array
+    {
+        return [];
+    }
+
+    /**
+     * 整條來源判斷的逃生口。要完全自己決定就覆寫這一支。
+     *
+     * 預設實作：總開關關了就放行；沒有白名單就放行；有 Referer 就比對，
+     * 沒有 Referer 則看 config('linker.strict.require_referer')。
+     *
+     * **這不是授權機制。** 瀏覽器不讓頁面偽造 Referer，所以它擋得住
+     * 「別的網站嵌你的端點」；但 curl 想寫什麼就寫什麼，擋不住腳本。
+     * 真正的把關仍然是 #[Computable]、#[Authorize] 與 policy。
+     */
+    public function allowsRefererUrlHandler(?string $referer): bool
+    {
+        $allowed = $this->allowsRefererUrls();
+
+        // 沒宣告 = 這個元件不限制來源
+        if ($allowed === []) {
+            return true;
+        }
+
+        /*
+         * 沒有 Referer 的情況比想像中常見：Referrer-Policy: no-referrer、
+         * 部分企業代理、瀏覽器隱私設定都會把標頭拿掉。預設放行，要鎖死
+         * 自己開 require_referer —— 但那會誤殺真實使用者。
+         */
+        if (blank($referer)) {
+            return ! config('linker.strict.require_referer', false);
+        }
+
+        // 跨站一律拒絕。這是這個機制唯一真正硬的部分：
+        // 瀏覽器不讓別的來源偽造 Referer 的 host
+        if (! $this->isSameOrigin($referer)) {
+            return false;
+        }
+
+        $path = '/'.ltrim((string) parse_url($referer, PHP_URL_PATH), '/');
+        $routeName = $this->routeNameOf($path);
+
+        foreach ($allowed as $pattern) {
+            // 斜線開頭 = 比路徑，其餘 = 比路由名稱
+            $matched = str_starts_with($pattern, '/')
+                ? Str::is($pattern, $path)
+                : ($routeName !== null && Str::is($pattern, $routeName));
+
+            if ($matched) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 跑一次來源檢查並記錄被擋下來的呼叫。
+     *
+     * 擋下來一定要留 log —— 這種規則失敗時的症狀是「按了沒反應」，
+     * 沒有紀錄的話沒有人查得出來是白名單漏寫還是真的被擋。
+     */
+    protected function passesRefererCheck(): bool
+    {
+        if (! config('linker.strict.referer', true)) {
+            return true;
+        }
+
+        $referer = request()->headers->get('referer');
+
+        if ($this->allowsRefererUrlHandler($referer)) {
+            return true;
+        }
+
+        Log::warning('linker: 來源網址不在白名單', [
+            'component' => static::$alias,
+            'referer' => $referer,
+            'allowed' => $this->allowsRefererUrls(),
+            'ip' => request()->ip(),
+        ]);
+
+        return false;
+    }
+
+    /** Referer 的 scheme + host + port 要跟這個站一樣 */
+    protected function isSameOrigin(string $referer): bool
+    {
+        $parts = parse_url($referer);
+        $app = parse_url((string) config('app.url'));
+
+        if (! is_array($parts) || ! is_array($app)) {
+            return false;
+        }
+
+        return ($parts['host'] ?? null) === ($app['host'] ?? null)
+            && ($parts['scheme'] ?? null) === ($app['scheme'] ?? null)
+            && ($parts['port'] ?? null) === ($app['port'] ?? null);
+    }
+
+    /**
+     * 用路徑反解路由名稱，對不到就回 null。
+     *
+     * match() 會順便綁參數但不跑 route model binding，所以這裡不會因為
+     * 白名單比對而多打資料庫。
+     */
+    protected function routeNameOf(string $path): ?string
+    {
+        try {
+            return Route::getRoutes()
+                ->match(Request::create($path, 'GET'))
+                ->getName();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
 
     protected function passesAuthorize(ReflectionMethod $reflection, array $args): bool
     {

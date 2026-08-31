@@ -135,6 +135,16 @@ flowchart LR
 
 ## 5. 五分鐘上手
 
+### 步驟零：讓指令幫你開頭
+
+```bash
+php artisan make:linker Ticket
+```
+
+建出 `app/Http/LinkerComponents/TicketLinker.php`，並把 `'ticket' => …::class` 寫進 `LinkerServiceProvider`。想先看它會做什麼就加 `--dry-run`。
+
+底下三步是它幫你做掉的事，知道長什麼樣才改得動。
+
 ### 步驟一：寫元件
 
 `app/Http/LinkerComponents/TicketLinker.php`
@@ -164,13 +174,18 @@ class TicketLinker extends LinkerComponent
 
 ### 步驟二：註冊別名
 
-`AppServiceProvider::registerLinker()`
+`LinkerServiceProvider::registerComponents()`
 
 ```php
-LinkerRegistry::register('ticket', TicketLinker::class);
+LinkerRegistry::registerMany([
+    'ticket' => TicketLinker::class,
+    // make:linker          ← 產生器把新的一行插在這裡上面
+]);
 ```
 
 前端送的是**別名**不是類別名 —— 它連你的命名空間長什麼樣都不知道。
+
+**不做自動掃描是刻意的。** 這張表就是「前端能呼叫哪些元件」的完整答案；改成掃目錄的話，把一個檔案放進去就等於開一扇門，而那件事不會出現在任何 diff 的顯眼處。
 
 ### 步驟三：模板
 
@@ -274,9 +289,15 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 
 `ui.confirm` 回的是 `Promise<boolean>`，pipeline 會等它 —— 它接的是既有的 `notify.callout()`，所以樣式、二次按下、容器定位都跟改成 linker 之前一樣。
 
-**這份清單就是「伺服器最多能叫瀏覽器做什麼」的完整答案。** 實作在 [`resources/js/linker/actions.js`](../../resources/js/linker/actions.js)，參數規格在 `AppServiceProvider::registerLinker()`，兩邊一對一。
+**這份清單就是「伺服器最多能叫瀏覽器做什麼」的完整答案。** 實作在 [`resources/js/linker/actions.js`](../../resources/js/linker/actions.js)，參數規格在 `LinkerServiceProvider::registerActions()`，兩邊一對一。
 
-新增能力要動兩個檔案 —— 這個摩擦力是刻意的：能力清單要小到一個人看得完。
+新增能力要動兩個檔案 —— 這個摩擦力是刻意的：能力清單要小到一個人看得完。指令不是來繞過它的，是來確保兩邊**一次寫對**：
+
+```bash
+php artisan make:linker-action ui.spinner target:string on:bool?
+```
+
+型別在**註冊當下**就檢查（`string` `int` `number` `bool` `array` `mixed`，後面加 `?` 代表可省略）。少了這一關，打錯的型別會安靜註冊成功，然後每次呼叫都失敗在「參數 target 應該是 strig」—— 訊息裡有錯字，但沒人會想到問題出在註冊那一行。
 
 ### 8.1 成功跑哪些、失敗跑哪些
 
@@ -299,6 +320,53 @@ return LinkerResponse::validation($errors)
 ```
 
 失敗時 `data` **不會**寫進客戶端狀態，只有 pipeline 會跑。
+
+### 8.2 指令
+
+三支，都不做自動掃描 —— 兩張表還是手上那兩張，指令只負責寫對。
+
+| 指令 | 做什麼 |
+|---|---|
+| `make:linker Order` | 建元件 + 把別名寫進 `LinkerServiceProvider` |
+| `make:linker-action ui.spinner target:string` | **同時**寫 PHP 的參數規格與 `actions.js` 的實作骨架 |
+| `linker:list` | 把兩張表印出來，並檢查 PHP ↔ JS 一對一。對不上回非零離開碼 |
+
+`linker:list --methods` 會連每個元件的 `#[Computable]` 方法、收哪些參數、有沒有 `#[Authorize]` 一起列出來 —— 這就是稽核時要的那個畫面，不用 grep。
+
+兩支 `make:` 都吃 `--dry-run`，先看它會寫什麼。
+
+寫入位置靠檔案裡的標記註解定位：
+
+```php
+LinkerRegistry::registerMany([
+    'customer' => CustomerLinker::class,
+    // make:linker          ← 新的一行插在這裡上面
+]);
+```
+
+**標記被刪掉的話指令不會猜位置**，它會把該貼的那一行印出來讓你自己貼。檔案被改過的時候，寧可多一步手動，也不要寫到錯的地方。
+
+`linker:list` 值得掛進 CI：漏掉 JS 那一邊的症狀是「pipeline 跑到那一步才失敗」，那時已經離開發很遠了。
+
+### 8.3 限制元件只能從哪幾頁被呼叫
+
+```php
+class TicketLinker extends LinkerComponent
+{
+    public function allowsRefererUrls(): array
+    {
+        return ['ticket.index', 'ticket.view'];   // 或 ['/ticket/*']
+    }
+}
+```
+
+斜線開頭比路徑（吃萬用字元），其餘比路由名稱。回空陣列（預設）= 不設限。
+
+**這不是授權機制。** 瀏覽器不讓頁面偽造 Referer，所以它擋得住「別的網站嵌你的端點」；但 curl 想寫什麼就寫什麼。當成**縮小暴露面**用，把關還是 `#[Computable]` / `#[Authorize]` / policy。
+
+要完全自己決定就覆寫 `allowsRefererUrlHandler(?string $referer): bool`。
+
+總開關與細節見 [architecture.md 6.2.1](architecture.md#621-來源網址白名單)。`linker:list` 會列出每個元件的白名單，沒宣告的標「不設限」。
 
 ---
 

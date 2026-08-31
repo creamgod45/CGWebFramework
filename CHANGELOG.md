@@ -33,6 +33,33 @@
 - `TicketFactory` 寫入不存在的 `type` 欄位，缺 `product` / `category` / `status`。
 - `TicketViewComposer` 未登入分支寫成 `issueFilters`。
 
+### 新增（安全）
+
+- **來源網址白名單。** 元件可以宣告 `allowsRefererUrls()`，限制自己只能從哪幾頁被呼叫。斜線開頭比路徑（吃萬用字元），其餘比路由名稱（拿 Referer 的路徑反解，所以帶參數的明細頁不用寫死 id）。要整條自己決定就覆寫 `allowsRefererUrlHandler()`。
+- **強度寫在文件裡，不含糊**：擋得住「別的網站把端點嵌進去用」（瀏覽器不讓頁面偽造 Referer 的 host），擋不住 curl。它是縮小暴露面，不是授權 —— 把關仍然是 `#[Computable]` / `#[Authorize]` / policy。
+- 派發順序改成 **來源 → 暴露 → 授權 → 驗證 → 執行**。來源排最前面，否則 `unknown_method` 與 `referer` 的訊息差異就是一份方法名字典。
+- `config/linker.php` 兩個開關：`strict.referer`（總開關，預設 `true`）與 `strict.require_referer`（連沒有 Referer 標頭都拒絕，預設 `false` —— `Referrer-Policy: no-referrer` 與企業代理都會讓標頭消失，開了會誤殺真實使用者）。
+- **沒宣告白名單 = 不設限**，既有元件不會一升級就全掛；`linker:list` 那張表多一欄，沒宣告的標「不設限」。
+- 四個正式元件都宣告了：`customer.*` / `ticket.*` / `issue.*` / `admin.issue.*`。用模組層級的萬用字元是因為 `render.page` 動作**不推 history**，伺服器換頁後網址列會停在舊頁，寫死單一頁名會把換頁後的呼叫全部擋掉。
+- 被擋的呼叫寫 `Log::warning`（元件、Referer、白名單、IP）。這種規則失敗的症狀是「按了沒反應」，沒紀錄就查不出是白名單漏寫還是真的被擋。
+
+### 新增（開發工具）
+
+- **`LinkerServiceProvider`**：Linker 的兩張註冊表（元件別名、動作）從 `AppServiceProvider` 搬出來自己一個 provider。那兩張表就是這套機制的全部攻擊面 —— 對應到一個檔案，稽核時不用在幾百行裡面找。兩張都改成 array literal（`LinkerRegistry::registerMany()` / `LinkerAction::defineMany()`），是兩個看得完的區塊而不是十幾行方法呼叫。`@linker` 與 `@linkerBind` 也一起搬過去。
+- **`php artisan make:linker Order`**：從 stub 建元件，並把別名寫進 provider。
+- **`php artisan make:linker-action ui.spinner target:string on:bool?`**：**同時**寫 PHP 的參數規格與 `actions.js` 的實作骨架。「新增能力要動兩個檔案」這個摩擦力保留 —— 指令只是確保兩邊一次寫對，漏一邊的症狀是執行期才在 console 看到「沒有註冊的動作」。
+- **`php artisan linker:list`**：把兩張表印出來，並檢查 PHP ↔ JS 一對一，對不上回非零離開碼（可掛 CI）。`--methods` 會列出每個元件的 `#[Computable]` 方法、收哪些參數、有沒有 `#[Authorize]`。
+- `LinkerAction::define()` 現在**在註冊當下**檢查型別。之前打錯型別會安靜成功，然後每次呼叫都失敗在「參數 target 應該是 strig」—— 訊息裡有錯字，但沒人會想到問題出在註冊那一行。
+- 兩支 `make:` 指令都不做自動掃描：那會讓「哪些東西被暴露」失去單一答案。寫入位置靠檔案裡的標記註解定位，標記不見就印出該貼的那一行，不猜位置。
+
+### 效能
+
+- **View composer 的綁定拿掉 `pages.*.index`。** composer 是「每個 view 渲染一次」，不是「每個請求一次」；五個模組都是 `pages.X.index` → `@include partials.X.list` → `@include partials.X.results`，三個名稱全綁上去就跑三次 `compose()`，而 `compose()` 裡有分頁查詢。index 自己不用那些資料、而且一定會 include list，綁它純粹是白跑。
+  `partials.X.list` 與 `partials.X.results` 保留 —— render-blade 會直接渲染它們（`mode=list` / `mode=results`），那條路不經過 index。
+- **`TicketViewComposer` 不再供應 `customers` 與 `ticketCategories`。** 兩個都是從問題單抄過來的死資料：`tickets` 沒有 `customer_id`，篩選列也沒有分類下拉。
+- 合起來，工單列表頁碰 `tickets` 的查詢從 6 降到 4，另外少掉 3 個客戶查詢。
+- `ViewComposerBindingTest` 兩頭擋住：綁回 index 會被抓到，拿掉 list / results 的綁定也會被抓到。
+
 ### 變更
 
 - **`linker.js` 失敗時也跑 pipeline**（起始狀態為已失敗，只有 `catch` / `always` 執行）。

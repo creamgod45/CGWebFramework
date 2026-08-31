@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\LinkerComponents\TestLinker;
 use App\Http\ViewComposers\CustomerViewComposer;
 use App\Http\ViewComposers\IssueViewComposer;
 use App\Http\ViewComposers\MenuViewComposer;
@@ -9,12 +10,14 @@ use App\Http\ViewComposers\NoteViewComposer;
 use App\Http\ViewComposers\TicketViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
+use App\Policies\TestLinkerPolicy;
 use App\Support\TranslationExporter;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -41,37 +44,56 @@ class AppServiceProvider extends ServiceProvider
             key: 'lang',
         );
 
+        // Linker 的兩張註冊表與 @linker 系列 directive 在 LinkerServiceProvider，
+        // 那個檔案就是整套機制的攻擊面，獨立出去比較好稽核
         $this->registerBladeDirectives();
-        $this->registerLinker();
         $this->registerPagination();
         $this->registerRealUserMonitoring();
 
+        /*
+         * View composer 是「每個 view 渲染一次」，不是「每個請求一次」。
+         *
+         * 五個模組的結構都一樣：
+         *   pages.X.index  →  @include partials.X.list  →  @include partials.X.results
+         *
+         * @include 會建立新的 View 實例，composer 就再觸發一次，Laravel 不做
+         * dedupe。三個 view 名稱全綁上去 = 一次頁面載入跑三次 compose()，
+         * 而 compose() 裡有分頁查詢（count + select）。
+         *
+         * **pages.X.index 一律不綁**：那個檔案自己不用這些資料，而且它一定會
+         * @include list —— 綁它只是白跑一次查詢。
+         *
+         * **partials.X.list 與 partials.X.results 都要綁**：render-blade 會直接
+         * 渲染它們（mode=list / mode=results），那條路徑不經過 index。
+         *
+         * 剩下的 list → results 那一次重複，要靠 composer 自己記憶化才收得掉，
+         * 那是另一件事。
+         */
         View::composers([
             // Composer 類別 => 對應的 View (可以是字串或陣列)
             //\App\View\Composers\AdminComposer::class => ['admin.index', 'admin.settings'],
             //\App\View\Composers\UserComposer::class => 'user.*',
             UserViewComposer::class => '*',
             MenuViewComposer::class => ['components.layout.menu-bar', 'layouts.base-ui-layout'], // 萬用字元
-            UploadViewComposer::class => ['pages.file.index', 'partials.file.list'],
-            // list partial 也要綁：render-blade 直接渲染它時不會經過 pages.customer.index
-            CustomerViewComposer::class => ['pages.customer.index', 'partials.customer.list', 'partials.customer.results'],
-            // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
-            NoteViewComposer::class => ['pages.note.index', 'partials.note.list', 'partials.note.results'],
+            UploadViewComposer::class => ['partials.file.list'],
+            CustomerViewComposer::class => ['partials.customer.list', 'partials.customer.results'],
+            NoteViewComposer::class => ['partials.note.list', 'partials.note.results'],
             // 問題單：使用者端與管理端各一個 composer，資料範圍不同
             /*
              * partials.ticket.form 不在清單裡：開單精靈的資料全部來自 enum，
              * 綁上去只會讓每次重畫精靈都多跑一次列表的分頁查詢。
              */
-            TicketViewComposer::class => [
-                'pages.ticket.index', 'partials.ticket.list', 'partials.ticket.results',
-            ],
+            TicketViewComposer::class => ['partials.ticket.list', 'partials.ticket.results'],
+            // issue 的表單多綁一個：它要 $customers，而且 mode=form 會直接渲染它
             IssueViewComposer::class => [
-                'pages.issue.index', 'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
+                'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
             ],
             \App\Http\ViewComposers\IssueAdminViewComposer::class => [
-                'pages.admin.issue.index', 'partials.admin.issue.table', 'partials.admin.issue.rows',
+                'partials.admin.issue.table', 'partials.admin.issue.rows',
             ],
         ]);
+
+        $this->registerPolicy();
     }
 
     /**
@@ -89,45 +111,6 @@ class AppServiceProvider extends ServiceProvider
             PanelsRenderHook::HEAD_END,
             fn (): ViewContract => view('observability.rum'),
         );
-    }
-
-    /**
-     * Linker：元件別名表 + 動作註冊表。
-     *
-     * 兩張表就是這套機制的全部攻擊面：
-     *   - 別名表 = 前端能呼叫哪些元件（方法還要另外標 #[Computable]）
-     *   - 動作表 = 伺服器最多能叫瀏覽器做什麼
-     * 集中在這裡，稽核時看一個檔案就夠。
-     */
-    protected function registerLinker(): void
-    {
-        $registry = \App\Support\Linker\LinkerRegistry::class;
-
-        $registry::register('customer', \App\Http\LinkerComponents\CustomerLinker::class);
-        $registry::register('issue', \App\Http\LinkerComponents\IssueLinker::class);
-        $registry::register('issueAdmin', \App\Http\LinkerComponents\IssueAdminLinker::class);
-        $registry::register('ticket', \App\Http\LinkerComponents\TicketLinker::class);
-
-        // 參數規格要與 resources/js/linker/actions.js 一對一
-        $actions = \App\Support\Linker\LinkerAction::class;
-
-        $actions::define('dom.scrollTo', ['target' => 'string']);
-        $actions::define('dom.class', ['target' => 'string', 'class' => 'string', 'on' => 'bool?']);
-        $actions::define('form.focus', ['target' => 'string']);
-        $actions::define('form.reset', ['target' => 'string?']);
-        $actions::define('state.set', ['scope' => 'string', 'key' => 'string', 'value' => 'mixed']);
-        $actions::define('state.clear', ['scope' => 'string']);
-        $actions::define('render.fragment', ['target' => 'string', 'name' => 'string', 'params' => 'array?']);
-        $actions::define('render.page', ['name' => 'string', 'params' => 'array?', 'url' => 'string?']);
-        $actions::define('ui.toast', ['level' => 'string', 'message' => 'string']);
-        $actions::define('ui.confirm', [
-            'message' => 'string',
-            'title' => 'string?',
-            'label' => 'string?',
-            'target' => 'string?',
-            'level' => 'string?',
-            'destructive' => 'bool?',
-        ]);
     }
 
     /**
@@ -162,31 +145,7 @@ class AppServiceProvider extends ServiceProvider
 
     protected function registerBladeDirectives(): void
     {
-        /*
-         * Linker 掛載點。會真的建立一個伺服器端實例（cache，TTL 30 分鐘），
-         * 所以一個容器只能寫一次：
-         *
-         *   <div class="customer-page" @linker('customer')>
-         */
-        Blade::directive(
-            'linker',
-            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::mount({$expression}); ?>"
-        );
-
-        /*
-         * 一個元素掛多組觸發，各自有方法、參數、節流、確認：
-         *
-         *   <input name="keyword" @linkerBind([
-         *       ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
-         *       ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
-         *   ])>
-         *
-         * 單組觸發用純量屬性就好（data-linker-call="…"）。
-         */
-        Blade::directive(
-            'linkerBind',
-            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::bind({$expression}); ?>"
-        );
+        // @linker 與 @linkerBind 在 LinkerServiceProvider
 
         /*
          * 授權邊界。renderBlade 與狀態都不掛 window，頁面唯一的入口是屬性，
@@ -266,5 +225,10 @@ class AppServiceProvider extends ServiceProvider
                 ."'attributes' => new \\Illuminate\\View\\ComponentAttributeBag,"
                 ."])->render(); ?>";
         });
+    }
+
+    private function registerPolicy(): void
+    {
+        Gate::policy(TestLinker::class, TestLinkerPolicy::class);
     }
 }

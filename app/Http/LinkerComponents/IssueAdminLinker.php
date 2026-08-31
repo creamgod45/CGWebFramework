@@ -31,6 +31,17 @@ class IssueAdminLinker extends LinkerComponent
 {
     public static string $alias = 'issueAdmin';
 
+    /**
+     * 掛載點只有 partials/admin/issue/table.blade.php（admin.issue.index）。
+     *
+     * 管理端路由刻意不放在 issue.* 底下（見 routes/web.php 的註解），
+     * 所以這裡也不能寫成 issue.*，那會把使用者端的頁面一起放進來。
+     */
+    public function allowsRefererUrls(): array
+    {
+        return ['admin.issue.*'];
+    }
+
     /** 允許排序的欄位。白名單，不是把前端字串塞進 orderBy */
     protected const SORTABLE = ['code', 'status', 'product', 'updated_at', 'created_at'];
 

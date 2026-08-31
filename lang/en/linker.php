@@ -8,4 +8,5 @@ return [
     'not_found' => 'Not found.',
     'fatal' => 'Something went wrong. The error has been logged.',
     'unknown_method' => 'Unsupported operation.',
+    'referer' => 'This request did not come from an allowed page.',
 ];

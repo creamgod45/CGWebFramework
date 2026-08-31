@@ -30,6 +30,18 @@ class IssueLinker extends LinkerComponent
 {
     public static string $alias = 'issue';
 
+    /**
+     * 掛載點：partials/issue/list.blade.php（issue.index）、
+     * partials/issue/page.blade.php 與 pages/issue/view.blade.php（issue.view）。
+     *
+     * 管理端是另一條路由（admin.issue.*），不在這裡 —— 那是 IssueAdminLinker
+     * 的事，兩邊的可用動作本來就不一樣。
+     */
+    public function allowsRefererUrls(): array
+    {
+        return ['issue.*'];
+    }
+
     public function mount(array $params = []): void
     {
         $this->set('editing', null);

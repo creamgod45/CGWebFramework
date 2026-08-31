@@ -32,6 +32,26 @@ class LinkerRegistry
         self::$components[$alias] = $class;
     }
 
+    /**
+     * 一次註冊一整張表。
+     *
+     *   LinkerRegistry::registerMany([
+     *       'customer' => CustomerLinker::class,
+     *       'ticket' => TicketLinker::class,
+     *   ]);
+     *
+     * 寫成一個 array literal 而不是一行一個呼叫：這張表就是「前端能呼叫哪些
+     * 元件」的完整答案，稽核時要能一眼看完，不是一行一行讀。
+     *
+     * @param  array<string, class-string<LinkerComponent>>  $components
+     */
+    public static function registerMany(array $components): void
+    {
+        foreach ($components as $alias => $class) {
+            self::register((string) $alias, $class);
+        }
+    }
+
     public static function has(string $alias): bool
     {
         return array_key_exists($alias, self::$components);
