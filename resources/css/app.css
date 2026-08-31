@@ -1342,3 +1342,328 @@
 .cg-pager-count {
     @apply text-xs text-gray-500 dark:text-gray-400;
 }
+
+/* ------------------------------------------------------------------ */
+/* 彈出視窗：中心彈出 / 左抽屜 / 右抽屜                                   */
+/*                                                                     */
+/* 開關是客戶端狀態（data-modal 訂閱一個 key），所以打開視窗不發請求。      */
+/* hidden 由 modal.js 控制：進場先拿掉 hidden 再加 is-open，退場相反 ——   */
+/* 少了這兩段，transition 沒有起點也沒有終點，看起來就是硬切。            */
+/* ------------------------------------------------------------------ */
+
+/* 背景不要跟著捲。多個視窗疊起來時由 modal.js 用計數決定何時解除 */
+.cg-modal-lock {
+    @apply overflow-hidden;
+}
+
+.cg-modal {
+    @apply fixed inset-0 z-[100] flex;
+}
+
+.cg-modal--center { @apply items-center justify-center p-4; }
+.cg-modal--left   { @apply items-stretch justify-start; }
+.cg-modal--right  { @apply items-stretch justify-end; }
+
+.cg-modal-backdrop {
+    @apply absolute inset-0 bg-gray-900/50 opacity-0;
+    transition: opacity 200ms ease;
+}
+
+.cg-modal.is-open .cg-modal-backdrop {
+    @apply opacity-100;
+}
+
+.cg-modal-panel {
+    @apply relative flex max-h-full w-full flex-col overflow-hidden bg-white shadow-xl outline-none;
+    @apply border border-gray-200 dark:border-gray-700 dark:bg-gray-900;
+    transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.cg-modal--center .cg-modal-panel {
+    @apply max-w-2xl rounded-xl opacity-0;
+    transform: translateY(1rem) scale(.98);
+}
+
+.cg-modal--left .cg-modal-panel,
+.cg-modal--right .cg-modal-panel {
+    @apply h-full max-w-md rounded-none;
+}
+
+.cg-modal--left .cg-modal-panel  { transform: translateX(-100%); }
+.cg-modal--right .cg-modal-panel { transform: translateX(100%); }
+
+.cg-modal.is-open .cg-modal-panel {
+    @apply opacity-100;
+    transform: none;
+}
+
+.cg-modal-head {
+    @apply flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-5 py-3;
+    @apply dark:border-gray-700;
+}
+
+.cg-modal-title {
+    @apply text-base font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.cg-modal-close {
+    @apply -mr-2 rounded-md px-2 text-2xl leading-none text-gray-400;
+    @apply hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200;
+}
+
+.cg-modal-body {
+    @apply grow overflow-y-auto px-5 py-4;
+}
+
+.cg-modal-foot {
+    @apply flex shrink-0 items-center justify-end gap-2 border-t border-gray-200 px-5 py-3;
+    @apply dark:border-gray-700;
+}
+
+/* 使用者關掉動畫時，兩段式進出仍然正確，只是沒有過場 */
+@media (prefers-reduced-motion: reduce) {
+    .cg-modal-backdrop,
+    .cg-modal-panel {
+        transition: none;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* 步驟卡片（精靈）                                                      */
+/*                                                                     */
+/* 三種樣態都由 data-state-is-class 上的比較規則決定：                    */
+/*   is-current  step = n        現在這一張                              */
+/*   is-done     maxStep > n     伺服器驗過了，打勾                       */
+/*   is-past     step > n        在現在這一張前面，可以按回去              */
+/*                                                                     */
+/* 頁首只准往回走：往前一定要按「下一步」，那一步的欄位才會重新送去驗證     */
+/* 並蓋回伺服器的 draft。pointer-events 只是不要讓人按到，不是安全機制 ——  */
+/* 真正的把關在伺服器（TicketLinker::next 只收 step <= maxStep）。         */
+/* ------------------------------------------------------------------ */
+
+.cg-wizard {
+    @apply flex flex-col gap-5;
+}
+
+.cg-wizard-steps {
+    @apply flex flex-wrap items-center border-b border-gray-200 pb-4 dark:border-gray-700;
+}
+
+.cg-wizard-step {
+    @apply flex items-center;
+}
+
+/* 連接線畫在第二顆以後的左邊，最後一顆右邊才不會多出一截 */
+.cg-wizard-step + .cg-wizard-step::before {
+    content: '';
+    @apply mx-2 h-px w-6 shrink-0 bg-gray-300 dark:bg-gray-600;
+}
+
+.cg-wizard-step-button {
+    @apply flex items-center gap-2 rounded-lg px-2 py-1 text-left;
+}
+
+.cg-wizard-step:not(.is-past) .cg-wizard-step-button {
+    @apply pointer-events-none;
+}
+
+.cg-wizard-step:not(.is-past):not(.is-current):not(.is-done) .cg-wizard-step-button {
+    @apply opacity-60;
+}
+
+.cg-wizard-step.is-past .cg-wizard-step-button {
+    @apply hover:bg-gray-100 dark:hover:bg-gray-800;
+}
+
+.cg-wizard-step-mark {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold;
+    @apply border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400;
+}
+
+.cg-wizard-step.is-current .cg-wizard-step-mark {
+    @apply border-blue-500 bg-blue-500 text-white;
+}
+
+/* 走過的那幾步改成打勾。數字用 font-size:0 收掉，::after 自己給大小 */
+.cg-wizard-step.is-done .cg-wizard-step-mark {
+    @apply border-green-500 bg-green-500 text-white;
+    font-size: 0;
+}
+
+.cg-wizard-step.is-done .cg-wizard-step-mark::after {
+    content: '✓';
+    @apply text-sm;
+}
+
+.cg-wizard-step-text {
+    @apply flex flex-col;
+}
+
+.cg-wizard-step-label {
+    @apply text-sm font-medium text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-step.is-current .cg-wizard-step-label {
+    @apply text-gray-900 dark:text-gray-100;
+}
+
+.cg-wizard-step-hint {
+    @apply text-xs text-gray-400 dark:text-gray-500;
+}
+
+/* 這個精靈是哪一個版本。兩個版本畫面一樣，差別在 Network 面板，
+   所以在畫面上直說 —— 不然沒人知道自己在看哪一個 */
+.cg-wizard-mode {
+    @apply rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-500;
+    @apply dark:bg-gray-800 dark:text-gray-400;
+}
+
+.cg-wizard-note {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-panel {
+    @apply flex flex-col gap-4;
+}
+
+.cg-wizard-actions {
+    @apply flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700;
+}
+
+.cg-wizard-review {
+    @apply flex flex-col gap-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700;
+}
+
+.cg-wizard-review-row {
+    @apply grid grid-cols-[8rem_1fr] gap-2 text-sm;
+}
+
+.cg-wizard-review-row dt {
+    @apply text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-review-row dd {
+    @apply break-words text-gray-900 dark:text-gray-100;
+}
+
+/* ------------------------------------------------------------------ */
+/* 工單                                                                */
+/* ------------------------------------------------------------------ */
+
+.ticket-page {
+    @apply mx-auto flex max-w-4xl flex-col gap-5 p-6;
+}
+
+.ticket-head {
+    @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.ticket-head-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.ticket-title {
+    @apply text-xl font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.ticket-field {
+    @apply flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-field.is-inline {
+    @apply flex-row items-center gap-2;
+}
+
+.ticket-filters {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700;
+}
+
+.ticket-filters label {
+    @apply flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-filter-hint {
+    @apply ml-auto text-xs text-gray-500 dark:text-gray-400;
+}
+
+.ticket-list {
+    @apply flex flex-col gap-3;
+}
+
+.ticket-card {
+    @apply flex flex-wrap items-start justify-between gap-3 rounded-lg border border-gray-200 p-4;
+    @apply dark:border-gray-700;
+}
+
+.ticket-card-body {
+    @apply flex min-w-0 grow flex-col gap-1;
+}
+
+.ticket-card-head {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.ticket-card-title {
+    @apply font-medium text-gray-900 dark:text-gray-100;
+}
+
+.ticket-card-excerpt {
+    @apply text-sm text-gray-500 dark:text-gray-400;
+}
+
+.ticket-card-meta {
+    @apply flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.ticket-card-actions {
+    @apply flex shrink-0 flex-wrap items-center gap-2;
+}
+
+.ticket-empty {
+    @apply rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500;
+    @apply dark:border-gray-700 dark:text-gray-400;
+}
+
+.ticket-detail {
+    @apply flex flex-col gap-4;
+}
+
+.ticket-detail-head {
+    @apply flex flex-col gap-2;
+}
+
+.ticket-detail-title {
+    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.ticket-detail-fields {
+    @apply flex flex-col gap-2;
+}
+
+.ticket-detail-row {
+    @apply grid grid-cols-[7rem_1fr] gap-2 text-sm;
+}
+
+.ticket-detail-row dt {
+    @apply text-gray-500 dark:text-gray-400;
+}
+
+.ticket-detail-row dd {
+    @apply text-gray-900 dark:text-gray-100;
+}
+
+.ticket-detail-body {
+    @apply whitespace-pre-wrap rounded-lg border border-gray-200 p-4 text-sm dark:border-gray-700;
+}
+
+.ticket-detail-actions {
+    @apply flex flex-wrap gap-2;
+}
+
+.ticket-guide {
+    @apply flex list-decimal flex-col gap-2 pl-5 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-guide-note {
+    @apply mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400;
+}

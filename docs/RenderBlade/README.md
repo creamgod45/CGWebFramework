@@ -212,7 +212,9 @@ stateDiagram-v2
 
 `data-state-class="tab:is-current"`：`tab` 有值就加上 `is-current`。
 
-**屬性裡沒有運算式** —— 唯一的運算子是 `!`（取反）。所以「只有選中的那顆亮」這種要比較值的需求，得在 CGEvent 裡算完再寫進狀態（見 [spec.md 的已知缺口](spec.md#已知缺口)）。
+要比較值就用 `data-state-is-class="tab=list:is-current"` —— 六個比較運算子（`=` `!=` `>` `>=` `<` `<=`），右邊只能是字面值。分號可以串多條規則，步驟卡片就是靠這個同時上 `is-current` 與 `is-done`。
+
+**屬性裡沒有算術運算式**：可以比較，不能運算。`a+b`、`step=max-1` 這種要在 CGEvent 裡算完再寫進狀態（見 [spec.md 的已知缺口](spec.md#已知缺口)）。
 
 ### 7.2 表單：驗證失敗重渲染也不丟字
 
@@ -330,4 +332,5 @@ renderBlade({
 
 - 要精確定義（值格式、優先序、邊界情況）→ [spec.md](spec.md)
 - 東西沒反應、console 有紅字 → [troubleshooting.md](troubleshooting.md)
+- 要做彈出視窗（中心彈出 / 左右抽屜）→ [../Modal/README.md](../Modal/README.md)
 - 想看活的例子 → `/calculator-demo`

@@ -11,6 +11,8 @@ import { permit } from './renderObject.js';
  *       <span data-state-text="keyword"></span>          顯示文字
  *       <div data-state-show="advanced">…</div>          真值才顯示
  *       <li data-state-class="advanced:is-open">…</li>   真值才加 class
+ *       <div data-state-is="step=2">…</div>              值相符才顯示
+ *       <li data-state-is-class="step=2:is-current">…</li> 值相符才加 class
  *       <button data-state-set="tab=detail">明細</button> 點了寫入
  *       <button data-state-toggle="advanced">進階</button> 點了反轉布林
  *   </section>
@@ -259,6 +261,136 @@ function bindAction(element, slot, raw, compute) {
     track(element, slot, () => element.removeEventListener('click', onClick));
 }
 
+/* 比較型綁定 ---------------------------------------------------------- */
+
+/**
+ * 唯一的運算子表。兩個字元的排前面，否則 "step>=2" 會先被 ">" 切開，
+ * 右邊變成 "=2"，literal() 解出來是字串，比較永遠不成立。
+ */
+const COMPARATORS = ['>=', '<=', '!=', '=', '>', '<'];
+
+/** 2 與 "2" 視為相等：狀態可能來自 data-state-init（數字）或欄位（字串） */
+function sameValue(a, b) {
+    return a === b || String(a) === String(b);
+}
+
+/** 兩邊都是數字就比數字，否則比字串 —— 步驟編號與排序值都吃得下 */
+function compareValue(a, b) {
+    const left = Number(a);
+    const right = Number(b);
+
+    if (Number.isNaN(left) || Number.isNaN(right)) {
+        return String(a).localeCompare(String(b));
+    }
+
+    return left === right ? 0 : (left < right ? -1 : 1);
+}
+
+/**
+ * "step>=2" → { rawKey: 'step', test: (value) => boolean }
+ *
+ * @returns {{rawKey: string, test: function}|null}
+ */
+function parseComparison(expression, element) {
+    const text = String(expression).trim();
+
+    for (const operator of COMPARATORS) {
+        const cut = text.indexOf(operator);
+
+        // cut < 1：左邊沒有 key（"=2"）也算格式錯
+        if (cut < 1) {
+            continue;
+        }
+
+        const expected = literal(text.slice(cut + operator.length).trim());
+
+        const test = {
+            '=': (value) => sameValue(value, expected),
+            '!=': (value) => !sameValue(value, expected),
+            '>': (value) => compareValue(value, expected) > 0,
+            '>=': (value) => compareValue(value, expected) >= 0,
+            '<': (value) => compareValue(value, expected) < 0,
+            '<=': (value) => compareValue(value, expected) <= 0,
+        }[operator];
+
+        return { rawKey: text.slice(0, cut).trim(), test: test };
+    }
+
+    console.warn('data-state-is：需要 "key<運算子>值"，例如 step=2 或 maxStep>=3', element);
+
+    return null;
+}
+
+/**
+ * 一個元素上的多條比較規則共用一次綁定。
+ *
+ * 這是 README 裡那個「屬性沒有運算式」缺口的補丁：分頁與精靈都要
+ * 「等於某個值才亮」，而 data-state-show 只看真假。沒有這一層的話，
+ * 每個步驟都得由伺服器多回一個 atStep1 / atStep2 布林 —— 那是把
+ * 純顯示邏輯換成一趟往返。
+ *
+ * 規則可能指向不同的 key，所以訂閱是一組，任何一個變動就整批重畫。
+ *
+ * @param {Array<{expression: string}>} rules
+ * @param {function(Element, object, boolean)} apply
+ */
+function bindComparison(element, slot, rules, apply) {
+    if (!claim(element, slot)) {
+        return;
+    }
+
+    const bound = [];
+
+    for (const rule of rules) {
+        const parsed = parseComparison(rule.expression, element);
+
+        if (!parsed) {
+            continue;
+        }
+
+        const target = resolve(element, parsed.rawKey, 'state:read');
+
+        // 被拒絕就整個放棄：只綁一半的規則會畫出對不起來的畫面
+        if (!target) {
+            release(element, slot);
+            return;
+        }
+
+        bound.push({ ...rule, test: parsed.test, store: target.store, key: target.key });
+    }
+
+    if (bound.length === 0) {
+        release(element, slot);
+        return;
+    }
+
+    const paint = () => bound.forEach(
+        (item) => apply(element, item, item.test(item.store.get(item.key)))
+    );
+
+    const offs = bound.map((item) => item.store.subscribe(item.key, paint));
+
+    paint();
+
+    track(element, slot, () => offs.forEach((off) => off()));
+}
+
+/** "step=1:is-current; maxStep>1:is-done" → 每條規則一個 class */
+function classRules(raw, element) {
+    return String(raw).split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
+        // key 本身可能帶 @ 前綴，class 名不會有冒號，所以取最後一個
+        const cut = part.lastIndexOf(':');
+
+        if (cut < 1) {
+            console.warn('data-state-is-class：需要 "key<運算子>值:class" 格式', element);
+
+            return null;
+        }
+
+        return { expression: part.slice(0, cut), className: part.slice(cut + 1).trim() };
+    }).filter(Boolean);
+}
+
 const paintText = (element, value, initial) => {
     if (value === undefined) {
         // key 還沒有值（或剛被刪掉）：退回模板寫的內容，不要清成空白
@@ -366,6 +498,26 @@ export function bindState(root) {
             element.classList.toggle(className, Boolean(value));
         });
     });
+
+    // data-state-is="step=2" —— 值等於（或大於、小於）某個東西才顯示
+    root.querySelectorAll('[data-state-is]').forEach((el) => bindComparison(
+        el,
+        'is',
+        [{ expression: el.dataset.stateIs }],
+        (element, rule, matched) => {
+            element.hidden = !matched;
+        }
+    ));
+
+    // data-state-is-class="step=1:is-current; maxStep>1:is-done" —— 分號分隔多條
+    root.querySelectorAll('[data-state-is-class]').forEach((el) => bindComparison(
+        el,
+        'isClass',
+        classRules(el.dataset.stateIsClass, el),
+        (element, rule, matched) => {
+            element.classList.toggle(rule.className, matched);
+        }
+    ));
 
     root.querySelectorAll('[data-state-set]').forEach(
         (el) => bindAction(el, 'set', el.dataset.stateSet, (current, value) => literal(value))

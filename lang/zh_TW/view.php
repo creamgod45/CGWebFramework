@@ -59,4 +59,7 @@ return [
     'customer' => [
         'submit' => '建立客戶',
     ],
+    'modal' => [
+        'close' => '關閉視窗',
+    ],
 ];

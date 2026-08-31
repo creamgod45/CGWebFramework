@@ -23,7 +23,7 @@ class TicketViewComposer
         $user = Auth::user();
 
         if ($user === null) {
-            $view->with(['tickets' => collect(), 'issueFilters' => [], 'customers' => collect()]);
+            $view->with(['tickets' => collect(), 'ticketFilters' => [], 'customers' => collect()]);
 
             return;
         }

@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\IssueCategory;
+use App\Enums\IssueProduct;
+use App\Enums\IssueStatus;
 use App\Observers\TicketObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,11 +46,22 @@ class Ticket extends Model
     {
         return [
             'enable' => 'boolean',
+            /*
+             * 產品／分類／狀態與問題單共用同一組 enum：migration 的
+             * enum 值一字不差，再定義一份只會讓兩邊有機會漂移。
+             */
+            'product' => IssueProduct::class,
+            'category' => IssueCategory::class,
+            'status' => IssueStatus::class,
+            'closed_at' => 'datetime',
         ];
     }
 
     /**
      * 關鍵字：單號、主旨、內容。
+     *
+     * 欄位是 title 不是 subject —— 這張表沿用 issue 的用語但沒有沿用欄位名，
+     * 寫成 subject 的話 sqlite 會直接丟 no such column，MySQL 也一樣。
      * LIKE 的萬用字元要逃逸，否則使用者輸入 % 就是全表掃描。
      */
     public function scopeMatching(Builder $query, ?string $keyword): Builder
@@ -62,7 +76,7 @@ class Ticket extends Model
 
         return $query->where(function (Builder $q) use ($escaped) {
             $q->where('code', 'like', '%'.$escaped.'%')
-                ->orWhere('subject', 'like', '%'.$escaped.'%')
+                ->orWhere('title', 'like', '%'.$escaped.'%')
                 ->orWhere('description', 'like', '%'.$escaped.'%');
         });
     }

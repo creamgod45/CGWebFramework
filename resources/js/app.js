@@ -29,6 +29,10 @@ import './linker.js';
 // FileDrop 上傳元件：自行掃描 [data-filedrop]，不掛 window
 import './FileDrop/index.js';
 
+// 彈出視窗（中心／左抽屜／右抽屜）：開關是純客戶端狀態，不發請求。
+// 自行聽 cg:rendered 重掃，同樣不掛 window
+import { bindModals } from './modal.js';
+
 // notify helper：註冊 window.notify（toast / callout）
 // 必須排在 renderBlade 之後，遠端渲染模式會用到 renderBlade
 import './notify.js';
@@ -42,6 +46,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // 綁定 [data-state-*]；同樣地，片段那一份由 renderBlade 負責
     bindState(document);
+
+    // 綁定 [data-modal]。排在 bindState 之後：視窗要讀的初值由
+    // data-state-init 寫入，順序反過來的話第一次讀到的是 undefined
+    bindModals(document);
 
     // 渲染 [data-render-auto] 容器
     renderBladeAuto(document);

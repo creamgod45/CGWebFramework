@@ -289,8 +289,13 @@ function paintFieldErrors(form, errors) {
     });
 }
 
-/** 依序執行 pipeline。stop-on-error，失敗跳到最近的 catch */
-async function runPipeline(pipeline, context) {
+/**
+ * 依序執行 pipeline。stop-on-error，失敗跳到最近的 catch。
+ *
+ * @param {boolean} failed 起始狀態。整通呼叫就失敗時傳 true —— 那時 then
+ *                         全部略過，只有 catch / always 會跑
+ */
+async function runPipeline(pipeline, context, failed = false) {
     if (!Array.isArray(pipeline) || pipeline.length === 0) {
         return;
     }
@@ -299,8 +304,6 @@ async function runPipeline(pipeline, context) {
         console.warn('linker：pipeline 超過 ' + MAX_PIPELINE + ' 步，只跑前面的');
         pipeline = pipeline.slice(0, MAX_PIPELINE);
     }
-
-    let failed = false;
 
     for (const step of pipeline) {
         const on = step.on || 'then';
@@ -374,6 +377,16 @@ async function send(host, method, args, element, scopeName) {
 
         if (!payload.ok) {
             handleFailure(payload, element);
+
+            /*
+             * 失敗也要跑 pipeline。
+             *
+             * 起始狀態是「已失敗」，所以 then 全部略過，只有伺服器明寫的
+             * catch / always 會執行。少了這一行，LinkerResponse::catch()
+             * 是**永遠跑不到的死程式碼** —— 而它正是「驗證沒過，把使用者
+             * 送回出問題的那一步」唯一的表達方式（單次送出的精靈會用到）。
+             */
+            await runPipeline(payload.pipeline, { element, host }, true);
 
             return payload;
         }

@@ -4,6 +4,7 @@
 
 - [architecture.md](architecture.md) — 架構書：分工、wire format、生命週期、安全模型
 - [customer-refactor.md](customer-refactor.md) — 客戶頁重構前後對照
+- [decision-wizard-state.md](decision-wizard-state.md) — 決策書：精靈的狀態放哪裡、什麼時候值得一趟往返（先讀這份再決定要不要把某一步接上 linker）
 - 回歸檢查：`docker exec filament-test-case php scripts/linker-check.php`
 
 這份文件從「為什麼要有它」開始寫，當你完全沒看過。
@@ -276,6 +277,28 @@ LinkerRegistry::register('ticket', TicketLinker::class);
 **這份清單就是「伺服器最多能叫瀏覽器做什麼」的完整答案。** 實作在 [`resources/js/linker/actions.js`](../../resources/js/linker/actions.js)，參數規格在 `AppServiceProvider::registerLinker()`，兩邊一對一。
 
 新增能力要動兩個檔案 —— 這個摩擦力是刻意的：能力清單要小到一個人看得完。
+
+### 8.1 成功跑哪些、失敗跑哪些
+
+每一步都帶一個 `on`：
+
+| 寫法 | `on` | 什麼時候跑 |
+|---|---|---|
+| `->call()` / `->then()` | `then` | 呼叫成功，而且前面的步驟沒有失敗 |
+| `->catch()` | `catch` | 呼叫失敗，或前面某一步丟例外 |
+| `->always()` | `always` | 都跑 |
+
+**整通呼叫失敗時 pipeline 一樣會跑**，只是起始狀態就是「已失敗」，所以只剩
+`catch` 與 `always`。這條是給「一次送出的多步驟表單」用的：驗證沒過的時候，
+統一的失敗處理會把訊息畫到欄位旁，但那個欄位可能在一個 `hidden` 的步驟面板裡 ——
+伺服器要能同時說「順便把畫面跳回第 2 步」：
+
+```php
+return LinkerResponse::validation($errors)
+    ->catch('state.set', ['scope' => 'ticketQuickWizard', 'key' => 'step', 'value' => 2]);
+```
+
+失敗時 `data` **不會**寫進客戶端狀態，只有 pipeline 會跑。
 
 ---
 

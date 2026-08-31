@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Issue;
 use App\Models\Ticket;
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Contracts\View\View;
@@ -11,19 +10,21 @@ use Illuminate\Support\Facades\Gate;
 class TicketController extends Controller
 {
     use CanRenderCallSafely;
-    public function index()
+    public function index(): View
     {
         return view('pages.ticket.index');
     }
 
-    public function view(Ticket $ticket)
+    public function view(Ticket $ticket): View
     {
-        return view('pages.ticket.view');
+        Gate::authorize('view', $ticket);
+
+        return view('pages.ticket.view', ['ticket' => $ticket]);
     }
 
     /**
      * render-blade 的 params 搬進 query string。
-     * IssueViewComposer 對兩條路徑只認一種來源，而正常導頁只有 query string。
+     * TicketViewComposer 對兩條路徑只認一種來源，而正常導頁只有 query string。
      */
     protected function bridgeFilters(array $params): void
     {
@@ -69,8 +70,14 @@ class TicketController extends Controller
             );
         }
 
-        // customers 由 ticketViewComposer 供應（它也綁在 partials.ticket.form 上），
-        // 這裡再查一次只會讓兩條路徑有機會不一致
-        return view('partials.ticket.form', ['ticket' => $ticket]);
+        /*
+         * 開單精靈有兩個版本（伺服器逐步驗證 / 本地暫存一次送出），
+         * 走同一個 mode=form。variant 是前端送來的，所以在 partial 裡
+         * 走白名單，認不得就退回比較嚴的伺服器版。
+         */
+        return view('partials.ticket.form', [
+            'ticket' => $ticket,
+            'variant' => (string) ($params['variant'] ?? 'server'),
+        ]);
     }
 }

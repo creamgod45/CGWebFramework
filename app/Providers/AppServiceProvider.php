@@ -58,8 +58,12 @@ class AppServiceProvider extends ServiceProvider
             // 同理：render-blade 直接渲染 partial 時不會經過 pages.note.index
             NoteViewComposer::class => ['pages.note.index', 'partials.note.list', 'partials.note.results'],
             // 問題單：使用者端與管理端各一個 composer，資料範圍不同
+            /*
+             * partials.ticket.form 不在清單裡：開單精靈的資料全部來自 enum，
+             * 綁上去只會讓每次重畫精靈都多跑一次列表的分頁查詢。
+             */
             TicketViewComposer::class => [
-                'pages.ticket.index', 'partials.ticket.list', 'partials.ticket.results', 'partials.ticket.form',
+                'pages.ticket.index', 'partials.ticket.list', 'partials.ticket.results',
             ],
             IssueViewComposer::class => [
                 'pages.issue.index', 'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
@@ -222,6 +226,32 @@ class AppServiceProvider extends ServiceProvider
         Blade::directive(
             'cgEvent',
             fn (string $expression) => "<?php echo \\App\\Support\\RenderAttributes::on({$expression}); ?>"
+        );
+
+        /*
+         * 彈出視窗：中心彈出與左右側抽屜。
+         *
+         *   <div class="cg-modal cg-modal--right" @modal('ticketPreview', 'right')>
+         *   <button @modalOpen('ticketPreview')>預覽</button>
+         *   <button @modalClose('ticketPreview')>關閉</button>
+         *
+         * 開關是純客戶端狀態（@modalOpen 展開成 data-state-set），
+         * 所以打開視窗不會產生任何請求。視窗與觸發鈕要在同一個
+         * @renderObject 裡面 —— key 是照命名空間解析的。
+         */
+        Blade::directive(
+            'modal',
+            fn (string $expression) => "<?php echo \\App\\Support\\ModalAttributes::modal({$expression}); ?>"
+        );
+
+        Blade::directive(
+            'modalOpen',
+            fn (string $expression) => "<?php echo \\App\\Support\\ModalAttributes::open({$expression}); ?>"
+        );
+
+        Blade::directive(
+            'modalClose',
+            fn (string $expression) => "<?php echo \\App\\Support\\ModalAttributes::close({$expression}); ?>"
         );
 
         /*

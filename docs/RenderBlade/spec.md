@@ -166,6 +166,8 @@ flowchart TD
 | `data-state-text` | `[!]key` | `state:read` | 狀態 → `textContent` | — |
 | `data-state-show` | `[!]key` | `state:read` | 狀態 → `hidden` | — |
 | `data-state-class` | `[!]key:className` | `state:read` | 狀態 → `classList.toggle` | — |
+| `data-state-is` | `key<運算子>值` | `state:read` | 比較結果 → `hidden` | — |
+| `data-state-is-class` | `key<運算子>值:className[; …]` | `state:read` | 比較結果 → `classList.toggle` | — |
 | `data-state-set` | `key=值` | `state:write` | DOM → 狀態 | `click` |
 | `data-state-toggle` | `key` | `state:write` | DOM → 狀態 | `click` |
 | `data-state-init` | `k=v[ k=v]*` 或 JSON 物件 | `state:write` | 一次性寫入 | — |
@@ -174,7 +176,9 @@ flowchart TD
 - `@` 前綴：跳出命名空間走全域 key。可與 `!` 併用：`!@theme`。
 - `data-state-class` 用**最後一個冒號**切開 key 與 class 名（所以 `@theme:dark:is-on` 的 key 是 `@theme:dark`）。格式不對 → warn 並略過。
 - `data-state-set` 的值先試 `JSON.parse`：`1` → 數字、`true` → 布林、`"x"` → 字串 `x`、`list` → 字串 `list`。
-- 屬性裡**沒有運算式**。唯一的運算子是 `!`。沒有 `a+b`、沒有 `tab=='list'`、沒有字串插值 —— 要算東西寫成 CGEvent。
+- `data-state-is` / `data-state-is-class` 的運算子只有六個：`=`、`!=`、`>`、`>=`、`<`、`<=`。右邊是**字面值**，不能是另一個 key。比較規則：`=` / `!=` 先比 `===`，不成立再比 `String()`（`2` 與 `"2"` 相等）；大小比較兩邊都轉得成數字就比數字，否則比字串。
+- `data-state-is-class` 用**分號**分隔多條規則（一個元素只能有一個同名屬性，但步驟卡片同時要 `is-current` 與 `is-done`）。每條規則各自用**最後一個冒號**切開比較式與 class 名。
+- 屬性裡**沒有算術運算式**。可以比較，不能運算：沒有 `a+b`、沒有 `step=max-1`、沒有字串插值 —— 要算東西寫成 CGEvent 或讓伺服器回值。
 
 ### 4.1.1 `data-state-init`
 
@@ -328,8 +332,7 @@ flowchart LR
 | 1 | 沒有 computed | 衍生值要自己算完再 `set` | 見計算機 demo 的 `paint()` |
 | 2 | 沒有清單渲染 | 陣列要自己組成字串餵 `data-state-text` | 見計算機 demo 的 `tape()` |
 | 3 | 沒有相等性檢查 | `set` 寫入相同值一樣通知 | 多餘重畫；訂閱者寫回同 key 會無窮迴圈 |
-| 4 | 綁定不能比較值 | `data-state-class` 只看真假 | 「只有選中的分頁亮起來」要寫 CGEvent |
-| 5 | 沒有 `File` 支援 | `data-state-bind` 綁 `type="file"` 會存到 `C:\fakepath\…` | 不要綁 |
+| 4 | 沒有 `File` 支援 | `data-state-bind` 綁 `type="file"` 會存到 `C:\fakepath\…` | 不要綁 |
 
 ### 已經補掉的
 
@@ -340,3 +343,4 @@ flowchart LR
 | 輸出型綁定會清掉 HTML 初值 | key 沒有值時 `data-state-text` 退回綁定當下的文字 | [4.4](#44-初始化的優先序) |
 | 沒有初始化屬性 | `data-state-init="k=v"` 或 JSON，只在 key 不存在時寫入 | [4.1.1](#411-data-state-init) |
 | 沒有重複綁定保護 | `WeakMap<Element, Set<slot>>`，同一個 slot 掃到第二次略過 | [4.5](#45-重複綁定保護) |
+| 綁定不能比較值 | `data-state-is` / `data-state-is-class` 的六個比較運算子 | [4.1](#41-屬性規格) |
