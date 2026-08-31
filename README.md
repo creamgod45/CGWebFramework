@@ -1,58 +1,189 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# renderBlade + Linker
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**實驗性框架。** 蓋在 Laravel 上，用來驗證兩個主張：
 
-## About Laravel
+1. **伺服器驅動的互動不需要把狀態往返。** Livewire 每次請求都帶著整份 snapshot 來回並簽章；這裡的作法是狀態留在伺服器，前端只拿一個不透明的 uuid。整類「前端改了我的屬性」的攻擊因此不存在，也不用簽章、不用 hydrate/dehydrate。
+2. **DOM diff 是可以不要的。** 不做 morph、不做 diff —— 直接換掉一整段 `innerHTML`。之所以敢這樣做，是因為「使用者操作到一半的狀態」一開始就不放在 DOM 裡。
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> ⚠️ 這不是一個可以裝的套件。它活在這個應用裡面，API 還在動，沒有發版、沒有向後相容承諾。拿去讀、拿去抄想法可以；拿去跑正式環境請自己評估。
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 1. 主張一：通信層
 
-## Learning Laravel
+| | Livewire | 這裡（Linker） |
+|---|---|---|
+| 狀態放哪 | 隨每次請求往返（snapshot + HMAC 簽章） | **只在伺服器**，前端拿 uuid |
+| 暴露面 | 所有 public 方法與屬性 | **只有標了 `#[Computable]` 的方法** |
+| 回傳什麼 | HTML diff | 資料 + 具名動作 |
+| 伺服器叫瀏覽器做事 | `$this->js('任意 JS')`，走 Alpine evaluator，等同 eval | **具名動作表，沒有 eval**，CSP 不需要 `unsafe-eval` |
+| 「伺服器最多能做什麼」 | 沒有一個地方答得出來 | 一個檔案，十支動作，一個人看得完 |
+| 前端要寫的錯誤處理 | 每個模組自己來 | 一份，寫在 `linker.js` 裡 |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+失敗形狀被定死成六種（`validation` / `policy` / `expired` / `conflict` / `service` / `fatal`），前端只有一個 handler。**模組端的 JavaScript：零行。**
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+這一層省下的程式碼比 RPC 本身還多 —— 傳統寫法裡前端有一大半在處理「這次失敗是哪一種、要畫在哪裡」。
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+代價寫在 [決策書](docs/Linker/decision-wizard-state.md)：伺服器要存狀態（Cache，TTL 30 分鐘），水平擴充要共用 Redis，而且**那份狀態撐不過重新整理** —— 不要拿它當草稿保存。
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## 2. 主張二：不做 diff，所以沒有 diff 要除錯
 
-```bash
-composer require laravel/boost --dev
+morph / diff 的失敗長這樣：焦點掉了、捲動位置跳了、第三方插件改過的節點被蓋掉、`wire:key` 漏寫導致列表重用錯元素。**這類 bug 難在你要除錯的是一個演算法**，而它的中間狀態不可觀察。
 
-php artisan boost:install
+這裡沒有那個演算法。`renderBlade` 就是把伺服器回來的片段整段塞進去：
+
+```
+使用者展開了第 3 列 → 按下「重新整理列表」→ 整塊 HTML 被換掉 → 展開狀態…還在
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+還在的原因不是 diff 保住了它，而是**它從來就不在 DOM 裡**。`open` 這個值住在一個純記憶體的 key-value 裡，新節點一綁上去就讀回舊值。
 
-## Contributing
+| | Livewire / morphdom | 這裡 |
+|---|---|---|
+| 更新機制 | 算出差異再套用 | 整段替換 `innerHTML` |
+| 出錯時你在除錯什麼 | 「為什麼 morph 重用了那個節點」 | 「這個 key 現在是什麼值」 |
+| 怎麼觀察 | 看不到中間狀態 | `document.addEventListener('cg:state', …)` 印出每一次異動 |
+| 需要 `wire:key` 嗎 | 需要，漏了就錯得很安靜 | 不需要，沒有重用 |
+| 第三方改過的 DOM | 可能被蓋掉 | 一定被蓋掉（而且你知道） |
+| 焦點 / 捲動 / 展開 | 靠 morph 保住 | 靠狀態存放區保住 |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+除錯路徑因此是**兩個事件加一個問題**：
 
-## Code of Conduct
+```js
+document.addEventListener('cg:state',    e => console.log('state', e.detail.key, '→', e.detail.value));
+document.addEventListener('cg:rendered', e => console.log('rendered', e.detail.root));
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+「畫面不對」只會是三種原因之一：key 沒寫進去、綁定沒生效（授權被拒，console 有紅字）、或伺服器回的片段本來就不對。三種都看得到。
 
-## Security Vulnerabilities
+**代價講清楚：** 整段替換的位元組比 diff 多。片段要切多大是你自己決定的 —— 切太大就是每次換半頁，切太小就是一頁十幾個注入點。這個決定沒有被框架拿走。
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
+
+## 3. 四個子系統
+
+| 子系統 | 唯一職責 | 不做什麼 | 文件 |
+|---|---|---|---|
+| **renderBlade** | HTML 運輸：向伺服器要一段 Blade 片段並放進畫面 | 不決定業務 | [docs/RenderBlade](docs/RenderBlade/README.md) |
+| **state** | 客戶端記憶 + 宣告式上畫（`data-state-*`） | 不發請求 | [spec.md](docs/RenderBlade/spec.md) |
+| **Linker** | 業務往返：呼叫進，`data` + 具名動作出 | 不回 HTML、不碰 DOM | [docs/Linker](docs/Linker/README.md) |
+| **FileDrop** | 分塊上傳（JSON 傳不了檔案） | 不管業務 | [docs/FileDrop](docs/FileDrop/README.md) |
+| **modal** | 彈出視窗：中心 / 左右抽屜 | 不抓資料 | [docs/Modal](docs/Modal/README.md) |
+
+三個核心模組**都不掛 `window`**。頁面唯一的入口是 HTML 屬性，而屬性要先過 `@renderObject` 的允許清單 —— 「哪一塊 DOM 被允許做什麼」寫在模板上，看一眼就知道，不用去追 JS。
+
+---
+
+## 4. 三十秒看懂
+
+伺服器：
+
+```php
+class CustomerLinker extends LinkerComponent
+{
+    public static string $alias = 'customer';
+
+    #[Computable]                                        // ← 前端可以呼叫（沒標就不存在）
+    #[Validate(['keyword' => 'nullable|string|max:64'])]  // ← 參數規則（沒寫就收不到參數）
+    public function search(array $args): LinkerResponse
+    {
+        $this->set('keyword', $args['keyword'] ?? '');    // ← 狀態存伺服器
+
+        return $this->ok(['matchCount' => $this->query()->count()])
+            ->call('render.fragment', [                   // ← 叫瀏覽器做事（具名動作，非 JS）
+                'target' => '#customer-list-results',
+                'name' => CustomerController::class,
+                'params' => ['mode' => 'results'],
+            ]);
+    }
+}
+```
+
+模板：
+
+```blade
+<div class="customer-page" @linker('customer') @renderObject('customerPanel', ['render', 'state:read', 'state:write'])>
+    <input type="search" data-linker-call="search" data-linker-on="input"
+           data-linker-debounce="400" data-linker-args="keyword" data-state-bind="keyword">
+
+    <p>符合 <span data-state-text="matchCount">0</span> 筆</p>
+
+    <div id="customer-list-results">@include('partials.customer.results')</div>
+</div>
+```
+
+沒有新路由、沒有 Controller、沒有 Resource、沒有前端程式碼。
+
+---
+
+## 5. 實測頁面
+
+這些不是 demo 殼，是拿真的模組把設計撞出洞來的地方。
+
+| 路由 | 驗證什麼 |
+|---|---|
+| `/calculator-demo` | 狀態存放區 + 宣告式綁定 + 授權邊界（不寫 JS 能走多遠） |
+| `/note/index` | 第一個完整模組。撞出來的問題寫在 [case-study-note.md](docs/RenderBlade/case-study-note.md) |
+| `/customer/index` | 第一個搬到 Linker 的模組，含頭像上傳。[前後對照](docs/Linker/customer-refactor.md) |
+| `/issue/index` | 使用者端 + 管理端兩條路徑、狀態機在伺服器 |
+| `/ticket/index` | 彈出視窗三種 variant、步驟卡片精靈**兩個版本並排** |
+| `/file/index` | FileDrop 分塊上傳 |
+
+`/ticket/index` 那兩個精靈畫面一模一樣，差別全在 Network 面板 —— 為什麼要有兩個、該選哪一個，寫在[決策書](docs/Linker/decision-wizard-state.md)。
+
+---
+
+## 6. 已知的取捨
+
+不是待辦，是設計上就這樣：
+
+- **客戶端狀態重新整理一定歸零。** 純記憶體，不碰 storage。它不是草稿保存機制。
+- **伺服器實例也撐不過重新整理。** uuid 隨 DOM 一起丟掉。要續填請寫資料庫草稿列，不要調長 TTL。
+- **屬性裡沒有算術運算式。** 可以比較（`data-state-is="step=2"`），不能運算。要算東西寫成 CGEvent 或讓伺服器回值。
+- **整段替換的位元組比 diff 多。** 片段切多大自己決定。
+- **需要 SEO 或無 JS 可用的頁面走一般路由。** 這是漸進增強，不是唯一路徑。
+
+其餘缺口列在 [spec.md 的已知缺口](docs/RenderBlade/spec.md#已知缺口)。
+
+---
+
+## 7. 開發
+
+```bash
+composer install && npm install
+```
+
+```bash
+php artisan migrate --seed
+```
+
+```bash
+composer run dev
+```
+
+前端沒反應通常是沒 build：`npm run dev` 或 `npm run build`。
+
+### 測試與回歸腳本
+
+```bash
+php artisan test --compact
+```
+
+`scripts/` 底下是實機跑的回歸檢查（HTML 壓縮、render-blade 的安全性與大小、linker 的 wire format、FileDrop 的目錄與標籤等）：
+
+```bash
+php scripts/linker-check.php
+```
+
+---
+
+## 8. 其他
+
+- 變更紀錄：[CHANGELOG.md](CHANGELOG.md)
+- 底層是 Laravel 13 / PHP 8.3+，Laravel 本身的文件在 [laravel.com/docs](https://laravel.com/docs)
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT。
