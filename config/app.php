@@ -134,4 +134,18 @@ return [
      * 壞掉時的 kill switch：APP_MINIFY_HTML=false
      */
     'minify_html' => env('APP_MINIFY_HTML', true),
+
+    /*
+     * 片段指紋（ETag）。
+     *
+     * 客戶端把上一次收到的指紋原封不動送回來，伺服器算出來一樣就只回
+     * { unchanged: true }，**不帶 html**。省的是位元組與一次 DOM 覆蓋
+     * （焦點與捲動不會掉），**不省渲染** —— 要先算出 HTML 才知道有沒有變。
+     *
+     * 只對 components 模式生效：toast 每次都要長出新節點，跳過就等於
+     * 通知不見了。
+     *
+     * 壞掉時的 kill switch：APP_RENDER_BLADE_FINGERPRINT=false
+     */
+    'render_blade_fingerprint' => env('APP_RENDER_BLADE_FINGERPRINT', true),
 ];

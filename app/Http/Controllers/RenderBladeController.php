@@ -162,14 +162,57 @@ class RenderBladeController extends Controller
             $html = HtmlMinifier::compress($html);
         }
 
-        return response()->json([
+        $payload = [
             'method' => $validated['method'],
             'name' => $validated['name'],
             'target' => $validated['target'] ?? null,
-            'html' => $html,
-            // 發一個新的給前端接手，讓這個分頁手上永遠有一個沒用過的
+            // 發一個新的給前端接手，讓這個分頁手上永遠有一個沒用過的。
+            // unchanged 也一樣要發 —— 這次呼叫照樣消耗掉一個 token，
+            // 不補的話前端手上那個用過的下次直接 419
             'key' => self::issue(),
-        ]);
+        ];
+
+        $fingerprint = $this->fingerprint($html, $validated['method']);
+
+        if ($fingerprint !== null) {
+            $payload['fingerprint'] = $fingerprint;
+
+            // 內容跟前端手上那份一樣：不送 html，前端也不會動 DOM
+            if (hash_equals($fingerprint, (string) ($validated['fingerprint'] ?? ''))) {
+                return response()->json($payload + ['unchanged' => true]);
+            }
+        }
+
+        return response()->json($payload + ['html' => $html]);
+    }
+
+    /**
+     * 片段指紋。null 代表這次不參與比對。
+     *
+     * 算在**最終要送出的字串**上 —— 壓縮之後，不是之前。算前面的話
+     * 前端手上那份跟這裡算的是兩個不同的字串，永遠對不起來。
+     *
+     * 只給 components：toast 每次都要長出一個新節點，跳過就等於通知不見；
+     * page 換掉整個 body 而且會推 history，跳過的語意不清楚，先不碰。
+     * isolated 走 shadow root，同理留給之後再說。
+     *
+     * xxh128 不是密碼雜湊，這裡也不需要 —— 它比的是「有沒有變」，不是
+     * 「有沒有被竄改」。客戶端控制整台瀏覽器，它送回來的指紋本來就不可信；
+     * 最壞情況是使用者讓自己看到舊畫面。
+     *
+     * **含 @linker 的片段永遠不會 unchanged。** 那個 directive 每渲染一次
+     * 就發一個新的 instance uuid，HTML 每次都不同。這不是 bug —— 掛載點
+     * 本來就該放在不會被重畫的外層（partials.X.list），重畫的是內層的
+     * results。哪天發現某個片段從來沒有命中過，先去看它是不是自己掛了
+     * 一個 @linker。
+     */
+    protected function fingerprint(string $html, string $method): ?string
+    {
+        if ($method !== 'components' || ! config('app.render_blade_fingerprint', true)) {
+            return null;
+        }
+
+        return hash('xxh128', $html);
     }
 
     /**

@@ -30,6 +30,14 @@ class RenderBladeRequest extends FormRequest
             'target' => ['nullable', 'string', 'max:128'],
             // 換頁後這個片段代表的目標網址；只用來決定選單 isActive
             'url' => ['nullable', 'string', 'max:2048'],
+            /*
+             * 客戶端上一次收到的片段指紋，原封不動送回來。
+             *
+             * 它是**不透明 token**：客戶端不算 hash，只負責存與回送。
+             * 兩邊各自實作演算法的話換一邊就壞，而症狀是「永遠不會
+             * unchanged」—— 白白多送 HTML，沒有人會發現。
+             */
+            'fingerprint' => ['nullable', 'string', 'max:64'],
             'key' => ['required', 'string', new ValidatorRenderBladeCSRF],
         ];
     }

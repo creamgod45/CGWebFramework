@@ -159,6 +159,41 @@ function resolveTarget(target) {
     return typeof target === 'string' ? document.querySelector(target) : target;
 }
 
+/* 片段指紋 ------------------------------------------------------------- */
+
+/**
+ * 注入點 → { signature, fingerprint }
+ *
+ * 指紋是**伺服器發的不透明 token**，這一支不算 hash，只負責存與回送。
+ * 兩邊各自實作演算法的話換一邊就壞，而且症狀是「永遠不會 unchanged」——
+ * 白白多送 HTML，沒有人會發現。
+ *
+ * 為什麼 key 是元素而不是選擇器字串：同一個 #list 可能先後被不同的
+ * name / params 填。用 WeakMap 存在元素上，任何一次別的渲染都會覆蓋
+ * 這一筆，下次就不會拿舊指紋去問。元素被換掉時也自動回收。
+ *
+ * signature 是第二道保險：元素一樣但這次要的東西不一樣（換了篩選條件）
+ * 就不送指紋，一定拿完整回應。少了它，換條件卻收到 unchanged，畫面會
+ * 停在舊資料上而且不會報錯。
+ */
+const fingerprints = new WeakMap();
+
+/** target|name|method|params —— 只要有一項不同就視為另一次渲染 */
+function signatureOf(config) {
+    return [
+        String(config.target || ''),
+        String(config.name || ''),
+        config.method || 'components',
+        JSON.stringify(config.params || {}),
+    ].join('|');
+}
+
+function knownFingerprint(host, signature) {
+    const entry = host ? fingerprints.get(host) : null;
+
+    return entry && entry.signature === signature ? entry.fingerprint : '';
+}
+
 function toastContainer() {
     let container = document.querySelector('.cg-toast-container');
 
@@ -263,6 +298,20 @@ export function renderBlade(options) {
         busyHost.setAttribute('aria-busy', 'true');
     }
 
+    /*
+     * 帶上這個注入點上一次收到的指紋。伺服器算出來一樣就只回
+     * { unchanged: true }，HTML 不會再送一次。
+     *
+     * 只有 components 有指紋（見 RenderBladeController::fingerprint）——
+     * toast 每次都要長出新節點，跳過等於通知不見了。
+     */
+    const signature = signatureOf(config);
+    const known = knownFingerprint(busyHost, signature);
+
+    if (known) {
+        body.append('fingerprint', known);
+    }
+
     progressStart();
 
     return fetch(meta('render-url'), {
@@ -308,9 +357,32 @@ export function renderBlade(options) {
             });
         })
         .then((payload) => {
-            // token 一次性，伺服器已經換過，這裡跟上
+            // token 一次性，伺服器已經換過，這裡跟上。
+            // unchanged 也一樣有換，所以這一段要在分岔之前
             if (payload.key) {
                 setMeta('render-token', payload.key);
+            }
+
+            if (payload.fingerprint && busyHost) {
+                fingerprints.set(busyHost, { signature: signature, fingerprint: payload.fingerprint });
+            }
+
+            /*
+             * 內容跟畫面上那份一樣：什麼都不做。
+             *
+             * 特別是**不能跑 activate()** —— 裡面的 runScripts() 不是冪等的，
+             * DOM 根本沒動卻把片段裡的 inline script 再執行一次，那是憑空
+             * 製造 bug。bind 系列有 claim 保護是無害的，但既然沒動就整段跳過。
+             *
+             * 事件照發，帶 unchanged 旗標讓需要區分的人自己判斷。
+             */
+            if (payload.unchanged) {
+                document.dispatchEvent(new CustomEvent('cg:rendered', {
+                    detail: { ...payload, root: busyHost, unchanged: true },
+                    bubbles: true,
+                }));
+
+                return busyHost;
             }
 
             const root = placers[method](payload.html, config.target, config);
