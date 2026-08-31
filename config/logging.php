@@ -52,9 +52,16 @@ return [
 
     'channels' => [
 
+        /**
+         * 檔案 + OTLP 雙寫。
+         *
+         * 本地檔案是保命網（fatal error、boot 前爆炸、OTLP 後端斷線時仍留得住），
+         * otlp 供 trace_id 關聯查詢。otlp channel 由 keepsuit/laravel-opentelemetry
+         * 自動注入；OTEL_LOGS_EXPORTER=null 時整條為 no-op，不影響檔案寫入。
+         */
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'single,otlp')),
             'ignore_exceptions' => false,
         ],
 

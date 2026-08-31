@@ -1,20 +1,30 @@
 import CGEvent from './Events/Event.js';
 import { report, renderErrorCard } from './debug.js';
 import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
+import bindState from './stateBind.js';
+import { permit } from './renderObject.js';
+import { pushPage } from './pageHistory.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
  *
- *   window.renderBlade({
- *       name: 'App\\Http\\Controllers\\CustomerController',
- *       method: 'components',      // isolated | toast | components | page
- *       target: '#customer-panel', // components / isolated 需要
- *       params: { id: 1 },
- *   });
+ * 這支函式不掛 window，只在 bundle 內部 import。頁面要觸發渲染只有宣告式一條路，
+ * 而且要先被授權（見 renderObject.js）：
  *
- * 放進畫面後會做兩件事，這是「載入後 JS 仍能運作」的關鍵：
+ *   <section data-render-blade-object="customerPanel" data-render-allow="render">
+ *       <button data-cg-event="renderBlade"
+ *               data-render-name="App\\Http\\Controllers\\CustomerController"
+ *               data-render-method="components"
+ *               data-render-target="#customer-panel"
+ *               data-param-id="1">開啟</button>
+ *   </section>
+ *
+ * 放進畫面後會做三件事，這是「載入後 JS 仍能運作」的關鍵：
  *   1. 重建 <script> 節點 —— innerHTML 塞進去的 script 瀏覽器不會執行
  *   2. 對新節點呼叫 CGEvent.bind() —— 讓 data-cg-event 重新生效
+ *   3. 對新節點呼叫 bindState() —— 讓 data-state-* 重新生效
+ *
+ * 狀態（state.js）同樣不在 window 上，也不會併進這個請求。
  */
 
 const meta = (name) => {
@@ -55,6 +65,9 @@ function activate(root, payload) {
     // 片段內的 inline script 用 window.cgRenderRoot 定位自己。
     // shadow DOM 裡 document.getElementById / currentScript 都拿不到東西，
     // 這是唯一在四種 method 下都成立的方式。
+    //
+    // 這是 inline script 唯一拿得到的東西：只有它自己那段 DOM。
+    // renderBlade 與狀態都不在 window 上，片段要做什麼都得走宣告式屬性。
     window.cgRenderRoot = root;
 
     try {
@@ -65,13 +78,17 @@ function activate(root, payload) {
 
     CGEvent.bind(root);
 
+    // data-state-* 綁定。排在 script 之後：片段自己在 inline script 裡改過的
+    // DOM 會被這裡讀到，順序相反的話畫面會先閃一次舊值
+    bindState(root);
+
     // 插進來的內容可能還有自動渲染容器
-    if (window.renderBladeAuto) {
-        window.renderBladeAuto(root);
-    }
+    renderBladeAuto(root);
 
     document.dispatchEvent(new CustomEvent('cg:rendered', {
-        detail: { root: root, ...payload },
+        // payload 先展開：root 是本地算出來的，不讓伺服器回傳同名欄位蓋掉。
+        // detail 不帶狀態物件 —— 這個事件任何人都聽得到，帶了等於開後門。
+        detail: { ...payload, root: root },
         bubbles: true,
     }));
 
@@ -101,8 +118,10 @@ function paramsOf(element) {
  *
  * 需要 id，因為 renderBlade 是靠 CSS 選擇器決定插入位置。
  * 渲染完成後移除 data-render-auto，避免巢狀內容被重複觸發。
+ *
+ * 容器一樣要在允許 render 的 data-render-blade-object 裡面，否則不動作。
  */
-window.renderBladeAuto = function (root) {
+export function renderBladeAuto(root) {
     const hosts = (root || document).querySelectorAll('[data-render-auto]');
 
     return Promise.all(Array.from(hosts).map((host) => {
@@ -111,9 +130,15 @@ window.renderBladeAuto = function (root) {
             return Promise.resolve(null);
         }
 
+        if (!permit(host, 'render').ok) {
+            // permit() 已經說明拒絕原因。把屬性拿掉，免得每次插入內容都再吵一次
+            host.removeAttribute('data-render-auto');
+            return Promise.resolve(null);
+        }
+
         host.removeAttribute('data-render-auto');
 
-        return window.renderBlade({
+        return renderBlade({
             name: host.dataset.renderName,
             method: host.dataset.renderMethod || 'components',
             target: '#' + host.id,
@@ -125,7 +150,7 @@ window.renderBladeAuto = function (root) {
             return null;
         });
     }));
-};
+}
 
 function resolveTarget(target) {
     if (!target) {
@@ -195,7 +220,12 @@ const placers = {
     },
 };
 
-window.renderBlade = function (options) {
+/**
+ * 只在 bundle 內部流通。頁面要觸發渲染只有一條路：
+ * 在允許 render 的 data-render-blade-object 裡放 data-cg-event="renderBlade"
+ * 或 data-render-auto。
+ */
+export function renderBlade(options) {
     const config = options || {};
     const method = config.method || 'components';
 
@@ -213,10 +243,15 @@ window.renderBlade = function (options) {
         body.append('target', String(config.target));
     }
 
-    // 目標網址：伺服器靠它反解路由，選單的 isActive 才會亮對
-    if (config.url) {
-        body.append('url', String(config.url));
-    }
+    /*
+     * 這個片段代表哪一頁。
+     *
+     * page 模式是「要換去的那一頁」，其餘模式是「現在所在的這一頁」——
+     * 所以一律要送，不能只在 page 模式送。伺服器用它做兩件事：
+     *   1. 選單的 isActive（實際處理請求的路由是 renderBlade，反解不出來）
+     *   2. 分頁連結的基準網址（不送的話 links() 會產出 /render-blade?page=2）
+     */
+    body.append('url', String(config.url || window.location.href));
 
     Object.entries(config.params || {}).forEach(([key, value]) => {
         body.append('params[' + key + ']', value === null ? '' : String(value));
@@ -312,15 +347,35 @@ window.renderBlade = function (options) {
 
             throw error;
         });
-};
+}
 
 /**
- * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發：
+ * page 模式換頁後的收尾：網址列與捲動位置。
  *
- *   <button data-cg-event="renderBlade"
- *           data-render-name="App\Http\Controllers\CustomerController"
- *           data-render-method="components"
- *           data-render-target="#panel">開啟</button>
+ * 少了這一段的症狀是「畫面換了但網址還停在原本那頁」：重新整理會回到
+ * 舊頁、上一頁也失效、複製網址給別人看到的是另一個畫面。
+ *
+ * navigate.js 的 swapPage() 做的是同一件事 —— 那是給程式式呼叫用的
+ * （customerView 之類的自訂事件），這裡是給宣告式的 @renderBlade 用的。
+ * 兩條路徑都要有，否則只有寫過自訂事件的模組才更新得了網址。
+ */
+function afterPageSwap(element) {
+    // 沒有 href 就沒有「要換到哪個網址」可言（例如按鈕觸發的整頁替換）
+    pushPage(element.href);
+
+    window.scrollTo({ top: 0 });
+}
+
+/**
+ * 也註冊成 CGEvent，讓 HTML 直接宣告即可觸發 —— 但按鈕要待在允許 render 的
+ * 物件裡面，否則按了只會在 console 看到拒絕原因：
+ *
+ *   <section data-render-blade-object="customerPanel" data-render-allow="render">
+ *       <button data-cg-event="renderBlade"
+ *               data-render-name="App\Http\Controllers\CustomerController"
+ *               data-render-method="components"
+ *               data-render-target="#panel">開啟</button>
+ *   </section>
  */
 function RenderBladeEvent() {
     CGEvent.call(this, RenderBladeEvent.eventName);
@@ -335,17 +390,34 @@ RenderBladeEvent.prototype.handle = function (element) {
     const data = element.dataset;
     const params = paramsOf(element);
 
+    if (!permit(element, 'render').ok) {
+        return Promise.resolve(null);
+    }
+
+    const method = data.renderMethod || 'components';
+    const isPage = method === 'page';
+
     this.lock(element, true);
 
-    return window.renderBlade({
+    return renderBlade({
         name: data.renderName,
-        method: data.renderMethod || 'components',
+        method: method,
         target: data.renderTarget,
         params: params,
         element: element,
+        // page 模式要讓伺服器知道「換到哪一頁」，選單的 isActive 才會亮對
+        url: isPage ? (element.href || window.location.href) : undefined,
+    }).then((root) => {
+        if (isPage) {
+            afterPageSwap(element);
+        }
+
+        return root;
     }).finally(() => this.lock(element, false));
 };
 
 CGEvent.register(RenderBladeEvent);
 
-export default window.renderBlade;
+export { bindState };
+
+export default renderBlade;

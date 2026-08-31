@@ -101,6 +101,17 @@ $allowed = [
     'resources/views/components/forms/file-drop.blade.php',
 ];
 
+/*
+ * 逐條放行的安全樣式。
+ *
+ * nl2br(e($x)) 是**先逃逸再換行**：e() 之後字串裡不可能有標籤，nl2br 只會
+ * 插進 <br />。反過來寫（e(nl2br($x))）會把剛插入的 <br> 一起逃成文字，
+ * 所以順序本身就是這條規則的重點。
+ */
+$safePatterns = [
+    '/\{!!\s*nl2br\(\s*e\(/' => '先逃逸再 nl2br，e() 之後不可能有標籤',
+];
+
 $raw = [];
 $dirs = ['resources/views/partials', 'resources/views/pages', 'resources/views/components'];
 
@@ -114,20 +125,52 @@ foreach ($dirs as $dir) {
 
         $rel = str_replace([$base.DIRECTORY_SEPARATOR, DIRECTORY_SEPARATOR], ['', '/'], $file->getPathname());
 
+        // Blade 註解裡的 {!! 是在講「不要這樣寫」，不是真的輸出。
+        // 註解可以跨行，所以要記狀態 —— 這是實測撞到的假警報（note/results 那條）
+        $inComment = false;
+
         foreach (file($file->getPathname()) as $no => $line) {
-            if (str_contains($line, '{!!')) {
-                $raw[] = [$rel, $no + 1, trim($line)];
+            $scan = $line;
+
+            if ($inComment) {
+                $close = strpos($scan, '--}}');
+
+                if ($close === false) {
+                    continue;
+                }
+
+                $scan = substr($scan, $close + 4);
+                $inComment = false;
+            }
+
+            // 同一行內成對的註解直接挖掉；只有開頭沒結尾的才進入跨行狀態
+            $scan = preg_replace('/\{\{--.*?--\}\}/s', '', $scan);
+
+            if (($open = strpos($scan, '{{--')) !== false) {
+                $inComment = true;
+                $scan = substr($scan, 0, $open);
+            }
+
+            if (str_contains($scan, '{!!')) {
+                $raw[] = [$rel, $no + 1, trim($scan)];
             }
         }
     }
 }
 
 foreach ($raw as [$rel, $line, $code]) {
-    check(
-        "{!! !!} 於 {$rel}:{$line}",
-        in_array($rel, $allowed, true),
-        '未在允許清單內；片段會被 innerHTML 插入並重跑 script'
-    );
+    $safe = in_array($rel, $allowed, true);
+    $why = '未在允許清單內；片段會被 innerHTML 插入並重跑 script';
+
+    foreach ($safePatterns as $pattern => $reason) {
+        if (preg_match($pattern, $code)) {
+            $safe = true;
+            $why = $reason;
+            break;
+        }
+    }
+
+    check("{!! !!} 於 {$rel}:{$line}", $safe, $why);
 }
 
 if ($raw === []) {

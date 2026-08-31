@@ -6,7 +6,16 @@
      */
     $fields = ['email', 'phone', 'address', 'city', 'state', 'country', 'zip_code'];
 @endphp
-<article class="customer-detail">
+{{--
+    明細頁自己掛一個 linker 實例與物件邊界。
+
+    列表頁的 @linker 在 .customer-page 上，但明細有兩個入口（獨立頁面、
+    render-blade 的 detail 片段），不保證外面有人掛過 —— 掛在這裡最穩，
+    代價是每次渲染明細會多開一個實例（TTL 30 分鐘後自己過期）。
+--}}
+<article class="customer-detail"
+         @linker('customer')
+         @renderObject('customerDetail', ['render', 'state:read', 'state:write'])>
     <header class="customer-detail-head">
         <div class="customer-detail-avatar">
             @if($customer->avatarUrl())
@@ -44,12 +53,16 @@
             @lang('customer.back')
         </a>
 
+        {{-- back=1：這一頁沒有列表可以重畫，刪完由伺服器決定換回列表頁 --}}
         <button type="button"
                 class="form-input-button fit"
-                data-cg-event="customerDelete"
-                data-name="{{ $customer->name }}"
-                data-notify-target=".customer-detail-actions"
-                data-url="{{ route('customer.delete', $customer) }}">
+                data-linker-call="remove"
+                data-linker-args='{"id": {{ $customer->id }}, "back": true}'
+                data-linker-confirm="{{ __('customer.confirm_delete', ['name' => $customer->name]) }}"
+                data-linker-confirm-danger
+                data-linker-confirm-title="{{ __('customer.delete') }}"
+                data-linker-confirm-label="{{ __('customer.delete') }}"
+                data-linker-confirm-target=".customer-detail-actions">
             @lang('customer.delete')
         </button>
     </footer>

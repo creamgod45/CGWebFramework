@@ -24,7 +24,12 @@ return [
         'create' => '新增客戶',
         'edit' => '編輯「:name」',
     ],
+    'search' => '搜尋客戶',
+    'search_hint' => '姓名或電子信箱',
+    'search_result' => '符合 :count',
+    'missing' => '找不到這筆客戶。',
     'validation' => [
+        'email_taken' => '這個電子信箱已經被使用',
         'name' => '請輸入客戶名稱',
         'email' => '請輸入電子信箱',
     ],

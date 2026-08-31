@@ -59,4 +59,7 @@ return [
     'customer' => [
         'submit' => 'Create Customer',
     ],
+    'modal' => [
+        'close' => 'Close dialog',
+    ],
 ];

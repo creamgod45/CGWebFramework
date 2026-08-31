@@ -957,3 +957,713 @@
 .file-detail-actions {
     @apply flex flex-wrap gap-2 border-t border-gray-200 pt-4 dark:border-gray-700;
 }
+
+/* ------------------------------------------------------------------ */
+/* 筆記頁                                                              */
+/* ------------------------------------------------------------------ */
+
+.note-page {
+    @apply mx-auto flex max-w-4xl flex-col gap-6 p-6;
+}
+
+.note-form {
+    @apply flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-form-title {
+    @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.note-field {
+    @apply flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-200;
+
+    input[type="text"], input[type="search"], select, textarea {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+/* is-inline 是 checkbox 那一行：標籤與框並排 */
+.note-field.is-inline {
+    @apply flex-row items-center gap-2;
+}
+
+.note-form-count {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-form-actions, .note-detail-actions, .note-card-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.note-filters {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+
+    label {
+        @apply flex flex-col gap-1;
+    }
+
+    input[type="search"], select {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+.note-filter-hint {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-list {
+    @apply flex flex-col gap-3;
+}
+
+.note-list-title {
+    @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.note-card {
+    @apply flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm;
+    @apply transition-colors duration-150 hover:border-primary-300;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-card.is-pinned {
+    @apply border-primary-300;
+}
+
+.note-card-title {
+    @apply font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.note-card-excerpt {
+    @apply text-sm text-gray-600 dark:text-gray-300;
+}
+
+.note-card-meta {
+    @apply mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+/* 精簡模式：摘要收起來，一行看更多筆 */
+.note-list.is-compact .note-card-excerpt,
+.note-list.is-compact .note-card-meta {
+    @apply hidden;
+}
+
+.note-chip {
+    @apply rounded-full border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-700;
+}
+
+.note-chip.is-archived {
+    @apply border-amber-400 text-amber-700 dark:text-amber-300;
+}
+
+.note-empty {
+    @apply rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500;
+    @apply dark:border-gray-700 dark:text-gray-400;
+}
+
+.note-detail {
+    @apply flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.note-detail-title {
+    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.note-detail-meta {
+    @apply flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.note-detail-body {
+    @apply text-sm leading-relaxed text-gray-800 dark:text-gray-200;
+}
+
+/*
+ * data-state-show 是切 hidden 屬性，而 [hidden] 的 display:none 來自
+ * 瀏覽器預設樣式表 —— 任何作者寫的 display 都會蓋過它。
+ * 上面 .note-filters label 有 flex，所以真的要藏的元素得補這一條。
+ */
+[hidden] {
+    display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 問題單                                                              */
+/* ------------------------------------------------------------------ */
+
+.issue-page {
+    @apply mx-auto flex max-w-5xl flex-col gap-6 p-6;
+}
+
+.issue-title {
+    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.issue-form {
+    @apply flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.issue-form-title {
+    @apply text-sm font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.issue-field {
+    @apply flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-200;
+
+    input[type="text"], input[type="search"], select, textarea {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+.issue-field-row {
+    @apply grid gap-3 sm:grid-cols-3;
+}
+
+.issue-form-actions {
+    @apply flex flex-wrap gap-2;
+}
+
+.issue-filters, .issue-admin-filters {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+
+    label { @apply flex flex-col gap-1; }
+
+    input[type="search"], select {
+        @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+.issue-list {
+    @apply flex flex-col gap-3;
+}
+
+.issue-card {
+    @apply flex items-start justify-between gap-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.issue-card-head {
+    @apply flex flex-wrap items-center gap-2 text-xs;
+}
+
+.issue-code {
+    @apply font-mono font-semibold text-gray-700 dark:text-gray-200;
+}
+
+.issue-card-subject {
+    @apply mt-1 font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.issue-card-excerpt {
+    @apply text-sm text-gray-600 dark:text-gray-300;
+}
+
+.issue-card-meta, .issue-row-meta {
+    @apply mt-1 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.issue-card-actions, .issue-detail-actions, .issue-row-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.issue-chip {
+    @apply rounded-full border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-700;
+}
+
+/* 狀態顏色：待處理紅、處理中藍、等待回覆琥珀、已處理綠、結案灰 */
+.issue-chip.is-open { @apply border-red-400 text-red-700 dark:text-red-300; }
+.issue-chip.is-progress { @apply border-blue-400 text-blue-700 dark:text-blue-300; }
+.issue-chip.is-pending { @apply border-amber-400 text-amber-700 dark:text-amber-300; }
+.issue-chip.is-resolved { @apply border-green-500 text-green-700 dark:text-green-300; }
+.issue-chip.is-closed { @apply border-gray-400 text-gray-500 dark:text-gray-400; }
+
+.issue-empty {
+    @apply rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500;
+    @apply dark:border-gray-700 dark:text-gray-400;
+}
+
+.issue-detail {
+    @apply flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm;
+    @apply dark:border-gray-700 dark:bg-gray-900;
+}
+
+.issue-detail-subject {
+    @apply mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.issue-detail-meta {
+    @apply grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4;
+
+    dt { @apply text-xs text-gray-500 dark:text-gray-400; }
+    dd { @apply text-gray-800 dark:text-gray-200; }
+}
+
+.issue-detail-body {
+    @apply text-sm leading-relaxed text-gray-800 dark:text-gray-200;
+}
+
+.issue-revisions {
+    @apply flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-gray-700;
+}
+
+.issue-revision {
+    @apply rounded-md bg-gray-50 p-2 text-sm dark:bg-gray-800;
+}
+
+.issue-revision-head {
+    @apply flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+/* 管理端表格 -------------------------------------------------------- */
+
+.issue-admin {
+    @apply mx-auto flex max-w-7xl flex-col gap-4 p-6;
+}
+
+.issue-admin-bulk {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-primary-300 bg-primary-50 p-3 text-sm;
+    @apply dark:border-primary-700 dark:bg-gray-800;
+
+    label { @apply flex flex-col gap-1; }
+
+    select { @apply rounded-md border border-gray-300 px-2 py-1 dark:border-gray-700 dark:bg-gray-800; }
+}
+
+.issue-admin-table {
+    @apply w-full border-collapse text-left text-sm;
+
+    th, td { @apply border-b border-gray-200 px-2 py-2 align-top dark:border-gray-700; }
+    th { @apply bg-gray-50 text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300; }
+    td.is-check, th.is-check { @apply w-8; }
+}
+
+.issue-sort {
+    @apply flex items-center gap-1 hover:underline;
+}
+
+.issue-row-assign, .issue-admin-table select {
+    @apply rounded-md border border-gray-300 px-1 py-0.5 text-xs dark:border-gray-700 dark:bg-gray-800;
+}
+
+.issue-admin-pager {
+    @apply flex items-center justify-center gap-3 py-2 text-sm;
+}
+
+.form-input-button.is-danger {
+    @apply border-red-400 text-red-700 dark:text-red-300;
+}
+
+/* 附件清單：圖片給縮圖，其餘給連結 */
+.issue-attachments {
+    @apply flex flex-wrap gap-3;
+}
+
+.issue-attachment {
+    @apply flex w-40 flex-col gap-1 rounded-md border border-gray-200 p-2 text-xs dark:border-gray-700;
+
+    img, video {
+        @apply h-24 w-full rounded object-cover;
+    }
+
+    audio { @apply w-full; }
+
+    a { @apply break-all underline; }
+
+    small { @apply block text-gray-500 dark:text-gray-400; }
+}
+
+/* 往返訊息 ---------------------------------------------------------- */
+
+.issue-conversation {
+    @apply flex flex-col gap-2 border-t border-gray-200 pt-3 dark:border-gray-700;
+}
+
+.issue-comment {
+    @apply rounded-md border border-gray-200 bg-white p-2 text-sm dark:border-gray-700 dark:bg-gray-900;
+}
+
+/* 內部備註給不同底色：一眼看得出「這則客戶看不到」 */
+.issue-comment.is-internal {
+    @apply border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-gray-800;
+}
+
+.issue-comment-head {
+    @apply flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.issue-comment-body {
+    @apply mt-1 leading-relaxed text-gray-800 dark:text-gray-200;
+}
+
+.issue-reply {
+    @apply flex flex-col gap-2 rounded-md border border-dashed border-gray-300 p-2 dark:border-gray-700;
+
+    textarea {
+        @apply w-full rounded-md border border-gray-300 px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-800;
+    }
+}
+
+.issue-reply-internal {
+    @apply flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300;
+}
+
+/* 分頁器 ------------------------------------------------------------
+   components/pagination/render-blade.blade.php 的樣式。
+   取代 Laravel 內建那份的 Tailwind markup —— 那份跟這裡的元件不一致，
+   而且它的 href 基準網址在 render-blade 重畫過的片段裡是錯的。 */
+
+.cg-pager {
+    @apply flex flex-wrap items-center justify-center gap-2 py-3 text-sm;
+}
+
+.cg-pager-pages {
+    @apply flex items-center gap-1;
+}
+
+.cg-pager-step, .cg-pager-page {
+    @apply rounded-md border border-gray-300 px-2 py-1 text-gray-700 no-underline
+           hover:border-gray-400 hover:bg-gray-50
+           dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800;
+}
+
+.cg-pager-page.is-current {
+    @apply border-blue-500 bg-blue-50 font-semibold text-blue-700
+           dark:border-blue-400 dark:bg-gray-800 dark:text-blue-300;
+}
+
+/* 停用的上一頁 / 下一頁保留位置，避免按鈕在最後一頁跳動 */
+.cg-pager-step.is-disabled {
+    @apply border-transparent text-gray-400 dark:text-gray-600;
+}
+
+.cg-pager-count {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+/* ------------------------------------------------------------------ */
+/* 彈出視窗：中心彈出 / 左抽屜 / 右抽屜                                   */
+/*                                                                     */
+/* 開關是客戶端狀態（data-modal 訂閱一個 key），所以打開視窗不發請求。      */
+/* hidden 由 modal.js 控制：進場先拿掉 hidden 再加 is-open，退場相反 ——   */
+/* 少了這兩段，transition 沒有起點也沒有終點，看起來就是硬切。            */
+/* ------------------------------------------------------------------ */
+
+/* 背景不要跟著捲。多個視窗疊起來時由 modal.js 用計數決定何時解除 */
+.cg-modal-lock {
+    @apply overflow-hidden;
+}
+
+.cg-modal {
+    @apply fixed inset-0 z-[100] flex;
+}
+
+.cg-modal--center { @apply items-center justify-center p-4; }
+.cg-modal--left   { @apply items-stretch justify-start; }
+.cg-modal--right  { @apply items-stretch justify-end; }
+
+.cg-modal-backdrop {
+    @apply absolute inset-0 bg-gray-900/50 opacity-0;
+    transition: opacity 200ms ease;
+}
+
+.cg-modal.is-open .cg-modal-backdrop {
+    @apply opacity-100;
+}
+
+.cg-modal-panel {
+    @apply relative flex max-h-full w-full flex-col overflow-hidden bg-white shadow-xl outline-none;
+    @apply border border-gray-200 dark:border-gray-700 dark:bg-gray-900;
+    transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.cg-modal--center .cg-modal-panel {
+    @apply max-w-2xl rounded-xl opacity-0;
+    transform: translateY(1rem) scale(.98);
+}
+
+.cg-modal--left .cg-modal-panel,
+.cg-modal--right .cg-modal-panel {
+    @apply h-full max-w-md rounded-none;
+}
+
+.cg-modal--left .cg-modal-panel  { transform: translateX(-100%); }
+.cg-modal--right .cg-modal-panel { transform: translateX(100%); }
+
+.cg-modal.is-open .cg-modal-panel {
+    @apply opacity-100;
+    transform: none;
+}
+
+.cg-modal-head {
+    @apply flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-5 py-3;
+    @apply dark:border-gray-700;
+}
+
+.cg-modal-title {
+    @apply text-base font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.cg-modal-close {
+    @apply -mr-2 rounded-md px-2 text-2xl leading-none text-gray-400;
+    @apply hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200;
+}
+
+.cg-modal-body {
+    @apply grow overflow-y-auto px-5 py-4;
+}
+
+.cg-modal-foot {
+    @apply flex shrink-0 items-center justify-end gap-2 border-t border-gray-200 px-5 py-3;
+    @apply dark:border-gray-700;
+}
+
+/* 使用者關掉動畫時，兩段式進出仍然正確，只是沒有過場 */
+@media (prefers-reduced-motion: reduce) {
+    .cg-modal-backdrop,
+    .cg-modal-panel {
+        transition: none;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* 步驟卡片（精靈）                                                      */
+/*                                                                     */
+/* 三種樣態都由 data-state-is-class 上的比較規則決定：                    */
+/*   is-current  step = n        現在這一張                              */
+/*   is-done     maxStep > n     伺服器驗過了，打勾                       */
+/*   is-past     step > n        在現在這一張前面，可以按回去              */
+/*                                                                     */
+/* 頁首只准往回走：往前一定要按「下一步」，那一步的欄位才會重新送去驗證     */
+/* 並蓋回伺服器的 draft。pointer-events 只是不要讓人按到，不是安全機制 ——  */
+/* 真正的把關在伺服器（TicketLinker::next 只收 step <= maxStep）。         */
+/* ------------------------------------------------------------------ */
+
+.cg-wizard {
+    @apply flex flex-col gap-5;
+}
+
+.cg-wizard-steps {
+    @apply flex flex-wrap items-center border-b border-gray-200 pb-4 dark:border-gray-700;
+}
+
+.cg-wizard-step {
+    @apply flex items-center;
+}
+
+/* 連接線畫在第二顆以後的左邊，最後一顆右邊才不會多出一截 */
+.cg-wizard-step + .cg-wizard-step::before {
+    content: '';
+    @apply mx-2 h-px w-6 shrink-0 bg-gray-300 dark:bg-gray-600;
+}
+
+.cg-wizard-step-button {
+    @apply flex items-center gap-2 rounded-lg px-2 py-1 text-left;
+}
+
+.cg-wizard-step:not(.is-past) .cg-wizard-step-button {
+    @apply pointer-events-none;
+}
+
+.cg-wizard-step:not(.is-past):not(.is-current):not(.is-done) .cg-wizard-step-button {
+    @apply opacity-60;
+}
+
+.cg-wizard-step.is-past .cg-wizard-step-button {
+    @apply hover:bg-gray-100 dark:hover:bg-gray-800;
+}
+
+.cg-wizard-step-mark {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold;
+    @apply border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400;
+}
+
+.cg-wizard-step.is-current .cg-wizard-step-mark {
+    @apply border-blue-500 bg-blue-500 text-white;
+}
+
+/* 走過的那幾步改成打勾。數字用 font-size:0 收掉，::after 自己給大小 */
+.cg-wizard-step.is-done .cg-wizard-step-mark {
+    @apply border-green-500 bg-green-500 text-white;
+    font-size: 0;
+}
+
+.cg-wizard-step.is-done .cg-wizard-step-mark::after {
+    content: '✓';
+    @apply text-sm;
+}
+
+.cg-wizard-step-text {
+    @apply flex flex-col;
+}
+
+.cg-wizard-step-label {
+    @apply text-sm font-medium text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-step.is-current .cg-wizard-step-label {
+    @apply text-gray-900 dark:text-gray-100;
+}
+
+.cg-wizard-step-hint {
+    @apply text-xs text-gray-400 dark:text-gray-500;
+}
+
+/* 這個精靈是哪一個版本。兩個版本畫面一樣，差別在 Network 面板，
+   所以在畫面上直說 —— 不然沒人知道自己在看哪一個 */
+.cg-wizard-mode {
+    @apply rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-500;
+    @apply dark:bg-gray-800 dark:text-gray-400;
+}
+
+.cg-wizard-note {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-panel {
+    @apply flex flex-col gap-4;
+}
+
+.cg-wizard-actions {
+    @apply flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700;
+}
+
+.cg-wizard-review {
+    @apply flex flex-col gap-2 rounded-lg border border-gray-200 p-4 dark:border-gray-700;
+}
+
+.cg-wizard-review-row {
+    @apply grid grid-cols-[8rem_1fr] gap-2 text-sm;
+}
+
+.cg-wizard-review-row dt {
+    @apply text-gray-500 dark:text-gray-400;
+}
+
+.cg-wizard-review-row dd {
+    @apply break-words text-gray-900 dark:text-gray-100;
+}
+
+/* ------------------------------------------------------------------ */
+/* 工單                                                                */
+/* ------------------------------------------------------------------ */
+
+.ticket-page {
+    @apply mx-auto flex max-w-4xl flex-col gap-5 p-6;
+}
+
+.ticket-head {
+    @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.ticket-head-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.ticket-title {
+    @apply text-xl font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.ticket-field {
+    @apply flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-field.is-inline {
+    @apply flex-row items-center gap-2;
+}
+
+.ticket-filters {
+    @apply flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700;
+}
+
+.ticket-filters label {
+    @apply flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-filter-hint {
+    @apply ml-auto text-xs text-gray-500 dark:text-gray-400;
+}
+
+.ticket-list {
+    @apply flex flex-col gap-3;
+}
+
+.ticket-card {
+    @apply flex flex-wrap items-start justify-between gap-3 rounded-lg border border-gray-200 p-4;
+    @apply dark:border-gray-700;
+}
+
+.ticket-card-body {
+    @apply flex min-w-0 grow flex-col gap-1;
+}
+
+.ticket-card-head {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.ticket-card-title {
+    @apply font-medium text-gray-900 dark:text-gray-100;
+}
+
+.ticket-card-excerpt {
+    @apply text-sm text-gray-500 dark:text-gray-400;
+}
+
+.ticket-card-meta {
+    @apply flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.ticket-card-actions {
+    @apply flex shrink-0 flex-wrap items-center gap-2;
+}
+
+.ticket-empty {
+    @apply rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500;
+    @apply dark:border-gray-700 dark:text-gray-400;
+}
+
+.ticket-detail {
+    @apply flex flex-col gap-4;
+}
+
+.ticket-detail-head {
+    @apply flex flex-col gap-2;
+}
+
+.ticket-detail-title {
+    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.ticket-detail-fields {
+    @apply flex flex-col gap-2;
+}
+
+.ticket-detail-row {
+    @apply grid grid-cols-[7rem_1fr] gap-2 text-sm;
+}
+
+.ticket-detail-row dt {
+    @apply text-gray-500 dark:text-gray-400;
+}
+
+.ticket-detail-row dd {
+    @apply text-gray-900 dark:text-gray-100;
+}
+
+.ticket-detail-body {
+    @apply whitespace-pre-wrap rounded-lg border border-gray-200 p-4 text-sm dark:border-gray-700;
+}
+
+.ticket-detail-actions {
+    @apply flex flex-wrap gap-2;
+}
+
+.ticket-guide {
+    @apply flex list-decimal flex-col gap-2 pl-5 text-sm text-gray-600 dark:text-gray-300;
+}
+
+.ticket-guide-note {
+    @apply mt-4 rounded-lg bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400;
+}

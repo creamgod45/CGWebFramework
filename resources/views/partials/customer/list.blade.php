@@ -15,7 +15,20 @@
     @include('components.layout.menu-bar')
 @endif
 
-<div class="customer-page">
+{{--
+    兩個邊界掛在同一個 div 上，但管的事情不同：
+
+      @linker        —— 伺服器端實例（正在編輯誰、目前關鍵字住在 cache）
+      @renderObject  —— 客戶端狀態的命名空間與允許清單
+
+    @renderObject 要包住**整個**頁面，不能只包搜尋列：linker 回來的 data
+    要寫進客戶端狀態，而寫入者是「觸發呼叫的那個元素」—— 清單裡的編輯 /
+    刪除鈕、表單裡的送出鈕都會寫，它們都得在物件裡面。
+    只包搜尋列的話，那些按鈕會拿到「不在任何 data-render-blade-object 裡面」。
+--}}
+<div class="customer-page"
+     @linker('customer')
+     @renderObject('customerList', ['render', 'state:read', 'state:write'])>
 
     {{--
         表單由伺服器渲染，交換時走 render-blade。
@@ -26,67 +39,29 @@
         @include('partials.customer.form')
     </div>
 
-    <section class="customer-list">
-        <h2 class="customer-list-title">
-            @lang('customer.list', ['count' => $customers->total()])
-        </h2>
+    {{--
+        搜尋列。整個互動只有屬性，沒有模組 JS：
+        送出 → CustomerLinker::search() → 伺服器回 data + 一個 render.fragment 動作
+    --}}
+    <section class="customer-filters">
+        <label>
+            @lang('customer.search')
+            <input type="search"
+                   data-state-bind="keyword"
+                   data-linker-call="search"
+                   data-linker-on="input"
+                   data-linker-debounce="400"
+                   data-linker-args="keyword"
+                   placeholder="@lang('customer.search_hint')">
+        </label>
 
-        @forelse($customers as $customer)
-            <article class="customer-card" data-customer-row="{{ $customer->id }}">
-                <div class="customer-card-avatar">
-                    @if($customer->avatarUrl())
-                        <img src="{{ $customer->avatarUrl() }}" alt="{{ $customer->name }}">
-                    @else
-                        <span>{{ Str::upper(Str::substr($customer->name, 0, 1)) }}</span>
-                    @endif
-                </div>
-
-                <div class="customer-card-body">
-                    <p class="customer-card-name">{{ $customer->name }}</p>
-                    <p class="customer-card-meta">{{ $customer->email }}</p>
-                    @if($customer->phone)
-                        <p class="customer-card-meta">{{ $customer->phone }}</p>
-                    @endif
-                    @if($customer->city || $customer->state || $customer->country)
-                        <p class="customer-card-meta">
-                            {{ collect([$customer->city, $customer->state, $customer->country])->filter()->implode(', ') }}
-                        </p>
-                    @endif
-                </div>
-
-                <div class="customer-card-actions">
-                    {{-- 保留 href：中鍵開新分頁、無 JS 時都走正常導頁 --}}
-                    <a class="form-input-button fit"
-                       href="{{ route('customer.view', $customer) }}"
-                       @cgEvent('customerView', [
-                           'render-name' => \App\Http\Controllers\CustomerController::class,
-                           'params' => ['id' => $customer->id],
-                       ])>
-                        @lang('customer.view')
-                    </a>
-
-                    {{-- 只傳 id；表單內容由伺服器渲染，DOM 裡不再攤開整筆資料 --}}
-                    <button type="button"
-                            class="form-input-button fit"
-                            @cgEvent('customerEdit', ['params' => ['id' => $customer->id]])>
-                        @lang('customer.edit')
-                    </button>
-
-                    <button type="button"
-                            class="form-input-button fit"
-                            @cgEvent('customerDelete', [
-                                'name' => $customer->name,
-                                'notify-target' => '#customer-form-host',
-                                'url' => route('customer.delete', $customer),
-                            ])>
-                        @lang('customer.delete')
-                    </button>
-                </div>
-            </article>
-        @empty
-            <p class="customer-empty">@lang('customer.empty')</p>
-        @endforelse
-
-        {{ $customers->links() }}
+        <p class="customer-filter-hint" data-state-show="hasKeyword">
+            @lang('customer.search_result', ['count' => ''])<span data-state-text="matchCount">0</span>
+        </p>
     </section>
+
+    {{-- 重新渲染的注入點。只有這一塊會被換掉 --}}
+    <div id="customer-list-results">
+        @include('partials.customer.results')
+    </div>
 </div>

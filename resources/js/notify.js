@@ -1,4 +1,5 @@
 import CGEvent from './Events/Event.js';
+import { renderBlade } from './renderBlade.js';
 
 /**
  * notify — toast / callout 通知系統
@@ -230,7 +231,7 @@ function renderLocal(payload) {
 /* ------------------------------------------------------------------ */
 
 function renderRemote(payload) {
-    return window.renderBlade({
+    return renderBlade({
         name: 'App\\Http\\Controllers\\NotifyController',
         // 一律拿 HTML 回來自己放，不讓 renderBlade 決定位置
         method: 'components',

@@ -7,6 +7,9 @@
  * 觸發元素都應該是 <a href>：中鍵開新分頁、無 JS 時仍走正常導頁。
  */
 
+import { renderBlade } from './renderBlade.js';
+import { pushPage } from './pageHistory.js';
+
 /**
  * @param {HTMLElement} element 觸發元素，需要 data-render-name 與（可選）href
  * @param {Object} params 傳給 renderCallSafely 的 params
@@ -19,7 +22,7 @@ export function swapPage(element, params = {}) {
         return Promise.resolve(null);
     }
 
-    return window.renderBlade({
+    return renderBlade({
         name: name,
         method: 'page',
         params: params,
@@ -28,24 +31,12 @@ export function swapPage(element, params = {}) {
         url: element.href || window.location.href,
     }).then((root) => {
         // 網址列要跟上，不然重新整理會停在原本那頁、上一頁也失效
-        if (element.href) {
-            window.history.pushState({ cgPage: true }, '', element.href);
-        }
+        pushPage(element.href);
 
         window.scrollTo({ top: 0 });
 
         return root;
     });
 }
-
-/**
- * 上一頁不做局部還原 —— body 已經被換掉，要精準還原成本高且容易出錯。
- * 直接重新載入該網址，行為與使用者預期一致。
- */
-window.addEventListener('popstate', (e) => {
-    if (e.state && e.state.cgPage) {
-        window.location.reload();
-    }
-});
 
 export default swapPage;

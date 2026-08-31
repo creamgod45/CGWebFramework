@@ -12,7 +12,7 @@ use Illuminate\View\View;
 class MenuViewComposer
 {
     /** 會長出子選單的區塊，key 是路由名稱前綴 */
-    protected const GROUPS = ['customer', 'file'];
+    protected const GROUPS = ['customer', 'file', 'note', 'issue', 'ticket'];
 
     /**
      * 可以用 render-blade 換頁的選單項目：路由名稱 => [controller, params]。
@@ -28,6 +28,18 @@ class MenuViewComposer
         ],
         'file.index' => [
             'controller' => \App\Http\Controllers\UploadController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'note.index' => [
+            'controller' => \App\Http\Controllers\NoteController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'issue.index' => [
+            'controller' => \App\Http\Controllers\IssueController::class,
+            'params' => ['mode' => 'list'],
+        ],
+        'ticket.index' => [
+            'controller' => \App\Http\Controllers\TicketController::class,
             'params' => ['mode' => 'list'],
         ],
         'profile.show' => [
@@ -50,6 +62,7 @@ class MenuViewComposer
             ];
         }
 
+        $menus += $this->adminMenus();
         $menus += $this->accountMenus();
 
         $view->with('menus', $menus);
@@ -150,6 +163,36 @@ class MenuViewComposer
     protected function hasRequiredParameters(RoutingRoute $route): bool
     {
         return (bool) preg_match('/\{[^}?]+\}/', $route->uri());
+    }
+
+    /**
+     * 管理端入口。
+     *
+     * 不是靠 childrenOf() 自動掃出來的 —— 那支會把某個前綴底下所有
+     * 無參數的 GET 都變成子選單，**不管使用者有沒有權限**，結果是每個人
+     * 都看得到入口、點進去才被擋。難看，也洩漏功能存在。
+     *
+     * 所以管理端路由不放在 issue.* 底下，而是在這裡手動加，並且先問 policy。
+     */
+    protected function adminMenus(): array
+    {
+        if (! Auth::check() || Auth::user()->cannot('viewAdmin', \App\Models\Issue::class)) {
+            return [];
+        }
+
+        return [
+            'admin.issue.index' => [
+                'url' => route('admin.issue.index'),
+                'name' => __('issue.admin.title'),
+                'isActive' => MenuContext::is('admin.issue.*'),
+                'children' => [],
+                // 走 render-blade 的 page 模式換頁，跟其他選單項目一致
+                'render' => [
+                    'controller' => \App\Http\Controllers\IssueAdminController::class,
+                    'params' => ['mode' => 'table'],
+                ],
+            ],
+        ];
     }
 
     protected function accountMenus(): array

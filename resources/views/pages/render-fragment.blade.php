@@ -2,13 +2,31 @@
     // 每次渲染都給一組唯一 id，四種 method 同時存在時才不會互相搶
     $uid = 'frag-'.Str::random(6);
 @endphp
-<div class="cg-fragment" id="{{ $uid }}">
+{{--
+    片段自己宣告成一個 render-blade 物件：底下的 data-state-* 才有效，
+    命名空間也是這個名字。不寫 @renderObject 的話綁定會被拒絕（console 有原因）。
+    這裡只給讀寫狀態，沒給 render —— 片段裡沒有要觸發渲染的東西。
+--}}
+<div class="cg-fragment" id="{{ $uid }}"
+     @renderObject('renderDemoFragment', ['state:read', 'state:write'])>
     <p><strong>method：</strong>{{ $method }}</p>
     <p><strong>params.title：</strong>{{ $title }}</p>
     <p><strong>伺服器渲染時間：</strong>{{ $renderedAt }}</p>
 
     {{-- 驗證坑一：innerHTML 插入的 script 預設不執行，重建後才會跑 --}}
     <p data-role="script-probe">inline script 沒有執行</p>
+
+    {{--
+        驗證坑三：片段被換掉後 JS 變數會歸零，狀態要交給 data-state-*。
+        這四顆完全沒有 JS —— 打字、切換進階之後再渲染一次，值都還在。
+        inline script 碰不到狀態，這是刻意的：狀態沒有掛在 window 上。
+    --}}
+    <label>
+        草稿（重新渲染不會消失）
+        <input type="text" data-state-bind="draft" placeholder="打點字再按一次上面的按鈕">
+    </label>
+    <button type="button" data-state-toggle="advanced">切換進階</button>
+    <p data-state-show="advanced">進階區塊：<span data-state-text="draft"></span></p>
 
     {{-- 驗證坑二：新節點的 data-cg-event 要重新綁定才有作用 --}}
     <x-forms.input-password class="min-w-16" name="demo_password" :maskable="true">
@@ -19,7 +37,8 @@
 <script>
     (function () {
         // renderBlade 在執行片段 script 期間會把插入點放在 window.cgRenderRoot，
-        // shadow DOM 裡 document 查不到節點，只能靠這個
+        // shadow DOM 裡 document 查不到節點，只能靠這個。
+        // 這也是片段拿得到的全部：renderBlade 與狀態都不在 window 上。
         var root = window.cgRenderRoot || document;
         var probe = root.querySelector('#{{ $uid }} [data-role="script-probe"]');
 

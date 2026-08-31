@@ -78,6 +78,9 @@
             <p class="file-empty">@lang('file.empty')</p>
         @endforelse
 
-        {{ $files->links() }}
+        {{-- 沒有接管：檔案清單的注入點就是這一塊本身，往自己身上重畫會長出
+             第二個自己。連結的基準網址還是對的（模板用 MenuContext），
+             點下去走一般導頁 --}}
+        {{ $files->links('components.pagination.render-blade') }}
     </section>
 </div>

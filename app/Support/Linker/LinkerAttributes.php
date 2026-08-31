@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Support\Linker;
+
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
+use InvalidArgumentException;
+
+/**
+ * @linker 的屬性產生器。
+ *
+ *   <div class="customer-page" @linker('customer')>
+ *
+ * 產出：
+ *   data-linker="customer"
+ *   data-linker-instance="9f2c…"
+ *   data-linker-rev="0"
+ *
+ * 掛載會真的建立一個伺服器端實例（寫進 cache，TTL 30 分鐘），
+ * 所以這個 directive 有副作用 —— 一個容器只能寫一次。
+ *
+ * 值一律過 e()，理由與 RenderAttributes::bag() 相同：屬性值常常來自
+ * 使用者資料，沒逃逸就是斷屬性注入。
+ */
+class LinkerAttributes
+{
+    public static function mount(string $alias, array $params = []): HtmlString
+    {
+        $class = LinkerRegistry::resolve($alias);
+
+        if ($class === null) {
+            // 開發期就炸掉：打錯別名不該等到瀏覽器才發現
+            throw new InvalidArgumentException(
+                "沒有註冊的 linker 元件：{$alias}（可用：".implode(', ', array_keys(LinkerRegistry::all())).'）'
+            );
+        }
+
+        $userId = (int) (Auth::id() ?? 0);
+
+        if ($userId === 0) {
+            throw new InvalidArgumentException('@linker 需要登入的使用者');
+        }
+
+        $component = $class::mountNew($userId, $params);
+
+        return new HtmlString(implode(' ', [
+            'data-linker="'.e($alias).'"',
+            'data-linker-instance="'.e($component->instance).'"',
+            'data-linker-rev="'.e((string) $component->rev).'"',
+        ]));
+    }
+
+    /** 一組綁定裡認得的 key。多打一個就是打錯字，開發期就該炸 */
+    public const BINDING_KEYS = ['on', 'call', 'args', 'value', 'extra', 'debounce', 'prevent', 'confirm'];
+
+    /** confirm 裡認得的 key */
+    public const CONFIRM_KEYS = ['message', 'title', 'label', 'target', 'danger'];
+
+    /**
+     * 一個元素掛多組觸發。
+     *
+     *   <input name="keyword" @linkerBind([
+     *       ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
+     *       ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
+     *   ])>
+     *
+     * 產出 data-linker-bind='[…]'，前端照順序綁。
+     *
+     * 走 PHP 產生器而不是讓人手寫 JSON，理由與動作表相同：**打錯字要在
+     * 開發期就擋掉**。事件名、方法名、debounce 型別、認不得的 key 在這裡
+     * 全部丟例外；手寫 JSON 的話，錯字的症狀是「按了沒反應」。
+     *
+     * 單組觸發繼續用純量屬性（data-linker-call="…"），不需要為它包一層陣列。
+     */
+    public static function bind(array $bindings): HtmlString
+    {
+        if ($bindings === []) {
+            throw new InvalidArgumentException('@linkerBind 需要至少一組綁定');
+        }
+
+        $seen = [];
+        $out = [];
+
+        foreach (array_values($bindings) as $index => $binding) {
+            if (! is_array($binding)) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組要是陣列");
+            }
+
+            $unknown = array_diff(array_keys($binding), self::BINDING_KEYS);
+
+            if ($unknown !== []) {
+                throw new InvalidArgumentException(
+                    "@linkerBind 第 {$index} 組有認不得的 key：".implode(', ', $unknown)
+                    .'（可用：'.implode(', ', self::BINDING_KEYS).'）'
+                );
+            }
+
+            $one = self::binding($binding, $index);
+
+            /*
+             * 同事件同方法重複：前端的 slot 表會安靜略過第二組，
+             * 所以在這裡擋下來 —— 安靜的行為差異最難查。
+             */
+            $key = $one['on'].'·'.$one['call'];
+
+            if (isset($seen[$key])) {
+                throw new InvalidArgumentException("@linkerBind 有重複的綁定：{$key}");
+            }
+
+            $seen[$key] = true;
+            $out[] = $one;
+        }
+
+        $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return new HtmlString('data-linker-bind="'.e($json).'"');
+    }
+
+    /** 單組綁定的規則檢查。回傳整理過的形狀（沒設的 key 不輸出，JSON 才不會胖） */
+    protected static function binding(array $binding, int $index): array
+    {
+        $call = (string) ($binding['call'] ?? '');
+
+        if (! preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $call)) {
+            throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 call 不合法：{$call}");
+        }
+
+        $one = ['call' => $call];
+
+        // on 省略時由前端決定（表單元素 change、其餘 click），這裡只驗格式。
+        // 允許冒號與點：自訂事件（cg:rendered）也要能綁
+        if (isset($binding['on'])) {
+            $on = (string) $binding['on'];
+
+            if (! preg_match('/^[a-zA-Z][a-zA-Z0-9:._-]*$/', $on)) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 on 不合法：{$on}");
+            }
+
+            $one['on'] = $on;
+        }
+
+        // args：字串（'form' / 'a,b' / JSON）或陣列（具名清單 / 字面值）
+        if (isset($binding['args'])) {
+            if (! is_string($binding['args']) && ! is_array($binding['args'])) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 args 要是字串或陣列");
+            }
+
+            $one['args'] = $binding['args'];
+        }
+
+        if (isset($binding['value'])) {
+            $one['value'] = (string) $binding['value'];
+        }
+
+        if (isset($binding['extra'])) {
+            if (! is_array($binding['extra'])) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 extra 要是陣列");
+            }
+
+            $one['extra'] = $binding['extra'];
+        }
+
+        if (isset($binding['debounce'])) {
+            if (! is_int($binding['debounce']) || $binding['debounce'] < 0) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 debounce 要是非負整數");
+            }
+
+            $one['debounce'] = $binding['debounce'];
+        }
+
+        if (array_key_exists('prevent', $binding)) {
+            if (! is_bool($binding['prevent'])) {
+                throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 prevent 要是布林");
+            }
+
+            $one['prevent'] = $binding['prevent'];
+        }
+
+        if (isset($binding['confirm'])) {
+            $one['confirm'] = self::confirm($binding['confirm'], $index);
+        }
+
+        return $one;
+    }
+
+    protected static function confirm(mixed $confirm, int $index): array
+    {
+        if (is_string($confirm)) {
+            return ['message' => $confirm];
+        }
+
+        if (! is_array($confirm)) {
+            throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 confirm 要是字串或陣列");
+        }
+
+        $unknown = array_diff(array_keys($confirm), self::CONFIRM_KEYS);
+
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(
+                "@linkerBind 第 {$index} 組的 confirm 有認不得的 key：".implode(', ', $unknown)
+                .'（可用：'.implode(', ', self::CONFIRM_KEYS).'）'
+            );
+        }
+
+        if (($confirm['message'] ?? '') === '') {
+            throw new InvalidArgumentException("@linkerBind 第 {$index} 組的 confirm 需要 message");
+        }
+
+        return $confirm;
+    }
+}

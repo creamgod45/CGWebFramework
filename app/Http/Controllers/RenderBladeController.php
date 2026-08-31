@@ -6,6 +6,7 @@ use App\Http\Requests\RenderBladeRequest;
 use App\Support\HtmlMinifier;
 use App\Support\MenuContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
@@ -142,6 +143,9 @@ class RenderBladeController extends Controller
         // 不設的話選單的 isActive 一律算成 false
         MenuContext::fromUrl($validated['url'] ?? null);
 
+        // 重畫的片段要停在原本那一頁，不能每次都退回第一頁
+        $this->rebasePagination($validated['url'] ?? null, $validated['params'] ?? []);
+
         /** @var object $controller */
         $controller = app($validated['name']);
 
@@ -166,5 +170,26 @@ class RenderBladeController extends Controller
             // 發一個新的給前端接手，讓這個分頁手上永遠有一個沒用過的
             'key' => self::issue(),
         ]);
+    }
+
+    /**
+     * 這個片段要顯示第幾頁。
+     *
+     * paginator 的頁碼預設從 query string 讀，而重畫片段時當前請求是
+     * POST /render-blade，沒有 query —— 不設的話每次重畫都退回第一頁。
+     *
+     * 只管**資料**（要撈第幾頁），不管連結長什麼樣：href 的基準網址是模板的事，
+     * 在 components/pagination/render-blade.blade.php 用 withPath() 處理。
+     * 兩件事分開，才不會有「controller 偷偷改全域 resolver」這種遠端作用。
+     *
+     * 來源順序：params.page（前端明講的）→ url 的 ?page=（重畫當下所在的頁）。
+     */
+    protected function rebasePagination(?string $url, array $params): void
+    {
+        parse_str((string) parse_url((string) $url, PHP_URL_QUERY), $query);
+
+        $page = (int) ($params['page'] ?? $query['page'] ?? 1);
+
+        Paginator::currentPageResolver(fn () => max(1, $page));
     }
 }

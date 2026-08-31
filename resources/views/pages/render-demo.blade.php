@@ -3,13 +3,25 @@
     use App\Http\Controllers\RenderDemoController;
 @endphp
 @section('body')
-    <div class="cg-demo">
+    {{--
+        整個 demo 區宣告成一個 render-blade 物件。少了 @renderObject，底下的
+        data-cg-event="renderBlade" 按了不會有反應，只會在 console 說明被拒絕。
+    --}}
+    <div class="cg-demo" @renderObject('renderDemo', ['render', 'state:read', 'state:write'])>
         <h1 class="cg-demo-title">renderBlade 四種 method 實測</h1>
 
         <p class="cg-demo-note">
             每個片段都會回報伺服器渲染時間、inline script 是否執行、以及事件是否重新綁定。
             綠字代表 script 有跑；密碼欄位的眼睛按得動代表 <code>data-cg-event</code> 重綁成功。
         </p>
+
+        <section class="cg-demo-slot">
+            <h2>授權邊界</h2>
+            <p class="cg-demo-note">
+                這顆按鈕故意放在 <code>data-render-blade-object</code> 外面（見頁尾），
+                按下去什麼都不會發生，console 會說明是哪個動作被拒絕。
+            </p>
+        </section>
 
         <div class="cg-demo-actions">
             <button type="button"
@@ -71,8 +83,19 @@
         </section>
     </div>
 
+    {{-- 沒有被任何 render-blade 物件包住：按了會被拒絕，這就是預設不給權 --}}
+    <div class="cg-demo">
+        <button type="button"
+                class="form-input-button fit"
+                data-cg-event="renderBlade"
+                data-render-name="{{ RenderDemoController::class }}"
+                data-render-method="components"
+                data-render-target="#demo-components">未授權的按鈕（不會動）</button>
+    </div>
+
     <script>
-        // 頁面自己的程式碼可以掛在這個事件上，接手剛插入的節點
+        // 頁面自己的程式碼可以掛在這個事件上，接手剛插入的節點。
+        // detail 裡沒有狀態物件，也沒有 renderBlade —— 監聽者只拿得到節點與伺服器回傳值
         document.addEventListener('cg:rendered', function (e) {
             console.log('cg:rendered', e.detail.method, e.detail.root);
         });
