@@ -3,6 +3,7 @@
 namespace App\Support\Linker;
 
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -26,7 +27,7 @@ use Illuminate\Support\Str;
  */
 class InstanceStore
 {
-    /** 舊常數保留給還沒改的呼叫端；實際值以 config('linker.ttl') 為準 */
+    /** 舊常數保留給還沒改的呼叫端；實際值以 stateful idle config 為準 */
     public const TTL_MINUTES = 30;
 
     protected static function repository(): Repository
@@ -36,9 +37,19 @@ class InstanceStore
         return $store ? Cache::store($store) : Cache::store();
     }
 
-    protected static function ttl(): int
+    protected static function idleMinutes(): int
     {
-        return (int) (config('linker.ttl') ?: self::TTL_MINUTES);
+        return max(1, (int) config('linker.stateful.idle_minutes', self::TTL_MINUTES));
+    }
+
+    protected static function renewIntervalSeconds(): int
+    {
+        return max(0, (int) config('linker.stateful.renew_interval_seconds', 90));
+    }
+
+    protected static function maxLifetimeMinutes(): int
+    {
+        return max(1, (int) config('linker.stateful.max_lifetime_minutes', 480));
     }
 
     protected static function key(int $userId, string $instance): string
@@ -52,26 +63,185 @@ class InstanceStore
     }
 
     /**
-     * @return array{alias: string, state: array, rev: int}|null
+     * @return array{alias: string, state: array, rev: int, created_at: int, renewed_at: int, expires_at: int, absolute_expires_at: int}|null
      */
     public static function read(int $userId, string $instance): ?array
     {
         $record = self::repository()->get(self::key($userId, $instance));
 
-        return is_array($record) ? $record : null;
+        if (! is_array($record)) {
+            return null;
+        }
+
+        [$record, $changed] = self::normalize($record);
+
+        if (self::isExpired($record)) {
+            self::forget($userId, $instance);
+
+            return null;
+        }
+
+        if ($changed) {
+            self::persistRecord($userId, $instance, $record);
+        }
+
+        return $record;
     }
 
-    public static function write(int $userId, string $instance, string $alias, array $state, int $rev): void
+    public static function create(int $userId, string $instance, string $alias, array $state, int $rev): bool
     {
-        self::repository()->put(
+        $record = self::newRecord($alias, $state, $rev);
+
+        return self::repository()->add(
             self::key($userId, $instance),
-            ['alias' => $alias, 'state' => $state, 'rev' => $rev],
-            now()->addMinutes(self::ttl())
+            $record,
+            Carbon::createFromTimestamp($record['expires_at']),
         );
+    }
+
+    public static function update(int $userId, string $instance, string $alias, array $state, int $rev): bool
+    {
+        $stored = self::repository()->get(self::key($userId, $instance));
+
+        if (! is_array($stored)) {
+            return false;
+        }
+
+        [$record] = self::normalize($stored);
+
+        if (self::isExpired($record)) {
+            self::forget($userId, $instance);
+
+            return false;
+        }
+
+        $record['alias'] = $alias;
+        $record['state'] = $state;
+        $record['rev'] = $rev;
+        $record = self::renewRecord($record);
+
+        return self::persistRecord($userId, $instance, $record);
+    }
+
+    /**
+     * 驗證失敗代表使用者仍在操作。只延長生命週期，不碰狀態或 revision。
+     *
+     * @return array{alias: string, state: array, rev: int, created_at: int, renewed_at: int, expires_at: int, absolute_expires_at: int}|null
+     */
+    public static function renew(int $userId, string $instance): ?array
+    {
+        $record = self::read($userId, $instance);
+
+        if ($record === null) {
+            return null;
+        }
+
+        $renewed = self::renewRecord($record);
+
+        if ($renewed !== $record) {
+            self::persistRecord($userId, $instance, $renewed);
+        }
+
+        return $renewed;
     }
 
     public static function forget(int $userId, string $instance): void
     {
         self::repository()->forget(self::key($userId, $instance));
+    }
+
+    /**
+     * @return array{alias: string, state: array, rev: int, created_at: int, renewed_at: int, expires_at: int, absolute_expires_at: int}
+     */
+    protected static function newRecord(string $alias, array $state, int $rev): array
+    {
+        $now = now()->timestamp;
+        $absoluteExpiry = now()->addMinutes(self::maxLifetimeMinutes())->timestamp;
+
+        return [
+            'alias' => $alias,
+            'state' => $state,
+            'rev' => $rev,
+            'created_at' => $now,
+            'renewed_at' => $now,
+            'expires_at' => min(now()->addMinutes(self::idleMinutes())->timestamp, $absoluteExpiry),
+            'absolute_expires_at' => $absoluteExpiry,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     * @return array{0: array{alias: string, state: array, rev: int, created_at: int, renewed_at: int, expires_at: int, absolute_expires_at: int}, 1: bool}
+     */
+    protected static function normalize(array $record): array
+    {
+        $normalized = $record;
+        $now = now()->timestamp;
+        $createdAt = self::timestamp($record['created_at'] ?? null, $now);
+        $absoluteExpiry = self::timestamp(
+            $record['absolute_expires_at'] ?? null,
+            Carbon::createFromTimestamp($createdAt)->addMinutes(self::maxLifetimeMinutes())->timestamp,
+        );
+
+        $normalized['alias'] = (string) ($record['alias'] ?? '');
+        $normalized['state'] = is_array($record['state'] ?? null) ? $record['state'] : [];
+        $normalized['rev'] = (int) ($record['rev'] ?? 0);
+        $normalized['created_at'] = $createdAt;
+        $normalized['renewed_at'] = self::timestamp($record['renewed_at'] ?? null, $createdAt);
+        $normalized['expires_at'] = self::timestamp(
+            $record['expires_at'] ?? null,
+            min(now()->addMinutes(self::idleMinutes())->timestamp, $absoluteExpiry),
+        );
+        $normalized['absolute_expires_at'] = $absoluteExpiry;
+
+        return [$normalized, $normalized !== $record];
+    }
+
+    protected static function timestamp(mixed $value, int $fallback): int
+    {
+        return is_numeric($value) ? (int) $value : $fallback;
+    }
+
+    /** @param array{expires_at: int, absolute_expires_at: int} $record */
+    protected static function isExpired(array $record): bool
+    {
+        $now = now()->timestamp;
+
+        return $now >= $record['expires_at'] || $now >= $record['absolute_expires_at'];
+    }
+
+    /**
+     * @template T of array{renewed_at: int, expires_at: int, absolute_expires_at: int}
+     *
+     * @param  T  $record
+     * @return T
+     */
+    protected static function renewRecord(array $record): array
+    {
+        $now = now()->timestamp;
+
+        if ($now - $record['renewed_at'] < self::renewIntervalSeconds()) {
+            return $record;
+        }
+
+        $record['renewed_at'] = $now;
+        $record['expires_at'] = min(
+            now()->addMinutes(self::idleMinutes())->timestamp,
+            $record['absolute_expires_at'],
+        );
+
+        return $record;
+    }
+
+    /**
+     * @param  array{expires_at: int}  $record
+     */
+    protected static function persistRecord(int $userId, string $instance, array $record): bool
+    {
+        return self::repository()->put(
+            self::key($userId, $instance),
+            $record,
+            Carbon::createFromTimestamp($record['expires_at']),
+        );
     }
 }

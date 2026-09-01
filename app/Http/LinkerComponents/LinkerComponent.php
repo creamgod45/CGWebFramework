@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use ReflectionMethod;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -406,9 +407,9 @@ abstract class LinkerComponent
 
     /* 快照 -------------------------------------------------------------- */
 
-    public function persist(int $userId): void
+    public function persist(int $userId): bool
     {
-        InstanceStore::write($userId, $this->instance, static::$alias, $this->state, $this->rev);
+        return InstanceStore::update($userId, $this->instance, static::$alias, $this->state, $this->rev);
     }
 
     /**
@@ -420,7 +421,9 @@ abstract class LinkerComponent
         $component = new static;
         $component->instance = InstanceStore::newId();
         $component->mount($params);
-        $component->persist($userId);
+        if (! InstanceStore::create($userId, $component->instance, static::$alias, $component->state, $component->rev)) {
+            throw new RuntimeException('無法建立 Linker 實例');
+        }
 
         return $component;
     }

@@ -61,7 +61,14 @@ class LinkerController extends Controller
         // 只有成功才推進版本號 —— 失敗的呼叫不該讓其他分頁的 rev 失效
         if ($response->ok) {
             $component->rev++;
-            $component->persist($userId);
+
+            if (! $component->persist($userId)) {
+                return $this->reply(LinkerResponse::expired(), $instance, 0, 409);
+            }
+        } elseif ($response->kind === LinkerResponse::KIND_VALIDATION) {
+            if (InstanceStore::renew($userId, $instance) === null) {
+                return $this->reply(LinkerResponse::expired(), $instance, 0, 409);
+            }
         }
 
         return $this->reply($response, $instance, $component->rev);

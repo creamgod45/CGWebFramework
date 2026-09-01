@@ -20,15 +20,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | 實例存活時間（分鐘）
+    | Stateful 實例存活時間
     |--------------------------------------------------------------------------
     |
-    | 每次呼叫成功會續期。放棄的流程沒有人會來收，只能靠這個過期。
-    | 調長要考慮的是記憶體，不是安全 —— 實例本身不含權限資訊。
+    | 使用中實例只在 renew_interval_seconds 到期後續約，避免每個操作都寫
+    | Cache。續約後從當下重新計算 idle 時間，但永遠不超過首次建立後的
+    | max_lifetime_minutes。
+    |
+    | LINKER_TTL_MINUTES 是舊設定，保留作 idle_minutes 的遷移 fallback。
     |
     */
 
-    'ttl' => (int) env('LINKER_TTL_MINUTES', 30),
+    'stateful' => [
+        'idle_minutes' => (int) env('LINKER_STATEFUL_IDLE_MINUTES', env('LINKER_TTL_MINUTES', 30)),
+        'renew_interval_seconds' => (int) env('LINKER_STATEFUL_RENEW_INTERVAL_SECONDS', 90),
+        'max_lifetime_minutes' => (int) env('LINKER_STATEFUL_MAX_LIFETIME_MINUTES', 480),
+    ],
 
     /*
     |--------------------------------------------------------------------------
