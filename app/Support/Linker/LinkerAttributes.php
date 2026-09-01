@@ -11,13 +11,12 @@ use InvalidArgumentException;
  *
  *   <div class="customer-page" @linker('customer')>
  *
- * 產出：
+ * Stateful 產出：
  *   data-linker="customer"
  *   data-linker-instance="9f2c…"
  *   data-linker-rev="0"
  *
- * 掛載會真的建立一個伺服器端實例（寫進 cache，TTL 30 分鐘），
- * 所以這個 directive 有副作用 —— 一個容器只能寫一次。
+ * Stateless 產出 alias、mode 與 temporary signed URL，不建立伺服器端實例。
  *
  * 值一律過 e()，理由與 RenderAttributes::bag() 相同：屬性值常常來自
  * 使用者資料，沒逃逸就是斷屬性注入。
@@ -39,6 +38,20 @@ class LinkerAttributes
 
         if ($userId === 0) {
             throw new InvalidArgumentException('@linker 需要登入的使用者');
+        }
+
+        if (LinkerRegistry::mode($alias) === LinkerMode::Stateless) {
+            if ($params !== []) {
+                throw new InvalidArgumentException(
+                    '@linker Stateless 模式不支援掛載參數；請改由可驗證的呼叫參數傳遞範圍'
+                );
+            }
+
+            return new HtmlString(implode(' ', [
+                'data-linker="'.e($alias).'"',
+                'data-linker-mode="'.LinkerMode::Stateless->value.'"',
+                'data-linker-url="'.e(StatelessLinkerToken::issue($alias, $userId)).'"',
+            ]));
         }
 
         $component = $class::mountNew($userId, $params);

@@ -51,6 +51,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Stateless capability lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Stateless transport keeps no Linker record. Its signed URL uses a sliding
+    | idle expiry, capped by an immutable absolute expiry carried in signature.
+    |
+    */
+
+    'stateless' => [
+        'idle_minutes' => (int) env('LINKER_STATELESS_IDLE_MINUTES', 30),
+        'max_lifetime_minutes' => (int) env('LINKER_STATELESS_MAX_LIFETIME_MINUTES', 480),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | 來源網址白名單
     |--------------------------------------------------------------------------
     |
