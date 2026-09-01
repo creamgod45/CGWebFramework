@@ -6,6 +6,7 @@ use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
 use App\Support\Linker\InstanceStore;
+use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,10 +22,12 @@ use Throwable;
 /**
  * Linker 元件：一組可以被前端具名呼叫的業務方法。
  *
- * 模型是 **RPC + 伺服器端狀態**，不是狀態往返：
+ * 元件用 mode() 宣告 transport 模式，預設是 Stateful。模式差異由 transport
+ * 層處理；元件本身只宣告可呼叫的業務方法，兩種模式共用相同 dispatch contract。
+ *
+ * Stateful 模式是 **RPC + 伺服器端狀態**，不是狀態往返：
  *   - 前端只拿一個不透明的 instance id，看不到也改不到狀態
- *   - 因此不需要 HMAC 簽章、不需要 hydrate/dehydrate、不怕欄位被竄改
- *   - 步驟型流程（精靈）天然安全：第 5 步的 guard 在伺服器，跳不過去
+ *   - 步驟型流程（精靈）的 guard 在伺服器，不能由前端跳過
  *
  * 元件**不回 HTML、不碰 DOM**。回的是：
  *   data     —— 寫進客戶端狀態存放區，由既有的 data-state-* 自己上畫
@@ -37,6 +40,11 @@ abstract class LinkerComponent
 {
     /** 前端用的別名，同時是 LinkerRegistry 的 key */
     public static string $alias = '';
+
+    public static function mode(): LinkerMode
+    {
+        return LinkerMode::Stateful;
+    }
 
     /** 這個實例的 uuid。mount 時產生，之後每次呼叫都帶著 */
     public string $instance = '';

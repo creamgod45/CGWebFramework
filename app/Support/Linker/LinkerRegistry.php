@@ -18,6 +18,9 @@ class LinkerRegistry
     /** @var array<string, class-string<LinkerComponent>> */
     protected static array $components = [];
 
+    /** @var array<string, LinkerMode> */
+    protected static array $modes = [];
+
     /** @param class-string<LinkerComponent> $class */
     public static function register(string $alias, string $class): void
     {
@@ -29,7 +32,14 @@ class LinkerRegistry
             throw new InvalidArgumentException("別名要用 camelCase：{$alias}");
         }
 
+        $mode = $class::mode();
+
+        if (isset(self::$modes[$alias]) && self::$modes[$alias] !== $mode) {
+            throw new InvalidArgumentException("Linker 別名 {$alias} 已註冊為 ".self::$modes[$alias]->value.' 模式，不能改為 '.$mode->value);
+        }
+
         self::$components[$alias] = $class;
+        self::$modes[$alias] = $mode;
     }
 
     /**
@@ -63,6 +73,11 @@ class LinkerRegistry
         return self::$components[$alias] ?? null;
     }
 
+    public static function mode(string $alias): ?LinkerMode
+    {
+        return self::$modes[$alias] ?? null;
+    }
+
     /** @return array<string, class-string<LinkerComponent>> */
     public static function all(): array
     {
@@ -72,5 +87,6 @@ class LinkerRegistry
     public static function flush(): void
     {
         self::$components = [];
+        self::$modes = [];
     }
 }
