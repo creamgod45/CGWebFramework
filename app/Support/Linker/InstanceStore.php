@@ -2,10 +2,13 @@
 
 namespace App\Support\Linker;
 
-use Illuminate\Contracts\Cache\Repository;
+use Closure;
+use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * 元件實例的伺服器端狀態。
@@ -52,9 +55,73 @@ class InstanceStore
         return max(1, (int) config('linker.stateful.max_lifetime_minutes', 480));
     }
 
+    protected static function lockSafetySeconds(): int
+    {
+        return max(1, (int) config('linker.stateful.lock_safety_seconds', 60));
+    }
+
+    protected static function lockWaitSeconds(): int
+    {
+        return max(0, (int) config('linker.stateful.lock_wait_seconds', 3));
+    }
+
     protected static function key(int $userId, string $instance): string
     {
         return "linker:{$userId}:{$instance}";
+    }
+
+    public static function lockName(int $userId, string $instance): string
+    {
+        return "linker:dispatch:{$userId}:{$instance}";
+    }
+
+    public static function lockLeaseSeconds(?int $userId = null, ?string $instance = null): int
+    {
+        $currentDispatchableSeconds = min(self::idleMinutes(), self::maxLifetimeMinutes()) * 60;
+        $persistedDispatchableSeconds = 0;
+
+        if ($userId !== null && $instance !== null) {
+            $record = self::repository()->get(self::key($userId, $instance));
+            $expiresAt = null;
+            $absoluteExpiresAt = null;
+
+            if (is_array($record)) {
+                $expiresAt = $record['expires_at'] ?? null;
+                $absoluteExpiresAt = $record['absolute_expires_at'] ?? null;
+            }
+
+            if (isset($expiresAt, $absoluteExpiresAt) && is_numeric($expiresAt) && is_numeric($absoluteExpiresAt)) {
+                $persistedDispatchableSeconds = max(
+                    0,
+                    min((int) $expiresAt, (int) $absoluteExpiresAt) - now()->timestamp,
+                );
+            }
+        }
+
+        return max($currentDispatchableSeconds, $persistedDispatchableSeconds) + self::lockSafetySeconds();
+    }
+
+    /**
+     * Serialize one stateful instance's complete read-dispatch-write cycle.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public static function synchronized(int $userId, string $instance, Closure $callback): mixed
+    {
+        $repository = self::repository();
+
+        if (! $repository->getStore() instanceof LockProvider) {
+            $configuredStore = config('linker.store') ?: config('cache.default');
+
+            throw new RuntimeException("Linker cache store [{$configuredStore}] does not support atomic locks.");
+        }
+
+        return $repository
+            ->lock(self::lockName($userId, $instance), self::lockLeaseSeconds($userId, $instance))
+            ->block(self::lockWaitSeconds(), $callback);
     }
 
     public static function newId(): string

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LinkerRequest;
 use App\Support\Linker\InstanceStore;
+use App\Support\Linker\LinkerDispatchResult;
 use App\Support\Linker\LinkerRegistry;
 use App\Support\Linker\LinkerResponse;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -32,46 +34,61 @@ class LinkerController extends Controller
             return $this->reply(LinkerResponse::policy(), $instance, 0, 404);
         }
 
-        $record = InstanceStore::read($userId, $instance);
+        $suppliedRevision = (int) $request->integer('rev');
 
-        // 過期是正常流程不是錯誤：TTL 到了、換人登入、重開瀏覽器都會走到這
-        if ($record === null || $record['alias'] !== $alias) {
-            return $this->reply(LinkerResponse::expired(), $instance, 0, 409);
+        try {
+            $result = InstanceStore::synchronized(
+                $userId,
+                $instance,
+                function () use ($alias, $class, $instance, $request, $suppliedRevision, $userId): LinkerDispatchResult {
+                    $record = InstanceStore::read($userId, $instance);
+
+                    // 過期是正常流程不是錯誤：TTL 到了、換人登入、重開瀏覽器都會走到這
+                    if ($record === null || $record['alias'] !== $alias) {
+                        return new LinkerDispatchResult(LinkerResponse::expired(), 0, 409);
+                    }
+
+                    // 樂觀鎖：比較與後續寫入必須在同一把鎖裡，否則兩個相同 rev 都可能成功
+                    if ($suppliedRevision !== $record['rev']) {
+                        return new LinkerDispatchResult(LinkerResponse::conflict(), $record['rev'], 409);
+                    }
+
+                    $component = new $class;
+                    $component->instance = $instance;
+                    $component->rev = $record['rev'];
+                    $component->fillState($record['state']);
+                    $component->booted();
+
+                    $response = $component->dispatch(
+                        $request->string('method')->toString(),
+                        (array) $request->input('args', []),
+                        $userId,
+                    );
+
+                    // 只有成功才推進版本號 —— 失敗的呼叫不該讓其他分頁的 rev 失效
+                    if ($response->ok) {
+                        $component->rev++;
+
+                        if (! $component->persist($userId)) {
+                            return new LinkerDispatchResult(LinkerResponse::expired(), 0, 409);
+                        }
+                    } elseif ($response->kind === LinkerResponse::KIND_VALIDATION) {
+                        if (InstanceStore::renew($userId, $instance) === null) {
+                            return new LinkerDispatchResult(LinkerResponse::expired(), 0, 409);
+                        }
+                    }
+
+                    return new LinkerDispatchResult($response, $component->rev);
+                },
+            );
+        } catch (LockTimeoutException) {
+            $result = new LinkerDispatchResult(
+                LinkerResponse::service(__('linker.busy')),
+                $suppliedRevision,
+            );
         }
 
-        // 樂觀鎖：前端帶著自己知道的 rev 來，不合代表中間有別的請求改過
-        $rev = (int) $request->integer('rev');
-
-        if ($rev !== $record['rev']) {
-            return $this->reply(LinkerResponse::conflict(), $instance, $record['rev'], 409);
-        }
-
-        $component = new $class;
-        $component->instance = $instance;
-        $component->rev = $record['rev'];
-        $component->fillState($record['state']);
-        $component->booted();
-
-        $response = $component->dispatch(
-            $request->string('method')->toString(),
-            (array) $request->input('args', []),
-            $userId,
-        );
-
-        // 只有成功才推進版本號 —— 失敗的呼叫不該讓其他分頁的 rev 失效
-        if ($response->ok) {
-            $component->rev++;
-
-            if (! $component->persist($userId)) {
-                return $this->reply(LinkerResponse::expired(), $instance, 0, 409);
-            }
-        } elseif ($response->kind === LinkerResponse::KIND_VALIDATION) {
-            if (InstanceStore::renew($userId, $instance) === null) {
-                return $this->reply(LinkerResponse::expired(), $instance, 0, 409);
-            }
-        }
-
-        return $this->reply($response, $instance, $component->rev);
+        return $this->reply($result->response, $instance, $result->revision, $result->status);
     }
 
     protected function reply(LinkerResponse $response, string $instance, int $rev, int $status = 200): JsonResponse

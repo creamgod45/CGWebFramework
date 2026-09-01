@@ -27,14 +27,26 @@ return [
     | Cache。續約後從當下重新計算 idle 時間，但永遠不超過首次建立後的
     | max_lifetime_minutes。
     |
-    | LINKER_TTL_MINUTES 是舊設定，保留作 idle_minutes 的遷移 fallback。
-    |
-    */
+     | LINKER_TTL_MINUTES 是舊設定，保留作 idle_minutes 的遷移 fallback。
+     |
+     | 每個 instance 的 read → dispatch → write 共用原子鎖。鎖的 lease 從
+     | 真正取得鎖時開始，覆蓋目前一個完整的合法 idle 視窗，以及既有 record
+     | 剩餘可操作時間（expires_at 與 absolute_expires_at 中較短者）兩者較長
+     | 的時間，再加 safety。這可涵蓋等待期間續約、legacy metadata 補齊，及
+     | 部署後縮短 lifetime 設定但舊 record 仍合法的情況。從取得鎖時計算，
+     | lease = max(目前合法視窗, 既有 record 剩餘可操作時間) + safety；程序
+     | 崩潰後，鎖的最長殘留時間也由這個公式限制。
+     | lock_wait_seconds 到期時回傳 service，不執行方法。Stateful store 必須
+     | 實作 Laravel LockProvider。
+     |
+     */
 
     'stateful' => [
         'idle_minutes' => (int) env('LINKER_STATEFUL_IDLE_MINUTES', env('LINKER_TTL_MINUTES', 30)),
         'renew_interval_seconds' => (int) env('LINKER_STATEFUL_RENEW_INTERVAL_SECONDS', 90),
         'max_lifetime_minutes' => (int) env('LINKER_STATEFUL_MAX_LIFETIME_MINUTES', 480),
+        'lock_safety_seconds' => (int) env('LINKER_STATEFUL_LOCK_SAFETY_SECONDS', 60),
+        'lock_wait_seconds' => (int) env('LINKER_STATEFUL_LOCK_WAIT_SECONDS', 3),
     ],
 
     /*
