@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LinkerRequest;
 use App\Support\Linker\InstanceStore;
 use App\Support\Linker\LinkerDispatchResult;
+use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerRegistry;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -30,7 +31,7 @@ class LinkerController extends Controller
         $class = LinkerRegistry::resolve($alias);
 
         // 別名表是白名單。前端連類別存不存在都不知道
-        if ($class === null) {
+        if ($class === null || LinkerRegistry::mode($alias) !== LinkerMode::Stateful) {
             return $this->reply(LinkerResponse::policy(), $instance, 0, 404);
         }
 

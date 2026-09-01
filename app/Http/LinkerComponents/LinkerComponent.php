@@ -124,6 +124,20 @@ abstract class LinkerComponent
      */
     public function dispatch(string $method, array $args, int $userId): LinkerResponse
     {
+        return $this->dispatchWithLifecycle(
+            $method,
+            $args,
+            $userId,
+            static::mode() === LinkerMode::Stateless,
+        );
+    }
+
+    private function dispatchWithLifecycle(
+        string $method,
+        array $args,
+        int $userId,
+        bool $bootAcceptedCall,
+    ): LinkerResponse {
         if (! $this->passesRefererCheck()) {
             return LinkerResponse::policy(__('linker.referer'));
         }
@@ -147,15 +161,23 @@ abstract class LinkerComponent
         $computable = $this->attribute($reflection, Computable::class);
 
         try {
+            // Stateful transport already boots after hydration in its controller.
+            // Stateless boots every accepted call, including a computed-cache hit.
+            if ($bootAcceptedCall) {
+                $this->booted();
+            }
+
+            $invoke = fn (): mixed => $reflection->invoke($this, $validated);
+
             if ($computable?->cache) {
                 return Cache::remember(
                     $this->cacheKey($method, $validated, $userId),
                     $computable->seconds,
-                    fn () => $reflection->invoke($this, $validated)
+                    $invoke,
                 );
             }
 
-            return $reflection->invoke($this, $validated);
+            return $invoke();
         } catch (HttpExceptionInterface $e) {
             // 業務程式碼裡的 abort()（例如 claimUploadedFile 擋掉別人的檔案）
             // 要翻成前端認得的 kind，不能一律變成 fatal

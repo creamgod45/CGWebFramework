@@ -11,6 +11,7 @@ use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
+use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
@@ -81,8 +82,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:120,1')
         ->name('linker.call');
 
-    // Phase 5 replaces this inert target with stateless dispatch behavior.
-    Route::post('linker/stateless/{alias}/call', static fn () => abort(501))
+    Route::post('linker/stateless/{alias}/call', StatelessLinkerController::class)
+        ->middleware('throttle:120,1')
         ->name(StatelessLinkerToken::ROUTE_NAME);
 
     Route::prefix('ticket')->group(function () {
