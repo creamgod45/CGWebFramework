@@ -321,6 +321,33 @@ flowchart LR
 - 送過去的 `params` 一律當使用者輸入處理。
 - `@renderObject` 是**開發期的邊界，不是資安機制** —— 使用者當然可以自己加屬性。它的價值是「看模板就知道這塊被允許做什麼」與擋掉手滑。真正的把關永遠在伺服器。
 
+### 6.1 片段指紋（內容沒變就不送 HTML）
+
+```
+第一次  POST /render-blade { name, method, params }
+        ← { html: "…", fingerprint: "a3f9…", key: "…" }
+
+第二次  POST /render-blade { name, method, params, fingerprint: "a3f9…" }
+        ← { unchanged: true, fingerprint: "a3f9…", key: "…" }     沒有 html
+```
+
+**客戶端不算 hash。** 指紋是伺服器發的不透明 token，前端只負責存與回送 —— 兩邊各自實作演算法的話換一邊就壞，而症狀是「永遠不會 unchanged」，白白多送 HTML 而沒有人會發現。
+
+| 省 | 不省 |
+|---|---|
+| HTML 位元組、一次 DOM 覆蓋（焦點與捲動不會掉） | **伺服器的渲染** —— 要先算出 HTML 才知道有沒有變 |
+
+規則：
+
+- 指紋算在**最終送出的字串**上（`HtmlMinifier` 之後）。算壓縮前的話兩邊比的是不同字串。
+- **只有 `components` 有指紋。** `toast` 每次都要長出新節點，回 `unchanged` 等於通知不見了。
+- 客戶端把指紋存在**注入點元素**上（`WeakMap`），而且要連 `target|name|method|params` 的簽章一起對。少了簽章，換了篩選條件卻收到 `unchanged`，畫面會停在舊資料上而且不會報錯。
+- `unchanged` 時**不跑 `activate()`**。裡面的 `runScripts()` 不是冪等的，DOM 沒動卻把片段裡的 inline script 再執行一次是憑空製造 bug。事件照發，帶 `unchanged: true`。
+- `unchanged` 照樣發新的一次性 `key` —— 這次呼叫一樣消耗掉一個。
+- kill switch：`APP_RENDER_BLADE_FINGERPRINT=false`。
+
+**含 `@linker` 的片段永遠不會 unchanged。** 那個 directive 每渲染一次就發一個新的 instance uuid，HTML 必然不同。這不是 bug —— 掛載點本來就該放在不會被重畫的外層，重畫的是內層。某個片段從來沒命中過的話，先看它是不是自己掛了一個 `@linker`。
+
 ---
 
 ## 已知缺口
