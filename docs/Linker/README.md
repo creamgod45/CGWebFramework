@@ -235,6 +235,18 @@ LinkerRegistry::registerMany([
 ])>
 ```
 
+同一個 directive 也能直接放在 Blade 元件，不需要替元件新增 linker prop：
+
+```blade
+<x-forms.input-text name="keyword" @linkerBind([
+    ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
+    ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
+]) />
+```
+
+元件要像一般 Blade 元件一樣把 `{{ $attributes }}` 輸出到實際 HTML 元素。
+若元件刻意丟棄外部屬性，`class`、`data-*` 與 `@linkerBind` 都不會被轉送。
+
 每一組都可以有自己的 `args` / `value` / `extra` / `debounce` / `confirm` / `prevent`。
 單組觸發**繼續用純量屬性**就好，不需要為它包一層陣列。
 

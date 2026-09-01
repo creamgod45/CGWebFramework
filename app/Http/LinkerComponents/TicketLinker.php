@@ -238,6 +238,7 @@ class TicketLinker extends LinkerComponent
                 'target' => '#ticket-wizard-host',
                 'name' => TicketController::class,
                 'params' => ['mode' => 'form', 'variant' => 'server'],
+                'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#ticket-list-results',
@@ -313,6 +314,7 @@ class TicketLinker extends LinkerComponent
                 'target' => '#ticket-quick-wizard-host',
                 'name' => TicketController::class,
                 'params' => ['mode' => 'form', 'variant' => 'local'],
+                'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#ticket-list-results',
@@ -333,6 +335,7 @@ class TicketLinker extends LinkerComponent
                 'target' => '#ticket-wizard-host',
                 'name' => TicketController::class,
                 'params' => ['mode' => 'form', 'variant' => 'server'],
+                'fresh' => true,
             ]);
     }
 

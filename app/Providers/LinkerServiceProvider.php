@@ -8,6 +8,7 @@ use App\Http\LinkerComponents\IssueLinker;
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\LinkerComponents\TicketLinker;
 use App\Support\Linker\LinkerAction;
+use App\Support\Linker\LinkerBladeComponentAttributes;
 use App\Support\Linker\LinkerRegistry;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
@@ -79,7 +80,7 @@ class LinkerServiceProvider extends ServiceProvider
             'form.reset' => ['target' => 'string?'],
             'state.set' => ['scope' => 'string', 'key' => 'string', 'value' => 'mixed'],
             'state.clear' => ['scope' => 'string'],
-            'render.fragment' => ['target' => 'string', 'name' => 'string', 'params' => 'array?'],
+            'render.fragment' => ['target' => 'string', 'name' => 'string', 'params' => 'array?', 'fresh' => 'bool?'],
             'render.page' => ['name' => 'string', 'params' => 'array?', 'url' => 'string?'],
             'ui.toast' => ['level' => 'string', 'message' => 'string'],
             'ui.test' => ['level' => 'string', 'message' => 'string'],
@@ -97,6 +98,11 @@ class LinkerServiceProvider extends ServiceProvider
 
     protected function registerBladeDirectives(): void
     {
+        $componentAttributes = new LinkerBladeComponentAttributes;
+
+        Blade::prepareStringsForCompilationUsing($componentAttributes->prepare(...));
+        Blade::precompiler($componentAttributes->restore(...));
+
         /*
          * 掛載點。會真的建立一個伺服器端實例（cache，TTL 見 config/linker.php），
          * 所以一個容器只能寫一次：
@@ -115,6 +121,9 @@ class LinkerServiceProvider extends ServiceProvider
          *       ['on' => 'input', 'call' => 'preview', 'debounce' => 300, 'args' => 'keyword'],
          *       ['on' => 'blur',  'call' => 'commit',  'args' => 'form'],
          *   ])>
+         *
+         * 同一寫法可直接放進會轉送 $attributes 的 <x-*> 元件；上面的 compiler
+         * hooks 會先把它改成元件 parser 認得的 bound data-linker-bind。
          *
          * 單組觸發用純量屬性就好（data-linker-call="…"）。
          */

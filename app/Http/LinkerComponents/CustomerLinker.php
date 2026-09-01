@@ -118,10 +118,12 @@ class CustomerLinker extends LinkerComponent
         $this->set('editing', (int) $args['id']);
 
         return $this->ok(['editing' => (int) $args['id'], 'mode' => 'edit'])
-            ->call('render.fragment', [
+            ->call('state.clear', ['scope' => 'customerForm'])
+            ->then('render.fragment', [
                 'target' => '#customer-form-host',
                 'name' => \App\Http\Controllers\CustomerController::class,
                 'params' => ['id' => (string) $args['id']],
+                'fresh' => true,
             ])
             ->then('dom.scrollTo', ['target' => '#customer-form-host'])
             ->then('form.focus', ['target' => '[name=name]']);
@@ -134,10 +136,12 @@ class CustomerLinker extends LinkerComponent
         $this->set('editing', null);
 
         return $this->ok(['editing' => null, 'mode' => 'create'])
-            ->call('render.fragment', [
+            ->call('state.clear', ['scope' => 'customerForm'])
+            ->then('render.fragment', [
                 'target' => '#customer-form-host',
                 'name' => \App\Http\Controllers\CustomerController::class,
                 'params' => [],
+                'fresh' => true,
             ]);
     }
 
@@ -227,6 +231,7 @@ class CustomerLinker extends LinkerComponent
                 'target' => '#customer-form-host',
                 'name' => \App\Http\Controllers\CustomerController::class,
                 'params' => [],
+                'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#customer-list-results',

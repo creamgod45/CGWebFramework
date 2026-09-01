@@ -8,7 +8,7 @@ Route::get('/', function () {
     return view('welcome');
 })->name('welcome');
 
-//Route::get('/render-demo', [\App\Http\Controllers\RenderDemoController::class, 'index'])->name('render.demo');
+Route::get('/render-demo', [\App\Http\Controllers\RenderDemoController::class, 'index'])->name('render.demo');
 
 /*
  * 計算機 demo：狀態存放區 + 宣告式綁定 + 授權邊界的實測頁。

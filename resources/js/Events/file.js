@@ -20,7 +20,7 @@ const HOST = '#file-form-host';
 
 const host = () => document.querySelector(HOST);
 
-function swapForm(params) {
+function swapForm(params, force = false) {
     const container = host();
 
     if (!container) {
@@ -34,6 +34,7 @@ function swapForm(params) {
         target: HOST,
         params: params,
         element: container,
+        force: force,
     }).then((root) => {
         container.scrollIntoView({ behavior: 'smooth', block: 'start' });
         container.querySelector('[name="original_name"]')?.focus();
@@ -93,7 +94,7 @@ export const FileResetEvent = make('fileReset', function (element) {
     this.lock(element, true);
 
     // 不帶 id 就是上傳模式
-    return swapForm({}).finally(() => this.lock(element, false));
+    return swapForm({}, true).finally(() => this.lock(element, false));
 });
 
 /* 送出 ------------------------------------------------------------- */

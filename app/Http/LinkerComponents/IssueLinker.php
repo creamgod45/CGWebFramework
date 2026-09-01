@@ -90,10 +90,12 @@ class IssueLinker extends LinkerComponent
         $this->set('editing', (int) $args['id']);
 
         return $this->ok(['editing' => (int) $args['id']])
-            ->call('render.fragment', [
+            ->call('state.clear', ['scope' => 'issueForm'])
+            ->then('render.fragment', [
                 'target' => '#issue-form-host',
                 'name' => IssueController::class,
                 'params' => ['mode' => 'form', 'id' => (string) $args['id']],
+                'fresh' => true,
             ])
             ->then('dom.scrollTo', ['target' => '#issue-form-host'])
             ->then('form.focus', ['target' => '[name=subject]']);
@@ -105,10 +107,12 @@ class IssueLinker extends LinkerComponent
         $this->set('editing', null);
 
         return $this->ok(['editing' => null])
-            ->call('render.fragment', [
+            ->call('state.clear', ['scope' => 'issueForm'])
+            ->then('render.fragment', [
                 'target' => '#issue-form-host',
                 'name' => IssueController::class,
                 'params' => ['mode' => 'form'],
+                'fresh' => true,
             ]);
     }
 
@@ -174,6 +178,7 @@ class IssueLinker extends LinkerComponent
                 'target' => '#issue-form-host',
                 'name' => IssueController::class,
                 'params' => ['mode' => 'form'],
+                'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#issue-list-results',

@@ -342,6 +342,8 @@ flowchart LR
 - 指紋算在**最終送出的字串**上（`HtmlMinifier` 之後）。算壓縮前的話兩邊比的是不同字串。
 - **只有 `components` 有指紋。** `toast` 每次都要長出新節點，回 `unchanged` 等於通知不見了。
 - 客戶端把指紋存在**注入點元素**上（`WeakMap`），而且要連 `target|name|method|params` 的簽章一起對。少了簽章，換了篩選條件卻收到 `unchanged`，畫面會停在舊資料上而且不會報錯。
+- 指紋只證明「伺服器這次產生的 HTML 與上次相同」，不證明目前 live DOM 或客戶端狀態仍相同。表單重設、存檔成功、精靈重開等需要重新執行 `data-state-init` 的流程，`render.fragment` 必須帶 `fresh: true`；直接呼叫 `renderBlade` 則帶 `force: true`。客戶端會略過舊指紋，取得完整 HTML 並重新跑 `activate()`。
+- `fresh` **只管 DOM 生命週期，不會清狀態**。要載入伺服器標準值或空白表單時，先執行 `state.clear` 再 `fresh`；否則 `data-state-bind` 仍會把命名空間裡的舊值寫回新 DOM。
 - `unchanged` 時**不跑 `activate()`**。裡面的 `runScripts()` 不是冪等的，DOM 沒動卻把片段裡的 inline script 再執行一次是憑空製造 bug。事件照發，帶 `unchanged: true`。
 - `unchanged` 照樣發新的一次性 `key` —— 這次呼叫一樣消耗掉一個。
 - kill switch：`APP_RENDER_BLADE_FINGERPRINT=false`。

@@ -234,6 +234,12 @@ it('本地版送出成功會關掉自己那個視窗', function () {
 
     expect($pipeline->firstWhere('fn', 'state.set')['args'])
         ->toMatchArray(['scope' => 'ticketList', 'key' => 'quickTicket', 'value' => false]);
+
+    $wizardRender = $pipeline->first(fn (array $step) => $step['fn'] === 'render.fragment'
+        && $step['args']['target'] === '#ticket-quick-wizard-host'
+    );
+
+    expect($wizardRender['args']['fresh'])->toBeTrue();
 });
 
 it('送出成功會關掉彈出視窗並重畫清單', function () {
@@ -250,5 +256,23 @@ it('送出成功會關掉彈出視窗並重畫清單', function () {
     expect($pipeline->firstWhere('fn', 'state.set')['args'])
         ->toMatchArray(['scope' => 'ticketList', 'key' => 'newTicket', 'value' => false]);
 
-    expect($pipeline->pluck('fn')->all())->toContain('render.fragment');
+    $wizardRender = $pipeline->first(fn (array $step) => $step['fn'] === 'render.fragment'
+        && $step['args']['target'] === '#ticket-wizard-host'
+    );
+
+    expect($wizardRender['args']['fresh'])->toBeTrue()
+        ->and($pipeline->pluck('fn')->all())->toContain('render.fragment');
+});
+
+it('重新開始會強制重新掛載精靈', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $pipeline = collect(wizard($user)->dispatch('restart', [], $user->id)->toArray()['pipeline']);
+
+    $wizardRender = $pipeline->first(fn (array $step) => $step['fn'] === 'render.fragment'
+        && $step['args']['target'] === '#ticket-wizard-host'
+    );
+
+    expect($wizardRender['args']['fresh'])->toBeTrue();
 });

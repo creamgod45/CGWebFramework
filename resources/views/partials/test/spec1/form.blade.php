@@ -109,7 +109,7 @@
                             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-400">$</span>
 
                             <input type="number" name="number" min="0" step="1000"
-                                   data-state-bind="number"
+                                   data-state-bind="output"
                                    data-linker-call="pow"
                                    data-linker-on="input"
                                    data-linker-debounce="400"

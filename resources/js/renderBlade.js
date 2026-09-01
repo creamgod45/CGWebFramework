@@ -308,7 +308,9 @@ export function renderBlade(options) {
     const signature = signatureOf(config);
     const known = knownFingerprint(busyHost, signature);
 
-    if (known) {
+    // fresh/force 表示呼叫者需要重新掛載元件，不只需要相同 HTML。
+    // 不送舊指紋，伺服器便會回完整內容，activate() 也會重新執行。
+    if (known && !config.force) {
         body.append('fingerprint', known);
     }
 

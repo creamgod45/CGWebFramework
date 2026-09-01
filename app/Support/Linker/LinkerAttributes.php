@@ -74,6 +74,15 @@ class LinkerAttributes
      */
     public static function bind(array $bindings): HtmlString
     {
+        return new HtmlString('data-linker-bind="'.e(self::bindingValue($bindings)).'"');
+    }
+
+    /**
+     * 給 Blade component bound attribute 使用：只回傳屬性值，讓元件自己的
+     * ComponentAttributeBag 負責輸出 data-linker-bind。
+     */
+    public static function bindingValue(array $bindings): string
+    {
         if ($bindings === []) {
             throw new InvalidArgumentException('@linkerBind 需要至少一組綁定');
         }
@@ -101,7 +110,7 @@ class LinkerAttributes
              * 同事件同方法重複：前端的 slot 表會安靜略過第二組，
              * 所以在這裡擋下來 —— 安靜的行為差異最難查。
              */
-            $key = $one['on'].'·'.$one['call'];
+            $key = ($one['on'] ?? '').'·'.$one['call'];
 
             if (isset($seen[$key])) {
                 throw new InvalidArgumentException("@linkerBind 有重複的綁定：{$key}");
@@ -111,9 +120,7 @@ class LinkerAttributes
             $out[] = $one;
         }
 
-        $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        return new HtmlString('data-linker-bind="'.e($json).'"');
+        return (string) json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /** 單組綁定的規則檢查。回傳整理過的形狀（沒設的 key 不輸出，JSON 才不會胖） */
