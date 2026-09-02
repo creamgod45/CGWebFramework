@@ -84,6 +84,11 @@ function statefulRaceRedisIntegrationTestsEnabled(): bool
     return filter_var(getenv('LINKER_REDIS_INTEGRATION_TESTS') ?: false, FILTER_VALIDATE_BOOL);
 }
 
+function statefulRaceShouldCleanInstance(string $driver, bool $instanceCreated): bool
+{
+    return $driver !== 'redis' || $instanceCreated;
+}
+
 function configureStatefulRaceStore(string $driver): string
 {
     $store = 'linker_race_'.$driver;
@@ -606,6 +611,7 @@ it('covers persisted longer metadata after lifetime configuration is reduced', f
     $repository = Cache::store($store);
     $availabilityKey = "linker-old-lifetime:availability:{$driver}:".getmypid();
     $instance = "old-lifetime-{$driver}-".getmypid();
+    $instanceCreated = false;
 
     try {
         if ($driver === 'redis') {
@@ -625,7 +631,7 @@ it('covers persisted longer metadata after lifetime configuration is reduced', f
         }
 
         $now = now()->timestamp;
-        $repository->put("linker:{$userId}:{$instance}", [
+        $instanceCreated = $repository->put("linker:{$userId}:{$instance}", [
             'alias' => StatefulRaceProbeLinker::$alias,
             'state' => [],
             'rev' => 8,
@@ -635,12 +641,21 @@ it('covers persisted longer metadata after lifetime configuration is reduced', f
             'absolute_expires_at' => $now + 10800,
         ], 10800);
 
+        if (! $instanceCreated) {
+            throw new RuntimeException('Unable to create old-lifetime race record.');
+        }
+
         $leaseSeconds = InstanceStore::lockLeaseSeconds($userId, $instance);
 
         expect($leaseSeconds)->toBe(7260);
     } finally {
-        InstanceStore::forget($userId, $instance);
-        $repository->forget($availabilityKey);
+        if (statefulRaceShouldCleanInstance($driver, $instanceCreated)) {
+            InstanceStore::forget($userId, $instance);
+        }
+
+        if ($driver !== 'redis') {
+            $repository->forget($availabilityKey);
+        }
     }
 })->with([
     'file' => ['file', 991201],
@@ -729,6 +744,7 @@ it('atomically advances one revision across processes using the :store cache sto
     $repository = Cache::store($store);
     $availabilityKey = "linker-race:availability:{$driver}:".getmypid();
     $instance = "race-{$driver}-".getmypid();
+    $instanceCreated = false;
 
     try {
         if ($driver === 'redis') {
@@ -747,7 +763,9 @@ it('atomically advances one revision across processes using the :store cache sto
             }
         }
 
-        expect(InstanceStore::create($userId, $instance, StatefulRaceProbeLinker::$alias, [], 0))->toBeTrue();
+        $instanceCreated = InstanceStore::create($userId, $instance, StatefulRaceProbeLinker::$alias, [], 0);
+
+        expect($instanceCreated)->toBeTrue();
 
         [$results, $revision] = runStatefulRaceWorkers($store, $userId, $instance);
         $record = InstanceStore::read($userId, $instance);
@@ -756,8 +774,13 @@ it('atomically advances one revision across processes using the :store cache sto
             ->and($revision)->toBe(1)
             ->and($record['state'])->toHaveKey('winner');
     } finally {
-        InstanceStore::forget($userId, $instance);
-        $repository->forget($availabilityKey);
+        if (statefulRaceShouldCleanInstance($driver, $instanceCreated)) {
+            InstanceStore::forget($userId, $instance);
+        }
+
+        if ($driver !== 'redis') {
+            $repository->forget($availabilityKey);
+        }
     }
 })->with([
     'file' => ['file', 991001],
@@ -824,6 +847,7 @@ it('keeps the lock after the obsolete fixed lease expires', function (string $dr
     $repository = Cache::store($store);
     $availabilityKey = "linker-lease:availability:{$driver}:".getmypid();
     $instance = "lease-{$driver}-".getmypid();
+    $instanceCreated = false;
 
     try {
         if ($driver === 'redis') {
@@ -843,7 +867,7 @@ it('keeps the lock after the obsolete fixed lease expires', function (string $dr
         }
 
         $now = now()->timestamp;
-        $repository->put("linker:{$userId}:{$instance}", [
+        $instanceCreated = $repository->put("linker:{$userId}:{$instance}", [
             'alias' => StatefulRaceProbeLinker::$alias,
             'state' => [],
             'rev' => 0,
@@ -853,17 +877,32 @@ it('keeps the lock after the obsolete fixed lease expires', function (string $dr
             'absolute_expires_at' => $now + 60,
         ], 60);
 
+        if (! $instanceCreated) {
+            throw new RuntimeException('Unable to create lease race record.');
+        }
+
         $held = statefulRaceLeaseSurvivesFormerTtl($store, $userId, $instance);
 
         expect($held)->toBeTrue();
     } finally {
-        InstanceStore::forget($userId, $instance);
-        $repository->forget($availabilityKey);
+        if (statefulRaceShouldCleanInstance($driver, $instanceCreated)) {
+            InstanceStore::forget($userId, $instance);
+        }
+
+        if ($driver !== 'redis') {
+            $repository->forget($availabilityKey);
+        }
     }
 })->with([
     'file' => ['file', 991101],
     'redis' => ['redis', 991102],
 ]);
+
+it('does not reconnect to Redis cleanup when no instance was created', function () {
+    expect(statefulRaceShouldCleanInstance('redis', false))->toBeFalse()
+        ->and(statefulRaceShouldCleanInstance('redis', true))->toBeTrue()
+        ->and(statefulRaceShouldCleanInstance('file', false))->toBeTrue();
+});
 
 it('inherits the project linker Redis credentials and connection options', function () {
     $environmentKeys = [
