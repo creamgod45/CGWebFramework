@@ -79,6 +79,11 @@ function statefulRaceRedisUnavailable(Throwable $exception): bool
     return false;
 }
 
+function statefulRaceRedisIntegrationTestsEnabled(): bool
+{
+    return filter_var(getenv('LINKER_REDIS_INTEGRATION_TESTS') ?: false, FILTER_VALIDATE_BOOL);
+}
+
 function configureStatefulRaceStore(string $driver): string
 {
     $store = 'linker_race_'.$driver;
@@ -588,6 +593,10 @@ it('covers the shortest configured dispatchable lifetime without using the absol
 });
 
 it('covers persisted longer metadata after lifetime configuration is reduced', function (string $driver, int $userId) {
+    if ($driver === 'redis' && ! statefulRaceRedisIntegrationTestsEnabled()) {
+        $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
+    }
+
     $store = configureStatefulRaceStore($driver);
     config([
         'linker.stateful.idle_minutes' => 30,
@@ -707,6 +716,10 @@ it('does not renew policy or unknown method failures', function (string $method,
 ]);
 
 it('atomically advances one revision across processes using the :store cache store', function (string $driver, int $userId) {
+    if ($driver === 'redis' && ! statefulRaceRedisIntegrationTestsEnabled()) {
+        $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
+    }
+
     if (! function_exists('pcntl_fork') || ! function_exists('posix_kill')) {
         $this->markTestSkipped('pcntl or posix is unavailable.');
     }
@@ -794,6 +807,10 @@ it('fails after terminating and reaping a worker stuck after returning its resul
 });
 
 it('keeps the lock after the obsolete fixed lease expires', function (string $driver, int $userId) {
+    if ($driver === 'redis' && ! statefulRaceRedisIntegrationTestsEnabled()) {
+        $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
+    }
+
     if (! function_exists('pcntl_fork') || ! function_exists('posix_kill')) {
         $this->markTestSkipped('pcntl or posix is unavailable.');
     }

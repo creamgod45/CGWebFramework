@@ -63,6 +63,11 @@ function linkerRedisConnectionUnavailable(Throwable $exception): bool
     return false;
 }
 
+function linkerRedisIntegrationTestsEnabled(): bool
+{
+    return filter_var(getenv('LINKER_REDIS_INTEGRATION_TESTS') ?: false, FILTER_VALIDATE_BOOL);
+}
+
 beforeEach(function () {
     config([
         'cache.default' => 'array',
@@ -338,6 +343,10 @@ it('rejects metadata exactly at idle expiry before backend eviction', function (
 });
 
 it('honors lifecycle boundaries using the :store cache store', function (string $store, int $userId) {
+    if ($store === 'linker' && ! linkerRedisIntegrationTestsEnabled()) {
+        $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
+    }
+
     config(['linker.store' => $store]);
     $repository = Cache::store($store);
     $availabilityKey = "linker-contract:availability:{$store}:".getmypid();
