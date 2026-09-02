@@ -166,14 +166,18 @@ test('same host queue reports a rejected task and continues', async () => {
     });
 
     const first = await enqueue(mounted, async () => {
-        throw new Error('unexpected');
+        const error = new Error('unexpected signature=secret');
+        error.stack = 'stack signature=secret';
+        error.cause = new Error('cause signature=secret');
+
+        throw error;
     });
     const second = await enqueue(mounted, async () => 'continued');
 
     assert.equal(first.kind, 'fatal');
     assert.equal(second, 'continued');
     assert.deepEqual(reports, [{
-        message: 'unexpected',
+        message: 'Linker 呼叫失敗。',
         context: { host: { alias: 'orders', mode: 'stateless' } },
     }]);
     assert.equal(JSON.stringify(reports).includes('signature'), false);
@@ -217,8 +221,67 @@ test('network failure is reported and does not poison next queued call', async (
 
     assert.equal(first.kind, 'fatal');
     assert.equal(second.ok, true);
-    assert.deepEqual(reports, ['offline']);
+    assert.deepEqual(reports, ['Linker 網路請求失敗。']);
     assert.equal(attempts, 2);
+});
+
+test('network report removes secrets from original error and request URL', async () => {
+    const mounted = host({
+        linker: 'calculator',
+        linkerMode: 'stateless',
+        linkerUrl: '/linker/stateless/calculator/call?signature=secret-token',
+    });
+    const reports = [];
+    const original = new Error('failed signature=secret-token');
+    original.stack = 'stack contains secret-token';
+    original.cause = new Error('cause contains secret-token');
+
+    await requestLinker(mounted, 'total', {}, {
+        endpoint: '/linker/call',
+        csrfToken: 'csrf-secret-token',
+        fetchImpl: async () => {
+            throw original;
+        },
+        reportError: (error, context) => reports.push({
+            name: error.name,
+            message: error.message,
+            stack: error.stack,
+            cause: error.cause,
+            context,
+        }),
+    });
+
+    assert.equal(reports.length, 1);
+    assert.equal(JSON.stringify(reports).includes('secret-token'), false);
+    assert.deepEqual(reports[0].context, {
+        request: { method: 'POST', url: '/linker/stateless/calculator/call' },
+    });
+});
+
+test('missing endpoint fails locally without invoking fetch', async (context) => {
+    const cases = [
+        host({ linker: 'stateful', linkerInstance: 'instance', linkerRev: '0' }),
+        host({ linker: 'stateless', linkerMode: 'stateless', linkerUrl: '' }),
+    ];
+
+    for (const mounted of cases) {
+        await context.test(mounted.dataset.linkerMode || 'stateful', async () => {
+            let fetchCalls = 0;
+            const reports = [];
+            const payload = await requestLinker(mounted, 'ping', {}, {
+                endpoint: '',
+                csrfToken: 'csrf',
+                fetchImpl: async () => {
+                    fetchCalls++;
+                },
+                reportError: (error) => reports.push(error.message),
+            });
+
+            assert.equal(payload.kind, 'fatal');
+            assert.equal(fetchCalls, 0);
+            assert.deepEqual(reports, ['Linker 網路請求失敗。']);
+        });
+    }
 });
 
 test('missing injected fetch is blocked by test network guard', async () => {
@@ -232,7 +295,7 @@ test('missing injected fetch is blocked by test network guard', async () => {
     });
 
     assert.equal(payload.kind, 'fatal');
-    assert.deepEqual(reports, ['Unexpected real network request from JavaScript test.']);
+    assert.deepEqual(reports, ['Linker 網路請求失敗。']);
 });
 
 test('HTTP and malformed responses normalize to Linker failure kinds', async (context) => {

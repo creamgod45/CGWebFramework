@@ -1,4 +1,6 @@
 const MAX_PIPELINE = 20;
+const busyHosts = new WeakMap();
+const busyElements = new WeakMap();
 
 function failure(kind, message, extra = {}) {
     return {
@@ -20,6 +22,12 @@ function isLinkerPayload(payload) {
 
 export function buildLinkerRequest(host, method, args, { endpoint, csrfToken }) {
     const stateless = host.dataset.linkerMode === 'stateless';
+    const url = stateless ? host.dataset.linkerUrl : endpoint;
+
+    if (typeof url !== 'string' || url.trim() === '') {
+        throw new Error('Missing Linker endpoint.');
+    }
+
     const body = stateless
         ? { method, args }
         : {
@@ -31,7 +39,7 @@ export function buildLinkerRequest(host, method, args, { endpoint, csrfToken }) 
         };
 
     return {
-        url: stateless ? host.dataset.linkerUrl : endpoint,
+        url,
         options: {
             method: 'POST',
             credentials: 'same-origin',
@@ -51,7 +59,7 @@ export async function normalizeLinkerResponse(response) {
 
     try {
         payload = await response.json();
-    } catch (error) {
+    } catch {
         payload = null;
     }
 
@@ -93,17 +101,20 @@ export async function requestLinker(host, method, args, {
         const response = await fetchImpl(request.url, request.options);
 
         return await normalizeLinkerResponse(response);
-    } catch (error) {
+    } catch {
         const requestUrl = String(request?.url || '');
+        const safeError = new Error('Linker 網路請求失敗。');
 
-        reportError(error, {
+        safeError.name = 'LinkerTransportError';
+
+        reportError(safeError, {
             request: {
                 method: request?.options?.method || 'POST',
                 url: requestUrl.split('?')[0],
             },
         });
 
-        return failure('fatal', error?.message || 'Linker 網路請求失敗。', { reported: true });
+        return failure('fatal', safeError.message, { reported: true });
     }
 }
 
@@ -127,43 +138,79 @@ export function createHostQueue(reportError = () => {}) {
     return function enqueue(host, task) {
         const previous = queues.get(host) || Promise.resolve();
         const next = previous.then(task);
-        const guarded = next.catch((error) => {
-            reportError(error, {
+        const guarded = next.catch(() => {
+            const safeError = new Error('Linker 呼叫失敗。');
+
+            safeError.name = 'LinkerQueueError';
+            reportError(safeError, {
                 host: {
                     alias: host.dataset.linker || '',
                     mode: host.dataset.linkerMode || 'stateful',
                 },
             });
 
-            return failure('fatal', error?.message || 'Linker 呼叫失敗。');
+            return failure('fatal', safeError.message);
         });
 
         queues.set(host, guarded);
+
+        const release = () => {
+            if (queues.get(host) === guarded) {
+                queues.delete(host);
+            }
+        };
+
+        guarded.then(release, release);
 
         return guarded;
     };
 }
 
 export async function withBusy(host, element, action) {
-    const hostWasBusy = host.hasAttribute('aria-busy');
+    let hostState = busyHosts.get(host);
+
+    if (!hostState) {
+        hostState = { count: 0, wasBusy: host.hasAttribute('aria-busy') };
+        busyHosts.set(host, hostState);
+    }
+
+    hostState.count++;
+
     const canDisable = element !== null && element !== undefined && 'disabled' in element;
-    const elementWasDisabled = canDisable ? element.disabled : false;
+    let elementState = canDisable ? busyElements.get(element) : null;
+
+    if (canDisable && !elementState) {
+        elementState = { count: 0, wasDisabled: element.disabled };
+        busyElements.set(element, elementState);
+    }
 
     host.setAttribute('aria-busy', 'true');
 
     if (canDisable) {
+        elementState.count++;
         element.disabled = true;
     }
 
     try {
         return await action();
     } finally {
-        if (!hostWasBusy) {
-            host.removeAttribute('aria-busy');
+        hostState.count--;
+
+        if (hostState.count === 0) {
+            busyHosts.delete(host);
+
+            if (!hostState.wasBusy) {
+                host.removeAttribute('aria-busy');
+            }
         }
 
         if (canDisable) {
-            element.disabled = elementWasDisabled;
+            elementState.count--;
+
+            if (elementState.count === 0) {
+                busyElements.delete(element);
+                element.disabled = elementState.wasDisabled;
+            }
         }
     }
 }

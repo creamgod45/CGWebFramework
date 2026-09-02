@@ -115,7 +115,7 @@ function response(body) {
     };
 }
 
-const { bindLinker } = await import('../../resources/js/linker.js');
+const { bindLinker, callLinker } = await import('../../resources/js/linker.js');
 const { register } = await import('../../resources/js/linker/actions.js');
 
 test('installed handlers route both transport modes and update their cursors', async () => {
@@ -181,4 +181,49 @@ test('installed handlers route both transport modes and update their cursors', a
     assert.deepEqual(pipelineCalls, ['caught']);
     assert.equal(statefulHost.hasAttribute('aria-busy'), false);
     assert.equal(statelessHost.hasAttribute('aria-busy'), false);
+});
+
+test('pipeline can await a nested same-host call after cursor advances', async () => {
+    const mounted = mountedHost({
+        linker: 'nestedProbe',
+        linkerInstance: '22222222-2222-4222-8222-222222222222',
+        linkerRev: '0',
+    });
+    const trigger = triggerFor(mounted);
+    const requests = [];
+
+    register('test.nested-call', (args, context) => callLinker(context.element, 'nested', {}));
+
+    const fetchImpl = async (url, options) => {
+        const body = JSON.parse(options.body);
+        requests.push({ url, body });
+
+        if (body.method === 'ping') {
+            return response({
+                ok: true,
+                data: {},
+                pipeline: [{ fn: 'test.nested-call', args: {}, on: 'then' }],
+                rev: 1,
+            });
+        }
+
+        return response({ ok: true, data: {}, pipeline: [], rev: 2 });
+    };
+
+    bindLinker(rootWith(trigger), { fetchImpl });
+
+    const completed = trigger.listeners.get('click')({ preventDefault() {} });
+    const result = await Promise.race([
+        completed.then(() => 'completed'),
+        new Promise((resolve) => setImmediate(() => resolve('deadlocked'))),
+    ]);
+
+    assert.equal(result, 'completed');
+    assert.deepEqual(requests.map(({ body }) => [body.method, body.rev]), [
+        ['ping', 0],
+        ['nested', 1],
+    ]);
+    assert.equal(mounted.dataset.linkerRev, '2');
+    assert.equal(mounted.hasAttribute('aria-busy'), false);
+    assert.equal(trigger.disabled, false);
 });

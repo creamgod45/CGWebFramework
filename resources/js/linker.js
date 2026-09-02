@@ -64,6 +64,7 @@ import {
 const enqueue = createHostQueue((error, context) => {
     report(error, { scope: 'linker.queue', request: context.host });
 });
+const runtimes = new WeakMap();
 
 function meta(name) {
     const el = document.querySelector('meta[name="' + name + '"]');
@@ -328,53 +329,59 @@ async function runPipeline(pipeline, context, failed = false) {
  * 送一次呼叫。同一個掛載節點會排隊，避免 rev 對不上或回應互蓋。
  */
 function call(host, method, args, element, scopeName, runtime = {}) {
-    return enqueue(host, () => send(host, method, args, element, scopeName, runtime));
+    return withBusy(host, element, async () => {
+        const payload = await enqueue(host, () => receive(host, method, args, element, runtime));
+
+        return applyResponse(host, payload, element, scopeName);
+    });
 }
 
-async function send(host, method, args, element, scopeName, runtime) {
-    return withBusy(host, element, async () => {
-        const payload = await requestLinker(host, method, args, {
-            endpoint: meta('linker-url'),
-            csrfToken: meta('csrf-token'),
-            fetchImpl: runtime.fetchImpl,
-            reportError: (error, context) => report(error, {
-                scope: 'linker.transport',
-                element,
-                request: context.request,
-            }),
-        });
+async function receive(host, method, args, element, runtime) {
+    const payload = await requestLinker(host, method, args, {
+        endpoint: meta('linker-url'),
+        csrfToken: meta('csrf-token'),
+        fetchImpl: runtime.fetchImpl,
+        reportError: (error, context) => report(error, {
+            scope: 'linker.transport',
+            element,
+            request: context.request,
+        }),
+    });
 
-        // Stateful 跟隨 rev；Stateless 跟隨續期後的簽名 URL。
-        applyTransportCursor(host, payload);
+    // Queue 只保護 request + cursor；pipeline 可安全 await 同 host 新呼叫。
+    applyTransportCursor(host, payload);
 
-        if (!payload.ok) {
-            handleFailure(payload, element);
+    return payload;
+}
 
-            /*
-             * 失敗也要跑 pipeline。
-             *
-             * 起始狀態是「已失敗」，所以 then 全部略過，只有伺服器明寫的
-             * catch / always 會執行。少了這一行，LinkerResponse::catch()
-             * 是**永遠跑不到的死程式碼** —— 而它正是「驗證沒過，把使用者
-             * 送回出問題的那一步」唯一的表達方式（單次送出的精靈會用到）。
-             */
-            await runPipeline(payload.pipeline, { element, host }, true);
+async function applyResponse(host, payload, element, scopeName) {
+    if (!payload.ok) {
+        handleFailure(payload, element);
 
-            return payload;
-        }
-
-        // 先寫狀態再跑 pipeline：順序反過來的話，dom.scrollTo 會看到還沒更新的畫面。
-        // scopeName 是綁定時就決定好的，所以這裡不受「元素已經被換掉」影響
-        if (scopeName) {
-            Object.entries(payload.data || {}).forEach(
-                ([key, value]) => state.scope(scopeName).set(key, value)
-            );
-        }
-
-        await runPipeline(payload.pipeline, { element, host });
+        /*
+         * 失敗也要跑 pipeline。
+         *
+         * 起始狀態是「已失敗」，所以 then 全部略過，只有伺服器明寫的
+         * catch / always 會執行。少了這一行，LinkerResponse::catch()
+         * 是**永遠跑不到的死程式碼** —— 而它正是「驗證沒過，把使用者
+         * 送回出問題的那一步」唯一的表達方式（單次送出的精靈會用到）。
+         */
+        await runPipeline(payload.pipeline, { element, host }, true);
 
         return payload;
-    });
+    }
+
+    // 先寫狀態再跑 pipeline：順序反過來的話，dom.scrollTo 會看到還沒更新的畫面。
+    // scopeName 是綁定時就決定好的，所以這裡不受「元素已經被換掉」影響
+    if (scopeName) {
+        Object.entries(payload.data || {}).forEach(
+            ([key, value]) => state.scope(scopeName).set(key, value)
+        );
+    }
+
+    await runPipeline(payload.pipeline, { element, host });
+
+    return payload;
 }
 
 /**
@@ -572,6 +579,8 @@ export function bindLinker(root, runtime = {}) {
             return;
         }
 
+        runtimes.set(host, runtime);
+
         // 綁定當下就決定命名空間與授權，同一個元素的每組綁定共用
         const scopeName = grantOf(element);
 
@@ -658,7 +667,7 @@ export function callLinker(element, method, args) {
 
     const { ok, name } = permit(element, 'state:write');
 
-    return call(host, method, args || {}, element, ok ? name : null, {});
+    return call(host, method, args || {}, element, ok ? name : null, runtimes.get(host) || {});
 }
 
 /**
