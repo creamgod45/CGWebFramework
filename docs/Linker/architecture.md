@@ -71,12 +71,14 @@ Stateless：`POST /linker/stateless/{alias}/call?user=…&absolute_expires_at=�
 ```json
 {
   "method": "calculate",
-  "args": { "amount": 12 },
-  "request_id": "305841a8-472f-4ad8-bb62-84b91e39f337"
+  "args": {
+    "amount": 12,
+    "request_id": "305841a8-472f-4ad8-bb62-84b91e39f337"
+  }
 }
 ```
 
-Stateless 不送 `component`、`instance`、`rev`。alias 只取自已簽章的 route；`request_id` 是可選業務冪等鍵，transport 不替它保存結果。
+Stateless 不送 `component`、`instance`、`rev`。alias 只取自已簽章的 route；`args.request_id` 是可選業務冪等鍵，由各方法自己的 `#[Validate]` 定義，transport 不替它驗證或保存結果。
 
 ### 3.2 成功
 
@@ -189,18 +191,14 @@ Client queue 只管單一頁面順序，不是伺服器鎖。網路失敗、`429
 | `LINKER_STATEFUL_IDLE_MINUTES` | 30 分 | 每次真正續約後的新 idle deadline |
 | `LINKER_STATEFUL_RENEW_INTERVAL_SECONDS` | 90 秒 | 未達門檻只更新業務 state/rev，不重寫期限 |
 | `LINKER_STATEFUL_MAX_LIFETIME_MINUTES` | 480 分 | 從首次建立算，不可滑動 |
-| `LINKER_STATEFUL_LOCK_SAFETY_SECONDS` | 60 秒 | lock lease 安全餘量 |
+| `LINKER_STATEFUL_LOCK_SECONDS` | 60 秒 | 獨立 dispatch lease；必須大於單次 request/action timeout |
 | `LINKER_STATEFUL_LOCK_WAIT_SECONDS` | 3 秒 | 等不到鎖回 `service`，不執行業務 |
 
 成功呼叫續約並推進 rev；已授權但 validation 失敗只續約，不改 state/rev。policy、未知方法、衝突不續約。任何期限到達都回 `expired`。重新整理會掛載新 UUID，未落 DB 的 state 不恢復。
 
 舊 record 沒有時間欄位時，首次讀取會補齊並寫回。`LINKER_TTL_MINUTES` 只作 `LINKER_STATEFUL_IDLE_MINUTES` 未設定時的遷移 fallback。滾動部署期間所有節點必須使用相同 idle/max/renew/lock 設定；新程式會尊重舊 record 尚存的較長合法期限。
 
-完整 read → expiry/alias/rev check → hydrate → dispatch → persist 都在同一把 per-user/per-instance 原子鎖內。lock lease：
-
-```text
-max(目前設定可操作視窗, record 剩餘可操作時間) + lock safety
-```
+完整 read → expiry/alias/rev check → hydrate → dispatch → persist 都在同一把 per-user/per-instance 原子鎖內。lock lease 使用獨立 `LINKER_STATEFUL_LOCK_SECONDS`，不跟 idle/absolute session lifetime 綁定；worker crash 後最多殘留一個有限 dispatch lease。lease 必須大於 PHP、proxy、app server 允許 action 執行的最長時間。超過 lease 的慢 action 無法只靠 transport lock 保證 exactly-once，寫入仍須使用 transaction、unique constraint 或 idempotency key。
 
 沒有鎖時，兩個相同 rev 可能同時通過檢查並覆寫；有鎖後一個成功，另一個看到新 rev 後回 conflict。Cache store 必須實作 Laravel `LockProvider`。
 
@@ -217,7 +215,7 @@ max(目前設定可操作視窗, record 剩餘可操作時間) + lock safety
 
 成功或已授權 validation failure 會回新 URL，idle 從當下延長但不超過原 absolute cap。過期 URL 回 `expired`；重新整理產生新 URL。signed URL 是 capability 完整性與期限證明，不是登入、CSRF 或業務授權替代品。
 
-Stateless 一樣可讀寫 DB。相同 signed URL 可並行，Linker 不提供 server-side rev，也不自動重試。寫入必須依業務風險使用 transaction、row lock、unique constraint；需要重放保護時傳 `request_id`，並以資料庫唯一鍵保存冪等結果。沒有 transport 層全域冪等。
+Stateless 一樣可讀寫 DB。相同 signed URL 可並行，Linker 不提供 server-side rev，也不自動重試。寫入必須依業務風險使用 transaction、row lock、unique constraint；需要重放保護時傳 `args.request_id`，並以資料庫唯一鍵保存冪等結果。沒有 transport 層全域冪等。
 
 ### 5.3 部署端點相容性
 
@@ -258,7 +256,7 @@ php artisan linker:list --methods
 | 跨使用者 | Stateful key 含 user id；Stateless 簽章 user 必須等於登入者 |
 | Mode confusion / alias 竄改 | 兩條 endpoint 分開；route alias 在簽章內且 registry mode 必須相符 |
 | Stateful 重放 / 雙送 | per-instance 原子鎖 + `rev`；client host queue 只作第一層排序 |
-| Stateless 重放 / 雙送 | signed URL 可重用；資料庫 constraint / transaction / `request_id` 負責 |
+| Stateless 重放 / 雙送 | signed URL 可重用；資料庫 constraint / transaction / `args.request_id` 負責 |
 | XSS | 動作實作只走 `textContent` / `classList` / 屬性 API，禁止 `innerHTML`；錯誤訊息也走 `textContent` |
 | 伺服器操作元件以外的節點 | 選擇器限制在掛載點子樹內（`actions.js` 的 `within()`） |
 | 快取洩漏 | `#[Computable(cache: true)]` 的 key 一定含 user id + 參數 |

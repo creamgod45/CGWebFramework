@@ -103,8 +103,8 @@ it('rejects invalid linker lifetimes before touching cache', function () {
         'linker.stateful.idle_minutes' => 10,
         'linker.stateful.renew_interval_seconds' => 600,
         'linker.stateful.max_lifetime_minutes' => 5,
-        'linker.stateful.lock_safety_seconds' => 0,
-        'linker.stateful.lock_wait_seconds' => -1,
+        'linker.stateful.lock_seconds' => 0,
+        'linker.stateful.lock_wait_seconds' => 60,
         'linker.stateless.idle_minutes' => 30,
         'linker.stateless.max_lifetime_minutes' => 20,
     ]);
@@ -113,6 +113,7 @@ it('rejects invalid linker lifetimes before touching cache', function () {
     $this->artisan('linker:list', ['--health' => true])
         ->expectsOutputToContain('Stateful idle <= max lifetime')
         ->expectsOutputToContain('Stateful renew interval < idle window')
+        ->expectsOutputToContain('Stateful lock wait < lease')
         ->expectsOutputToContain('Stateless idle <= max lifetime')
         ->assertFailed();
 });

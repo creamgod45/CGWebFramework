@@ -291,8 +291,9 @@ class LinkerListCommand extends Command
         $statefulIdle = (int) config('linker.stateful.idle_minutes');
         $statefulRenew = (int) config('linker.stateful.renew_interval_seconds');
         $statefulMax = (int) config('linker.stateful.max_lifetime_minutes');
-        $lockSafety = (int) config('linker.stateful.lock_safety_seconds');
+        $lockSeconds = (int) config('linker.stateful.lock_seconds');
         $lockWait = (int) config('linker.stateful.lock_wait_seconds');
+        $phpMaxExecutionSeconds = (int) ini_get('max_execution_time');
         $statelessIdle = (int) config('linker.stateless.idle_minutes');
         $statelessMax = (int) config('linker.stateless.max_lifetime_minutes');
 
@@ -302,8 +303,11 @@ class LinkerListCommand extends Command
             'Stateful idle <= max lifetime' => $statefulIdle <= $statefulMax,
             'Stateful renew interval >= 0' => $statefulRenew >= 0,
             'Stateful renew interval < idle window' => $statefulRenew < $statefulIdle * 60,
-            'Stateful lock safety > 0' => $lockSafety > 0,
+            'Stateful lock lease > 0' => $lockSeconds > 0,
             'Stateful lock wait >= 0' => $lockWait >= 0,
+            'Stateful lock wait < lease' => $lockWait < $lockSeconds,
+            'Stateful lock lease > PHP max execution time' => $phpMaxExecutionSeconds <= 0
+                || $lockSeconds > $phpMaxExecutionSeconds,
             'Stateless idle > 0' => $statelessIdle > 0,
             'Stateless max lifetime > 0' => $statelessMax > 0,
             'Stateless idle <= max lifetime' => $statelessIdle <= $statelessMax,

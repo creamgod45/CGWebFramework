@@ -489,7 +489,7 @@ beforeEach(function () {
     config([
         'cache.default' => 'array',
         'linker.store' => null,
-        'linker.stateful.lock_safety_seconds' => 5,
+        'linker.stateful.lock_seconds' => 60,
         'linker.stateful.lock_wait_seconds' => 0,
         'linker.stateful.idle_minutes' => 30,
         'linker.stateful.renew_interval_seconds' => 90,
@@ -580,121 +580,36 @@ it('fails clearly when the configured store does not support atomic locks', func
         ->toThrow(RuntimeException::class, 'Linker cache store [storage] does not support atomic locks.');
 });
 
-it('covers the shortest configured dispatchable lifetime without using the absolute maximum', function () {
+it('uses a bounded dispatch lease independent of instance lifetime', function () {
     config([
         'linker.stateful.idle_minutes' => 30,
         'linker.stateful.max_lifetime_minutes' => 480,
-        'linker.stateful.lock_safety_seconds' => 60,
+        'linker.stateful.lock_seconds' => 45,
     ]);
 
-    expect(InstanceStore::lockLeaseSeconds())->toBe(1860);
+    expect(InstanceStore::lockLeaseSeconds())->toBe(45);
 
     config([
         'linker.stateful.idle_minutes' => 600,
         'linker.stateful.max_lifetime_minutes' => 480,
     ]);
 
-    expect(InstanceStore::lockLeaseSeconds())->toBe(28860);
+    expect(InstanceStore::lockLeaseSeconds())->toBe(45);
 });
 
-it('covers persisted longer metadata after lifetime configuration is reduced', function (string $driver, int $userId) {
-    if ($driver === 'redis' && ! statefulRaceRedisIntegrationTestsEnabled()) {
-        $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
-    }
-
-    $store = configureStatefulRaceStore($driver);
-    config([
-        'linker.stateful.idle_minutes' => 30,
-        'linker.stateful.max_lifetime_minutes' => 30,
-        'linker.stateful.lock_safety_seconds' => 60,
-    ]);
-    $repository = Cache::store($store);
-    $availabilityKey = "linker-old-lifetime:availability:{$driver}:".getmypid();
-    $instance = "old-lifetime-{$driver}-".getmypid();
-    $instanceCreated = false;
-
-    try {
-        if ($driver === 'redis') {
-            try {
-                $repository->put($availabilityKey, 'available', 10);
-
-                if ($repository->pull($availabilityKey) !== 'available') {
-                    throw new RuntimeException('Redis old-lifetime store failed its write/read probe.');
-                }
-            } catch (Throwable $exception) {
-                if (! statefulRaceRedisUnavailable($exception)) {
-                    throw $exception;
-                }
-
-                $this->markTestSkipped('Redis old-lifetime store unavailable: '.$exception->getMessage());
-            }
-        }
-
-        $now = now()->timestamp;
-        $instanceCreated = $repository->put("linker:{$userId}:{$instance}", [
-            'alias' => StatefulRaceProbeLinker::$alias,
-            'state' => [],
-            'rev' => 8,
-            'created_at' => $now - 60,
-            'renewed_at' => $now - 60,
-            'expires_at' => $now + 7200,
-            'absolute_expires_at' => $now + 10800,
-        ], 10800);
-
-        if (! $instanceCreated) {
-            throw new RuntimeException('Unable to create old-lifetime race record.');
-        }
-
-        $leaseSeconds = InstanceStore::lockLeaseSeconds($userId, $instance);
-
-        expect($leaseSeconds)->toBe(7260);
-    } finally {
-        if (statefulRaceShouldCleanInstance($driver, $instanceCreated)) {
-            InstanceStore::forget($userId, $instance);
-        }
-
-        if ($driver !== 'redis') {
-            $repository->forget($availabilityKey);
-        }
-    }
-})->with([
-    'file' => ['file', 991201],
-    'redis' => ['redis', 991202],
-]);
-
-it('keeps enough lease when validation renewal extends metadata during lock wait', function () {
-    $this->travelTo('2026-09-01 00:00:00 UTC');
-    config([
-        'linker.stateful.idle_minutes' => 30,
-        'linker.stateful.lock_safety_seconds' => 5,
-    ]);
-    InstanceStore::create(7, 'renewed-while-waiting', StatefulRaceProbeLinker::$alias, [], 4);
-    $leaseCalculatedBeforeRenewal = InstanceStore::lockLeaseSeconds();
-    $this->travelTo('2026-09-01 00:01:30 UTC');
-
-    $record = InstanceStore::renew(7, 'renewed-while-waiting');
-
-    expect($record['expires_at'] - now()->timestamp)->toBe(1800)
-        ->and($leaseCalculatedBeforeRenewal)->toBe(1805);
-});
-
-it('keeps enough lease when legacy metadata normalizes during lock wait', function () {
-    $this->travelTo('2026-09-01 00:00:00 UTC');
-    config([
-        'linker.stateful.idle_minutes' => 30,
-        'linker.stateful.lock_safety_seconds' => 5,
-    ]);
-    Cache::store()->put('linker:7:legacy-while-waiting', [
+it('keeps the dispatch lease bounded for records created under older lifetime settings', function () {
+    config(['linker.stateful.lock_seconds' => 75]);
+    Cache::store()->put('linker:7:older-lifetime', [
         'alias' => StatefulRaceProbeLinker::$alias,
         'state' => [],
         'rev' => 2,
-    ], now()->addHour());
-    $leaseCalculatedBeforeNormalization = InstanceStore::lockLeaseSeconds();
+        'created_at' => now()->subMinute()->timestamp,
+        'renewed_at' => now()->subMinute()->timestamp,
+        'expires_at' => now()->addHours(2)->timestamp,
+        'absolute_expires_at' => now()->addHours(3)->timestamp,
+    ], now()->addHours(3));
 
-    $record = InstanceStore::read(7, 'legacy-while-waiting');
-
-    expect($record['expires_at'] - now()->timestamp)->toBe(1800)
-        ->and($leaseCalculatedBeforeNormalization)->toBe(1805);
+    expect(InstanceStore::lockLeaseSeconds())->toBe(75);
 });
 
 it('renews validation failures without incrementing revision', function () {
@@ -829,7 +744,7 @@ it('fails after terminating and reaping a worker stuck after returning its resul
     }
 });
 
-it('keeps the lock after the obsolete fixed lease expires', function (string $driver, int $userId) {
+it('uses the configured dispatch lease instead of the instance lifetime', function (string $driver, int $userId) {
     if ($driver === 'redis' && ! statefulRaceRedisIntegrationTestsEnabled()) {
         $this->markTestSkipped('Redis integration disabled; set LINKER_REDIS_INTEGRATION_TESTS=true to run it explicitly.');
     }
@@ -840,8 +755,7 @@ it('keeps the lock after the obsolete fixed lease expires', function (string $dr
 
     $store = configureStatefulRaceStore($driver);
     config([
-        'linker.stateful.lock_seconds' => 1,
-        'linker.stateful.lock_safety_seconds' => 1,
+        'linker.stateful.lock_seconds' => 2,
         'linker.stateful.max_lifetime_minutes' => 1,
     ]);
     $repository = Cache::store($store);

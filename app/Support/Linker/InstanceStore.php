@@ -55,9 +55,9 @@ class InstanceStore
         return max(1, (int) config('linker.stateful.max_lifetime_minutes', 480));
     }
 
-    protected static function lockSafetySeconds(): int
+    protected static function lockSeconds(): int
     {
-        return max(1, (int) config('linker.stateful.lock_safety_seconds', 60));
+        return max(1, (int) config('linker.stateful.lock_seconds', 60));
     }
 
     protected static function lockWaitSeconds(): int
@@ -75,30 +75,9 @@ class InstanceStore
         return "linker:dispatch:{$userId}:{$instance}";
     }
 
-    public static function lockLeaseSeconds(?int $userId = null, ?string $instance = null): int
+    public static function lockLeaseSeconds(): int
     {
-        $currentDispatchableSeconds = min(self::idleMinutes(), self::maxLifetimeMinutes()) * 60;
-        $persistedDispatchableSeconds = 0;
-
-        if ($userId !== null && $instance !== null) {
-            $record = self::repository()->get(self::key($userId, $instance));
-            $expiresAt = null;
-            $absoluteExpiresAt = null;
-
-            if (is_array($record)) {
-                $expiresAt = $record['expires_at'] ?? null;
-                $absoluteExpiresAt = $record['absolute_expires_at'] ?? null;
-            }
-
-            if (isset($expiresAt, $absoluteExpiresAt) && is_numeric($expiresAt) && is_numeric($absoluteExpiresAt)) {
-                $persistedDispatchableSeconds = max(
-                    0,
-                    min((int) $expiresAt, (int) $absoluteExpiresAt) - now()->timestamp,
-                );
-            }
-        }
-
-        return max($currentDispatchableSeconds, $persistedDispatchableSeconds) + self::lockSafetySeconds();
+        return self::lockSeconds();
     }
 
     /**
@@ -120,7 +99,7 @@ class InstanceStore
         }
 
         return $repository
-            ->lock(self::lockName($userId, $instance), self::lockLeaseSeconds($userId, $instance))
+            ->lock(self::lockName($userId, $instance), self::lockLeaseSeconds())
             ->block(self::lockWaitSeconds(), $callback);
     }
 
