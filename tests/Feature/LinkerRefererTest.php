@@ -7,6 +7,7 @@ use App\Http\LinkerComponents\IssueLinker;
 use App\Http\LinkerComponents\LinkerComponent;
 use App\Http\LinkerComponents\TicketLinker;
 use App\Support\Linker\LinkerResponse;
+use Illuminate\Support\Facades\URL;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,6 +45,14 @@ beforeEach(function () {
         'linker.strict.referer' => true,
         'linker.strict.require_referer' => false,
     ]);
+
+    URL::useOrigin(config('app.url'));
+    URL::forceScheme(parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: null);
+});
+
+afterEach(function () {
+    URL::useOrigin(null);
+    URL::forceScheme(null);
 });
 
 function ping(?string $referer = null): LinkerResponse
