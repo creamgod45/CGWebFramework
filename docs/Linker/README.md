@@ -5,7 +5,8 @@
 - [architecture.md](architecture.md) — 架構書：分工、wire format、生命週期、安全模型
 - [customer-refactor.md](customer-refactor.md) — 客戶頁重構前後對照
 - [decision-wizard-state.md](decision-wizard-state.md) — 決策書：精靈的狀態放哪裡、什麼時候值得一趟往返（先讀這份再決定要不要把某一步接上 linker）
-- 回歸檢查：`docker exec filament-test-case php scripts/linker-check.php`
+- 靜態稽核：`php artisan linker:list`
+- 明確健康檢查：`php artisan linker:list --health`（網路 cache 另需 `--allow-network-cache`）
 
 這份文件從「為什麼要有它」開始寫，當你完全沒看過。
 
@@ -86,14 +87,14 @@ flowchart LR
     end
 
     subgraph 伺服器
-        EP["/linker/call<br/>唯一端點"]
+        EP["Stateful /linker/call<br/>Stateless /linker/stateless/{alias}/call"]
         LC["LinkerComponent<br/>#[Computable] 方法"]
-        IS[("Cache<br/>實例狀態")]
+        IS[("Cache<br/>只給 Stateful")]
     end
 
     DOM -->|"呼叫哪支方法 + 參數"| LJ
     LJ -->|JSON| EP --> LC
-    LC <--> IS
+    LC <-.->|Stateful only| IS
     LC -->|"data + pipeline"| LJ
     LJ -->|data| ST
     ST -->|"data-state-* 自己上畫"| DOM
@@ -124,12 +125,37 @@ flowchart LR
 | 回傳 | HTML diff | 資料 + 具名動作 |
 | 伺服器叫瀏覽器做事 | `$this->js('任意 JS')`（走 Alpine evaluator，等同 eval） | 具名動作表，**沒有 eval** |
 
-第一列是重點：不往返就沒有「前端改了我的屬性」這個問題，**整類竄改攻擊消失**，也不用簽章、不用 hydrate/dehydrate。步驟型流程（精靈）因此天生安全 —— 第 5 步的 guard 在伺服器，跳不過去。
+第一列描述 Stateful。它不往返狀態，前端無法改伺服器 state；步驟 guard 因此跳不過去。Stateless 則不建立 state，掛載點持有 temporary signed URL。
 
-代價是伺服器要存狀態（Cache，預設 TTL 30 分鐘），以及水平擴充時要共用 Redis。
+Stateful 代價是伺服器要存狀態；水平擴充時要共用 Redis。
 
 實例建議放獨立的 store（`LINKER_CACHE_STORE=linker`），否則 `php artisan cache:clear`
-會把正在進行的表單 / 精靈流程一起清掉 —— 見 [architecture.md](architecture.md#為什麼要獨立-store)。
+會把正在進行的表單 / 精靈流程一起清掉 —— 見 [architecture.md](architecture.md#51-stateful)。
+
+### 4.1 選 Stateful 或 Stateless
+
+兩種模式都能查詢、建立、更新、刪除資料庫資料；差別只有 Linker transport 是否保存元件 state。
+
+| | Stateful（預設） | Stateless |
+|---|---|---|
+| 適合 | 精靈、草稿、跨呼叫流程 guard | 後端運算、查詢、單次命令 |
+| 掛載資料 | alias + UUID + rev | alias + temporary signed URL |
+| Cache | 必須，且要原子鎖 | 不建立 Linker instance |
+| 並行 | 同 instance 鎖住 read → dispatch → write；舊 rev 回 conflict | 同 URL 可並行；由 DB transaction、row/unique constraint、idempotency 保證寫入 |
+| 重整 | 建立全新 instance，未落 DB 的 state 消失 | 產生全新 URL；沒有 state 可恢復 |
+
+預設不用宣告。Stateless 明確覆寫：
+
+```php
+use App\Support\Linker\LinkerMode;
+
+public static function mode(): LinkerMode
+{
+    return LinkerMode::Stateless;
+}
+```
+
+模板兩種都維持 `<div @linker('alias')>`。Stateless 不接受 mount params；範圍改放進可驗證的呼叫參數。signed URL 只證明 capability 完整性與期限，**不是授權**；登入、CSRF、簽章 user/alias/mode、Referer、`#[Computable]`、`#[Authorize]`、`#[Validate]` 仍逐層檢查。
 
 ---
 
@@ -208,7 +234,7 @@ LinkerRegistry::registerMany([
 
 | 屬性 | 作用 |
 |---|---|
-| `@linker('alias')` | 掛載點。伺服器建立實例並輸出 `data-linker` / `-instance` / `-rev` |
+| `@linker('alias')` | 掛載點。Stateful 輸出 instance/rev；Stateless 輸出 mode/signed URL |
 | `data-linker-call="method"` | 呼叫哪一支 `#[Computable]` 方法 |
 | `data-linker-args='{"id":3}'` | 參數：JSON 字面值 |
 | `data-linker-args="form"` | 參數：最近的 `<form>` 全部欄位（**檔案位元組除外**）。`name[]` 會收成陣列 |
@@ -297,7 +323,7 @@ LinkerRegistry::registerMany([
 ->then('render.fragment', ['target' => '#list', 'name' => …, 'params' => …]);
 ```
 
-目前註冊了十支（`dom.scrollTo`、`dom.class`、`form.focus`、`form.reset`、`state.set`、`state.clear`、`render.fragment`、`render.page`、`ui.toast`、`ui.confirm`）。
+目前動作以 `php artisan linker:list` 的輸出為準（包含 `dom.*`、`form.*`、`state.*`、`render.*`、`ui.*`）。
 
 `ui.confirm` 回的是 `Promise<boolean>`，pipeline 會等它 —— 它接的是既有的 `notify.callout()`，所以樣式、二次按下、容器定位都跟改成 linker 之前一樣。
 
@@ -341,9 +367,22 @@ return LinkerResponse::validation($errors)
 |---|---|
 | `make:linker Order` | 建元件 + 把別名寫進 `LinkerServiceProvider` |
 | `make:linker-action ui.spinner target:string` | **同時**寫 PHP 的參數規格與 `actions.js` 的實作骨架 |
-| `linker:list` | 把兩張表印出來，並檢查 PHP ↔ JS 一對一。對不上回非零離開碼 |
+| `linker:list` | 列出元件 mode 與兩張表，檢查 PHP ↔ JS 一對一；不建立元件、不碰 cache/network |
+| `linker:list --health` | 檢查 lifetime、Stateless route、以及本機 array/file store 的 read/write/lock；用隔離 key，結束即清理，不 flush |
 
-`linker:list --methods` 會連每個元件的 `#[Computable]` 方法、收哪些參數、有沒有 `#[Authorize]` 一起列出來 —— 這就是稽核時要的那個畫面，不用 grep。
+`linker:list --methods` 會連每個元件的 `#[Computable]` 方法、收哪些參數、有沒有 `#[Authorize]` 一起列出來。一般 list 不實例化元件，因此動態 Referer 規則標成「執行期自訂」。
+
+Redis 等網路 store 健康檢查不會自動執行。由操作者明確執行：
+
+```bash
+php artisan linker:list --health --allow-network-cache
+```
+
+要額外驗證 Stateless token 產生，可提供既有使用者 id；指令不查詢、不建立使用者，也不輸出 signed URL：
+
+```bash
+php artisan linker:list --health --health-user=42
+```
 
 兩支 `make:` 都吃 `--dry-run`，先看它會寫什麼。
 
@@ -378,7 +417,7 @@ class TicketLinker extends LinkerComponent
 
 要完全自己決定就覆寫 `allowsRefererUrlHandler(?string $referer): bool`。
 
-總開關與細節見 [architecture.md 6.2.1](architecture.md#621-來源網址白名單)。`linker:list` 會列出每個元件的白名單，沒宣告的標「不設限」。
+總開關與細節見 [architecture.md 6.2.1](architecture.md#621-來源網址白名單)。`linker:list` 不執行元件方法：覆寫規則標「執行期自訂」，未覆寫標「不設限」。
 
 ---
 
@@ -407,8 +446,8 @@ document.addEventListener('cg:state', e => console.log('state', e.detail.key, '�
 | 症狀 | 先看 |
 |---|---|
 | 按了沒反應 | console 有沒有「不在任何 @linker 掛載點裡面」 |
-| 一直回 `expired` | 實例過了 30 分鐘 TTL，或換過使用者 |
-| 一直回 `conflict` | 有兩個地方在同一個實例上並行呼叫 |
+| 一直回 `expired` | idle 或 absolute cap 已到、CSRF/session 已過期、或 Stateful 換過使用者；重新整理取得新 instance/URL |
+| 一直回 `conflict` | Stateful 有呼叫帶舊 rev；伺服器鎖保證同 rev 只有一個能成功 |
 | 回 `policy` 但應該有權限 | 方法忘了標 `#[Computable]`，或 `#[Authorize]` 的 `arg` 名字不對 |
 | 動作沒執行 | 名字沒註冊 —— console 會說 |
 | `state:write 被拒絕` | 觸發元素不在允許 `state:write` 的 `@renderObject` 裡面。**掛載點（`@linker`）與物件（`@renderObject`）是兩件事，兩個都要包到** |

@@ -5,18 +5,28 @@ namespace App\Console\Commands;
 use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
+use App\Http\LinkerComponents\LinkerComponent;
 use App\Support\Linker\LinkerAction;
 use App\Support\Linker\LinkerRegistry;
+use App\Support\Linker\StatelessLinkerToken;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use ReflectionClass;
 use ReflectionMethod;
+use Throwable;
 
 /**
  * 把整個 Linker 的暴露面印出來，並檢查 PHP 與 JS 的動作表對不對得起來。
  *
  *   php artisan linker:list
  *   php artisan linker:list --methods
+ *   php artisan linker:list --health
  *
  * 兩個用途：
  *
@@ -31,12 +41,22 @@ use ReflectionMethod;
 class LinkerListCommand extends Command
 {
     protected $signature = 'linker:list
-        {--methods : 連每個元件的 #[Computable] 方法一起列出來}';
+        {--methods : 連每個元件的 #[Computable] 方法一起列出來}
+        {--health : 執行設定、路由與本機 cache store 健康檢查}
+        {--health-user= : 用明確提供的 user id 驗證 Stateless 簽章產生}
+        {--allow-network-cache : 明確允許 --health 連線檢查 Redis 等網路 cache store}';
 
     protected $description = 'List linker components and actions, and check PHP/JS action parity';
 
     public function handle(): int
     {
+        if (($this->option('allow-network-cache') || $this->option('health-user') !== null)
+            && ! $this->option('health')) {
+            $this->components->error('--allow-network-cache 與 --health-user 只能搭配 --health。');
+
+            return self::FAILURE;
+        }
+
         if (($directives = $this->missingDirectives()) !== []) {
             /*
              * directive 沒註冊時 Blade 是**安靜**地把 @linker(...) 原樣輸出。
@@ -64,7 +84,7 @@ class LinkerListCommand extends Command
         $this->components->twoColumnDetail('<fg=gray>來源</>', '<fg=gray>app/Providers/LinkerServiceProvider.php</>');
 
         $this->newLine();
-        $this->table(['別名', '類別', '可呼叫的方法', '來源白名單'], $this->components());
+        $this->table(['別名', '類別', '模式', '可呼叫的方法', '來源白名單'], $this->components());
 
         if (! config('linker.strict.referer', true)) {
             $this->components->warn(
@@ -99,7 +119,12 @@ class LinkerListCommand extends Command
         $this->newLine();
         $this->table(['動作', '參數', 'JS 實作'], $rows);
 
-        return $this->parity(array_keys($php), $js);
+        $parity = $this->parity(array_keys($php), $js);
+        $health = $this->option('health') ? $this->health() : self::SUCCESS;
+
+        return $parity === self::SUCCESS && $health === self::SUCCESS
+            ? self::SUCCESS
+            : self::FAILURE;
     }
 
     /**
@@ -123,17 +148,15 @@ class LinkerListCommand extends Command
         $rows = [];
 
         foreach (LinkerRegistry::all() as $alias => $class) {
-            /*
-             * 白名單是實例方法，所以要 new 一個。建構子是 final 且無參數，
-             * 而且這裡不呼叫 mount()，不會寫進 InstanceStore。
-             */
-            $allowed = (new $class)->allowsRefererUrls();
+            $refererMethod = (new ReflectionClass($class))->getMethod('allowsRefererUrls');
+            $hasCustomRefererPolicy = $refererMethod->getDeclaringClass()->getName() !== LinkerComponent::class;
 
             $rows[] = [
                 $alias,
                 $class,
+                LinkerRegistry::mode($alias)?->value ?? '<fg=red>未知</>',
                 (string) count($this->computableMethods($class)),
-                $allowed === [] ? '<fg=yellow>不設限</>' : implode(' ', $allowed),
+                $hasCustomRefererPolicy ? '<fg=cyan>執行期自訂</>' : '<fg=yellow>不設限</>',
             ];
         }
 
@@ -239,5 +262,182 @@ class LinkerListCommand extends Command
         $this->components->twoColumnDetail('修法', 'php artisan make:linker-action <name> <key:type…>');
 
         return self::FAILURE;
+    }
+
+    protected function health(): int
+    {
+        $this->newLine();
+        $this->components->info('Linker health —— 只在明確傳入 --health 時執行');
+
+        if (! $this->validLifetimes()) {
+            $this->components->error('生命週期設定無效；未存取 cache store。');
+
+            return self::FAILURE;
+        }
+
+        if (! $this->validStatelessRoute()) {
+            return self::FAILURE;
+        }
+
+        if (! $this->validExplicitStatelessToken()) {
+            return self::FAILURE;
+        }
+
+        return $this->cacheHealth();
+    }
+
+    protected function validLifetimes(): bool
+    {
+        $statefulIdle = (int) config('linker.stateful.idle_minutes');
+        $statefulRenew = (int) config('linker.stateful.renew_interval_seconds');
+        $statefulMax = (int) config('linker.stateful.max_lifetime_minutes');
+        $lockSafety = (int) config('linker.stateful.lock_safety_seconds');
+        $lockWait = (int) config('linker.stateful.lock_wait_seconds');
+        $statelessIdle = (int) config('linker.stateless.idle_minutes');
+        $statelessMax = (int) config('linker.stateless.max_lifetime_minutes');
+
+        $checks = [
+            'Stateful idle > 0' => $statefulIdle > 0,
+            'Stateful max lifetime > 0' => $statefulMax > 0,
+            'Stateful idle <= max lifetime' => $statefulIdle <= $statefulMax,
+            'Stateful renew interval >= 0' => $statefulRenew >= 0,
+            'Stateful renew interval < idle window' => $statefulRenew < $statefulIdle * 60,
+            'Stateful lock safety > 0' => $lockSafety > 0,
+            'Stateful lock wait >= 0' => $lockWait >= 0,
+            'Stateless idle > 0' => $statelessIdle > 0,
+            'Stateless max lifetime > 0' => $statelessMax > 0,
+            'Stateless idle <= max lifetime' => $statelessIdle <= $statelessMax,
+        ];
+
+        foreach ($checks as $label => $passed) {
+            $this->healthResult($label, $passed);
+        }
+
+        return ! in_array(false, $checks, true);
+    }
+
+    protected function validStatelessRoute(): bool
+    {
+        $route = Route::getRoutes()->getByName(StatelessLinkerToken::ROUTE_NAME);
+        $passed = $route !== null
+            && in_array('POST', $route->methods(), true)
+            && in_array('alias', $route->parameterNames(), true);
+
+        $this->healthResult('Stateless route', $passed);
+
+        return $passed;
+    }
+
+    protected function validExplicitStatelessToken(): bool
+    {
+        $value = $this->option('health-user');
+
+        if ($value === null) {
+            $this->components->twoColumnDetail('Stateless signed URL', 'SKIP（未提供 --health-user；未查詢或建立使用者）');
+
+            return true;
+        }
+
+        if (! is_string($value) || ! ctype_digit($value) || (int) $value < 1) {
+            $this->healthResult('Stateless signed URL', false, '--health-user 必須是正整數');
+
+            return false;
+        }
+
+        try {
+            $url = StatelessLinkerToken::issue($this->firstStatelessAlias(), (int) $value);
+            $request = Request::create($url, 'POST');
+            $passed = URL::hasValidSignature($request);
+        } catch (Throwable $exception) {
+            $this->healthResult('Stateless signed URL', false, $exception::class);
+
+            return false;
+        }
+
+        $this->healthResult("Stateless signed URL for user #{$value}", $passed);
+
+        return $passed;
+    }
+
+    protected function firstStatelessAlias(): string
+    {
+        foreach (array_keys(LinkerRegistry::all()) as $alias) {
+            if (LinkerRegistry::mode($alias)?->value === 'stateless') {
+                return $alias;
+            }
+        }
+
+        return 'linkerHealth';
+    }
+
+    protected function cacheHealth(): int
+    {
+        $storeName = config('linker.store') ?: config('cache.default');
+        $driver = config("cache.stores.{$storeName}.driver");
+
+        $this->components->twoColumnDetail('Stateful cache', "store={$storeName} driver=".($driver ?: '未知'));
+
+        if (! is_string($driver) || $driver === '') {
+            $this->healthResult('Cache configuration', false, '找不到 store driver');
+
+            return self::FAILURE;
+        }
+
+        if (! in_array($driver, ['array', 'file', 'null'], true) && ! $this->option('allow-network-cache')) {
+            $this->components->warn(
+                'SKIP：此 store 可能建立外部連線。由操作者確認後加 --allow-network-cache；本次未連線。'
+            );
+
+            return self::FAILURE;
+        }
+
+        if (! in_array($driver, ['array', 'file', 'null'], true)) {
+            $this->components->warn('即將連線檢查已設定的外部 cache store；不會 flush。');
+        }
+
+        $key = 'linker:health:'.Str::uuid();
+        $lockName = $key.':lock';
+        $repository = null;
+        $lock = null;
+
+        try {
+            $repository = Cache::store($storeName);
+            $store = $repository->getStore();
+            $supportsLocks = $store instanceof LockProvider;
+            $this->healthResult('Atomic lock provider', $supportsLocks);
+
+            if (! $supportsLocks) {
+                return self::FAILURE;
+            }
+
+            $written = $repository->put($key, 'ok', 10);
+            $readable = $written && $repository->get($key) === 'ok';
+            $this->healthResult('Cache read/write', $readable);
+
+            $lock = $repository->lock($lockName, 10);
+            $locked = $lock->get();
+            $this->healthResult('Atomic lock', $locked);
+
+            return $readable && $locked ? self::SUCCESS : self::FAILURE;
+        } catch (Throwable $exception) {
+            $this->healthResult('Cache probe', false, $exception::class);
+
+            return self::FAILURE;
+        } finally {
+            try {
+                $lock?->forceRelease();
+                $repository?->forget($key);
+            } catch (Throwable $exception) {
+                $this->components->warn('隔離 probe 清理失敗：'.$exception::class.'；key 最多保留 10 秒。');
+            }
+        }
+    }
+
+    protected function healthResult(string $label, bool $passed, string $detail = ''): void
+    {
+        $status = $passed ? '<fg=green>PASS</>' : '<fg=red>FAIL</>';
+        $value = $detail === '' ? $status : "{$status}  {$detail}";
+
+        $this->components->twoColumnDetail($label, $value);
     }
 }

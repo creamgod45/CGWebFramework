@@ -6,6 +6,10 @@
  *
  *   php scripts/linker-check.php
  *
+ * 手動工具，不可掛進自動測試或 agent workflow。它會讀寫目前設定的資料庫與
+ * cache store；操作者必須先確認環境，並自行關閉 OTEL/RUM exporter。一般靜態
+ * 稽核改用 `php artisan linker:list`，本機健康檢查用 `linker:list --health`。
+ *
  * 資料庫在 WSL 的 docker 裡，跑之前先確認容器活著：
  *   wsl -- docker ps
  *

@@ -10,7 +10,8 @@
 
 | 決策 | 選了什麼 | 放棄了什麼 |
 |---|---|---|
-| 狀態位置 | **伺服器**（Cache，TTL 30 分鐘） | 前端持有 → 不用簽章、不怕竄改；但要共用 Redis 才能水平擴充 |
+| Transport mode | 元件用 `static mode()` 宣告 Stateful 或 Stateless；預設 Stateful | 由頁面或呼叫端臨時選模式 |
+| 狀態位置 | Stateful 放 Cache；Stateless 不保存 Linker state | 把元件 state 往返瀏覽器 |
 | 呼叫模型 | **RPC 業務呼叫** | 屬性同步 → 呼叫面 = 標了 `#[Computable]` 的方法數 |
 | 綁定方向 | **單向：伺服器 → DOM** | 雙向 → 沒有迴圈、沒有焦點爭奪、沒有游標跳動 |
 | 伺服器驅動瀏覽器 | **具名動作表** | eval → CSP 不需要 `unsafe-eval`；能力可列舉 |
@@ -23,12 +24,14 @@
 
 | 元件 | 檔案 |
 |---|---|
-| 端點 | [`LinkerController`](../../app/Http/Controllers/LinkerController.php)、[`LinkerRequest`](../../app/Http/Requests/LinkerRequest.php) |
+| Stateful 端點 | [`LinkerController`](../../app/Http/Controllers/LinkerController.php)、[`LinkerRequest`](../../app/Http/Requests/LinkerRequest.php) |
+| Stateless 端點 | [`StatelessLinkerController`](../../app/Http/Controllers/StatelessLinkerController.php)、[`StatelessLinkerRequest`](../../app/Http/Requests/StatelessLinkerRequest.php) |
 | 基底 | [`LinkerComponent`](../../app/Http/LinkerComponents/LinkerComponent.php) |
 | 回應 | [`LinkerResponse`](../../app/Support/Linker/LinkerResponse.php) |
 | 別名表 | [`LinkerRegistry`](../../app/Support/Linker/LinkerRegistry.php) |
 | 動作表 | [`LinkerAction`](../../app/Support/Linker/LinkerAction.php) |
 | 實例狀態 | [`InstanceStore`](../../app/Support/Linker/InstanceStore.php) |
+| Stateless capability | [`StatelessLinkerToken`](../../app/Support/Linker/StatelessLinkerToken.php) |
 | 掛載屬性 | [`LinkerAttributes`](../../app/Support/Linker/LinkerAttributes.php) + `@linker` / `@linkerBind` directive |
 | 屬性標記 | `#[Computable]` / `#[Validate]` / `#[Authorize]` |
 | 前端 | [`linker.js`](../../resources/js/linker.js)、[`linker/actions.js`](../../resources/js/linker/actions.js) |
@@ -41,7 +44,9 @@
 
 ### 3.1 請求
 
-`POST /linker/call`，`Content-Type: application/json`，帶 `X-CSRF-TOKEN`。
+兩個端點都用 `POST`、JSON、`X-CSRF-TOKEN`、同來源 session credentials。
+
+Stateful：`POST /linker/call`
 
 ```json
 {
@@ -61,6 +66,18 @@
 | `method` | `^[a-zA-Z][a-zA-Z0-9]*$`，必須是 public 且標了 `#[Computable]` |
 | `args` | 陣列，內容由方法的 `#[Validate]` 決定。**沒有 `#[Validate]` 的方法收不到任何參數** |
 
+Stateless：`POST /linker/stateless/{alias}/call?user=…&absolute_expires_at=…&expires=…&signature=…`
+
+```json
+{
+  "method": "calculate",
+  "args": { "amount": 12 },
+  "request_id": "305841a8-472f-4ad8-bb62-84b91e39f337"
+}
+```
+
+Stateless 不送 `component`、`instance`、`rev`。alias 只取自已簽章的 route；`request_id` 是可選業務冪等鍵，transport 不替它保存結果。
+
 ### 3.2 成功
 
 ```json
@@ -74,6 +91,8 @@
   "rev": 4
 }
 ```
+
+Stateful 成功回新 `rev`。Stateless 成功或已授權的 validation failure 可回新 `url`，前端會換掉掛載點舊 URL；它不回 instance/rev。
 
 `data` 的每個 key 會寫進**該元素所屬 render-blade 物件**的狀態命名空間，由既有的 `data-state-*` 上畫。
 
@@ -114,95 +133,95 @@
 | `service` | 200 | 業務規則擋下 | toast（錯誤） |
 | `fatal` | 200 | 例外 | 走 `debug.js` 的錯誤卡；正式環境不外洩訊息 |
 
+Transport 另外正規化：CSRF `419` → `expired`、throttle `429` → `service`、`401/403` → `policy`、非 JSON 或 `5xx` → `fatal`。網路錯誤只回報一次並產生 `fatal`；**不自動重試**。
+
 **「方法不存在」與「沒權限」故意回同一個 kind** —— 否則前端可以拿它當方法列舉器。
 
 ---
 
-## 4. 請求流程
+## 4. 請求流程與併發
 
 ```mermaid
 sequenceDiagram
-    autonumber
     actor U as 使用者
-    participant L as linker.js
-    participant Q as 實例佇列
-    participant C as LinkerController
-    participant S as InstanceStore
+    participant Q as linker.js host queue
+    participant T as Transport
+    participant S as Stateful store/lock
     participant K as LinkerComponent
-    participant ST as 客戶端狀態
-    participant A as 動作表
+    participant D as Database
 
-    U->>L: 點按鈕 / 打字（debounce）
-    L->>L: 收集 args（JSON / form / 具名）
-    L->>Q: 排隊（同一實例序列化）
-    Q->>C: POST /linker/call { component, instance, rev, method, args }
-    C->>C: 別名在白名單？
-    C->>S: 讀實例
-    S-->>C: { alias, state, rev }
-    C->>C: rev 相符？
-    C->>K: dispatch(method, args)
-    K->>K: 1 暴露（#[Computable]）
-    K->>K: 2 授權（#[Authorize]）
-    K->>K: 3 驗證（#[Validate]）
-    K->>K: 4 執行業務
-    K-->>C: LinkerResponse
-    C->>S: 成功才 rev++ 並存回
-    C-->>L: { ok, data, pipeline, rev }
-    L->>ST: 寫 data
-    ST-->>U: data-state-* 自動上畫
-    L->>A: 依序執行 pipeline
-    A-->>U: 捲動 / 聚焦 / toast / 重畫片段
+    U->>Q: 呼叫 method(args)
+    Q->>T: 依 host mode 選端點
+    alt Stateful
+        T->>S: lock(user, instance)
+        S->>S: read + alias/rev check
+        S->>K: hydrate + dispatch
+        K->>D: 業務讀寫
+        K-->>S: LinkerResponse
+        S->>S: success 才 rev++ + persist
+        S-->>T: response + rev
+    else Stateless
+        T->>T: auth + CSRF + signature + user/alias/mode
+        T->>K: new component + dispatch
+        K->>D: 業務讀寫
+        K-->>T: LinkerResponse
+        T-->>Q: response + renewed URL
+    end
+    Q->>Q: data 先寫入，再依序跑 pipeline
 ```
 
-**順序是刻意的**：
+每個實際掛載 DOM host 有一條 `WeakMap` queue；不同 host 可並行，同 host 保持回應順序。一般事件與匯出的 `callLinker()` 都排隊。pipeline action 若要再次呼叫目前 host，只能用 context 的 `context.callLinker()`；它在已持有 queue 時 inline 執行，避免自己等自己造成 deadlock，也拒絕跨 host nested call。
 
-- 授權在驗證之前 —— 沒權限不該因為參數格式錯而變成 422，那會洩漏「參數對了就有東西」。
-- 先寫 `data` 再跑 `pipeline` —— 反過來的話 `dom.scrollTo` 會看到還沒更新的畫面。
-- 失敗時先跑統一的失敗處理（畫欄位錯誤 / toast），再跑 `catch` 步驟 —— 反過來的話「跳回第 2 步」會發生在錯誤訊息畫上去之前，那一瞬間的畫面是舊的。
-- 只有成功才推進 `rev` —— 失敗的呼叫不該讓其他分頁的 rev 失效。
+Client queue 只管單一頁面順序，不是伺服器鎖。網路失敗、`429`、`5xx` 都不重試，避免非冪等寫入重複執行。
+
+共同 dispatch 順序：Referer → `#[Computable]` → `#[Authorize]` → `#[Validate]` → 業務方法。回應先套用 cursor（Stateful rev / Stateless URL），成功再寫 `data`，最後依序跑 pipeline；失敗先做統一處理，再跑 `catch` / `always`。
 
 ---
 
-## 5. 實例生命週期
+## 5. 生命週期與儲存
 
-```mermaid
-stateDiagram-v2
-    [*] --> 已掛載: @linker() 渲染時建立 uuid
-    已掛載 --> 已掛載: 呼叫成功 → rev++，續期 TTL
-    已掛載 --> 衝突: rev 不合（另一個分頁先改了）
-    衝突 --> 已掛載: 前端重整取得新 rev
-    已掛載 --> [*]: TTL 30 分鐘到期
-    已掛載 --> [*]: 換人登入（key 含 user id）
-    已掛載 --> [*]: 手動 forget（流程結束）
+### 5.1 Stateful
+
+掛載建立 `linker:{userId}:{uuid}` record：`alias`、`state`、`rev`、`created_at`、`renewed_at`、`expires_at`、`absolute_expires_at`。
+
+| 設定 | 預設 | 規則 |
+|---|---:|---|
+| `LINKER_STATEFUL_IDLE_MINUTES` | 30 分 | 每次真正續約後的新 idle deadline |
+| `LINKER_STATEFUL_RENEW_INTERVAL_SECONDS` | 90 秒 | 未達門檻只更新業務 state/rev，不重寫期限 |
+| `LINKER_STATEFUL_MAX_LIFETIME_MINUTES` | 480 分 | 從首次建立算，不可滑動 |
+| `LINKER_STATEFUL_LOCK_SAFETY_SECONDS` | 60 秒 | lock lease 安全餘量 |
+| `LINKER_STATEFUL_LOCK_WAIT_SECONDS` | 3 秒 | 等不到鎖回 `service`，不執行業務 |
+
+成功呼叫續約並推進 rev；已授權但 validation 失敗只續約，不改 state/rev。policy、未知方法、衝突不續約。任何期限到達都回 `expired`。重新整理會掛載新 UUID，未落 DB 的 state 不恢復。
+
+舊 record 沒有時間欄位時，首次讀取會補齊並寫回。`LINKER_TTL_MINUTES` 只作 `LINKER_STATEFUL_IDLE_MINUTES` 未設定時的遷移 fallback。滾動部署期間所有節點必須使用相同 idle/max/renew/lock 設定；新程式會尊重舊 record 尚存的較長合法期限。
+
+完整 read → expiry/alias/rev check → hydrate → dispatch → persist 都在同一把 per-user/per-instance 原子鎖內。lock lease：
+
+```text
+max(目前設定可操作視窗, record 剩餘可操作時間) + lock safety
 ```
 
-| 性質 | 值 |
-|---|---|
-| 儲存 | `Cache`（不是 Session —— Session 有鎖，並行呼叫會被序列化） |
-| store | `config('linker.store')`，留空就用預設 store |
-| key | `linker:{userId}:{uuid}` |
-| TTL | `config('linker.ttl')`，預設 30 分鐘，每次成功呼叫續期 |
-| 每個掛載一份 | 兩個分頁、同頁兩個相同元件，狀態互不相干 |
-| 回收 | 只靠 TTL。放棄的流程沒有人會來收 |
+沒有鎖時，兩個相同 rev 可能同時通過檢查並覆寫；有鎖後一個成功，另一個看到新 rev 後回 conflict。Cache store 必須實作 Laravel `LockProvider`。
 
-### 為什麼要獨立 store
+`file` store 適合單機與本機測試；多節點看不到彼此檔案與鎖。Redis 適合多節點，所有節點必須共用同一 data/lock backend。建議專用 `LINKER_CACHE_STORE=linker`，避免一般 `cache:clear` 清掉流程。
 
-`php artisan cache:clear` 會清掉整個 store。實例跟應用快取放在一起的話，
-**每次部署都會把正在填表單 / 走精靈的人踢回起點**（下一次呼叫拿到 `expired`）。
+### 5.2 Stateless
 
-所以 `config/cache.php` 有一組 `linker` store，指向 `config/database.php`
-的 `linker` redis 連線（獨立的 database index，預設 3）。要啟用：
+掛載只輸出 alias、`data-linker-mode="stateless"`、temporary signed URL；不建立 UUID、rev 或 cache record。URL 有 sliding idle expiry 與簽章內 immutable absolute cap：
 
-```dotenv
-LINKER_CACHE_STORE=linker
-REDIS_LINKER_DB=3
-LINKER_TTL_MINUTES=30
-```
+| 設定 | 預設 |
+|---|---:|
+| `LINKER_STATELESS_IDLE_MINUTES` | 30 分 |
+| `LINKER_STATELESS_MAX_LIFETIME_MINUTES` | 480 分 |
 
-沒設就落回預設 store —— 單機開發不需要多這一層。
+成功或已授權 validation failure 會回新 URL，idle 從當下延長但不超過原 absolute cap。過期 URL 回 `expired`；重新整理產生新 URL。signed URL 是 capability 完整性與期限證明，不是登入、CSRF 或業務授權替代品。
 
-**水平擴充**：伺服器有狀態，多台機器必須指向同一個 Redis。用 file 或
-database 驅動也能動，但那時「同一個實例的下一個請求打到別台」就會 expired。
+Stateless 一樣可讀寫 DB。相同 signed URL 可並行，Linker 不提供 server-side rev，也不自動重試。寫入必須依業務風險使用 transaction、row lock、unique constraint；需要重放保護時傳 `request_id`，並以資料庫唯一鍵保存冪等結果。沒有 transport 層全域冪等。
+
+### 5.3 部署端點相容性
+
+Stateful endpoint 是 `/linker/call`；Stateless endpoint 是 `/linker/stateless/{alias}/call`。滾動部署要先讓所有節點都認得兩條 route、兩種 mode 與同一份 registry，再把頁面切到 Stateless；舊 Stateful DOM 才不會打到不認得的節點。
 
 ---
 
@@ -233,17 +252,21 @@ php artisan linker:list --methods
 
 | 風險 | 處理 |
 |---|---|
-| 前端竄改狀態 | 做不到：狀態不往返，前端只有 uuid |
+| 前端竄改元件狀態 | Stateful state 不往返；Stateless 根本沒有 Linker state |
 | 呼叫沒授權的方法 | 沒有 `#[Computable]` 就不存在；`#[Authorize]` 再過 policy |
 | 未驗證的輸入 | 沒有 `#[Validate]` 的方法**收不到任何參數**（未宣告即拒絕） |
-| 跨使用者讀狀態 | 實例 key 含 user id |
-| 重放 / 雙送 | `rev` 樂觀鎖 + 前端 per-instance 佇列 |
+| 跨使用者 | Stateful key 含 user id；Stateless 簽章 user 必須等於登入者 |
+| Mode confusion / alias 竄改 | 兩條 endpoint 分開；route alias 在簽章內且 registry mode 必須相符 |
+| Stateful 重放 / 雙送 | per-instance 原子鎖 + `rev`；client host queue 只作第一層排序 |
+| Stateless 重放 / 雙送 | signed URL 可重用；資料庫 constraint / transaction / `request_id` 負責 |
 | XSS | 動作實作只走 `textContent` / `classList` / 屬性 API，禁止 `innerHTML`；錯誤訊息也走 `textContent` |
 | 伺服器操作元件以外的節點 | 選擇器限制在掛載點子樹內（`actions.js` 的 `within()`） |
 | 快取洩漏 | `#[Computable(cache: true)]` 的 key 一定含 user id + 參數 |
 | 洪水呼叫 | 路由 `throttle:120,1` |
 | 例外訊息外洩 | 正式環境只回一句話，細節進 log |
 | 別的網站嵌你的端點 | 元件可以宣告來源白名單（見 6.2.1）。**只擋得住瀏覽器，擋不住腳本** |
+
+Stateless signed URL 驗的是 capability 範圍與期限，不是授權。完整檢查仍是：authenticated session → CSRF → URL signature/expiry → signed user → signed route alias → registry/mode → Referer → `#[Computable]` → `#[Authorize]` → `#[Validate]` → 業務 transaction。
 
 ### 6.2.1 來源網址白名單
 
@@ -311,7 +334,24 @@ Livewire 的 `$this->js()` 走 Alpine 的 evaluator（`new AsyncFunction`）。�
 
 ---
 
-## 8. 尚未實作
+## 8. 測試與健康檢查安全
+
+預設測試不得產生外部流量：
+
+- `phpunit.xml` 強制 `OTEL_SDK_DISABLED=true`、三種 exporter=`none`、`RUM_ENABLED=false`。
+- Feature Pest 在 `tests/Pest.php` 使用 `Http::preventStrayRequests()`；未 fake 的 Laravel HTTP 呼叫直接失敗。
+- JS transport tests 使用 fake `fetch`，不連 endpoint。
+- file/array cache contract 與 race tests 預設執行。
+- Redis integration tests 預設 skip。只有操作者明確設定 `LINKER_REDIS_INTEGRATION_TESTS=true` 才連線；不要在一般 CI、pre-commit 或自動 agent workflow 開啟。
+- OpenObserve、RUM、真 HTTP、Redis、壓力與大量流量驗證都由使用者在已知環境手動執行，不納入自動測試。
+
+`php artisan linker:list` 只做靜態稽核，不建立元件、不解析 cache store。`--health` 才使用隔離隨機 key 檢查 read/write/atomic lock，並在 `finally` 清除，絕不 flush。array/file 可直接檢查；Redis 等可能連網的 store 還要明確加 `--allow-network-cache`，指令會先印出 store/driver。
+
+`scripts/linker-check.php` 是會讀寫業務資料與 configured cache 的手動回歸腳本，不是測試套件的一部分；執行前由操作者確認資料庫、cache、telemetry 設定。
+
+---
+
+## 9. 尚未實作
 
 | # | 缺口 | 影響 |
 |---|---|---|
