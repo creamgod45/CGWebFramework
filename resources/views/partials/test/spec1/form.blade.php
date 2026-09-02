@@ -227,7 +227,7 @@
 
                     <div class="flex justify-between gap-2">
                         <dt class="text-gray-500 dark:text-gray-400">預算</dt>
-                        <dd class="text-gray-800 dark:text-gray-200" data-state-text="output">—</dd>
+                        <dd class="text-gray-800 dark:text-gray-200" data-state-text="number">—</dd>
                     </div>
 
                     <div class="flex justify-between gap-2">
