@@ -72,13 +72,13 @@ function mountedHost(dataset) {
     };
 }
 
-function triggerFor(host) {
+function triggerFor(host, method = 'ping') {
     const listeners = new Map();
 
     return {
         nodeType: Node.ELEMENT_NODE,
         tagName: 'BUTTON',
-        dataset: { linkerCall: 'ping' },
+        dataset: { linkerCall: method },
         disabled: false,
         listeners,
         addEventListener(type, listener) {
@@ -115,7 +115,16 @@ function response(body) {
     };
 }
 
-const { bindLinker, callLinker } = await import('../../resources/js/linker.js');
+function deferred() {
+    let resolve;
+    const promise = new Promise((resolvePromise) => {
+        resolve = resolvePromise;
+    });
+
+    return { promise, resolve };
+}
+
+const { bindLinker } = await import('../../resources/js/linker.js');
 const { register } = await import('../../resources/js/linker/actions.js');
 
 test('installed handlers route both transport modes and update their cursors', async () => {
@@ -192,7 +201,7 @@ test('pipeline can await a nested same-host call after cursor advances', async (
     const trigger = triggerFor(mounted);
     const requests = [];
 
-    register('test.nested-call', (args, context) => callLinker(context.element, 'nested', {}));
+    register('test.nested-call', (args, context) => context.callLinker('nested', {}));
 
     const fetchImpl = async (url, options) => {
         const body = JSON.parse(options.body);
@@ -226,4 +235,125 @@ test('pipeline can await a nested same-host call after cursor advances', async (
     assert.equal(mounted.dataset.linkerRev, '2');
     assert.equal(mounted.hasAttribute('aria-busy'), false);
     assert.equal(trigger.disabled, false);
+});
+
+test('external calls preserve full response and pipeline order', async () => {
+    const mounted = mountedHost({
+        linker: 'orderedProbe',
+        linkerInstance: '33333333-3333-4333-8333-333333333333',
+        linkerRev: '0',
+    });
+    const firstTrigger = triggerFor(mounted, 'first');
+    const secondTrigger = triggerFor(mounted, 'second');
+    const pipelineStarted = deferred();
+    const releasePipeline = deferred();
+    const events = [];
+
+    register('test.block-pipeline', async () => {
+        events.push('first:pipeline:start');
+        pipelineStarted.resolve();
+        await releasePipeline.promise;
+        events.push('first:pipeline:end');
+    });
+    register('test.second-pipeline', () => events.push('second:pipeline'));
+
+    const fetchImpl = async (url, options) => {
+        const body = JSON.parse(options.body);
+        events.push(body.method + ':fetch');
+
+        if (body.method === 'first') {
+            return response({
+                ok: true,
+                data: {},
+                pipeline: [{ fn: 'test.block-pipeline', args: {}, on: 'then' }],
+                rev: 1,
+            });
+        }
+
+        return response({
+            ok: true,
+            data: {},
+            pipeline: [{ fn: 'test.second-pipeline', args: {}, on: 'then' }],
+            rev: 2,
+        });
+    };
+
+    bindLinker(rootWith(firstTrigger, secondTrigger), { fetchImpl });
+
+    const first = firstTrigger.listeners.get('click')({ preventDefault() {} });
+    await pipelineStarted.promise;
+    const second = secondTrigger.listeners.get('click')({ preventDefault() {} });
+
+    await Promise.resolve();
+    assert.deepEqual(events, ['first:fetch', 'first:pipeline:start']);
+
+    releasePipeline.resolve();
+    await Promise.all([first, second]);
+
+    assert.deepEqual(events, [
+        'first:fetch',
+        'first:pipeline:start',
+        'first:pipeline:end',
+        'second:fetch',
+        'second:pipeline',
+    ]);
+    assert.equal(mounted.dataset.linkerRev, '2');
+    assert.equal(mounted.hasAttribute('aria-busy'), false);
+});
+
+test('pipeline rejects a different-host nested element without poisoning its queue', async () => {
+    const currentHost = mountedHost({
+        linker: 'currentProbe',
+        linkerInstance: '44444444-4444-4444-8444-444444444444',
+        linkerRev: '0',
+    });
+    const otherHost = mountedHost({
+        linker: 'otherProbe',
+        linkerInstance: '55555555-5555-4555-8555-555555555555',
+        linkerRev: '0',
+    });
+    const firstTrigger = triggerFor(currentHost, 'first');
+    const laterTrigger = triggerFor(currentHost, 'later');
+    const otherTrigger = triggerFor(otherHost, 'other');
+    const requests = [];
+    let rejectionChecked = false;
+
+    register('test.reject-other-host', async (args, context) => {
+        await assert.rejects(
+            context.callLinker('nested', {}, otherTrigger),
+            /Nested Linker call must use the current host/,
+        );
+        rejectionChecked = true;
+    });
+
+    const fetchImpl = async (url, options) => {
+        const body = JSON.parse(options.body);
+        requests.push({ url, component: body.component, method: body.method, rev: body.rev });
+
+        if (body.method === 'first') {
+            return response({
+                ok: true,
+                data: {},
+                pipeline: [{ fn: 'test.reject-other-host', args: {}, on: 'then' }],
+                rev: 1,
+            });
+        }
+
+        return response({ ok: true, data: {}, pipeline: [], rev: 2 });
+    };
+
+    bindLinker(rootWith(firstTrigger, laterTrigger, otherTrigger), { fetchImpl });
+
+    await firstTrigger.listeners.get('click')({ preventDefault() {} });
+    await laterTrigger.listeners.get('click')({ preventDefault() {} });
+
+    assert.equal(rejectionChecked, true);
+    assert.deepEqual(requests, [
+        { url: '/linker/call', component: 'currentProbe', method: 'first', rev: 0 },
+        { url: '/linker/call', component: 'currentProbe', method: 'later', rev: 1 },
+    ]);
+    assert.equal(currentHost.dataset.linkerRev, '2');
+    assert.equal(otherHost.dataset.linkerRev, '0');
+    assert.equal(currentHost.hasAttribute('aria-busy'), false);
+    assert.equal(otherHost.hasAttribute('aria-busy'), false);
 });

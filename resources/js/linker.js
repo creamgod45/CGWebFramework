@@ -329,10 +329,14 @@ async function runPipeline(pipeline, context, failed = false) {
  * 送一次呼叫。同一個掛載節點會排隊，避免 rev 對不上或回應互蓋。
  */
 function call(host, method, args, element, scopeName, runtime = {}) {
-    return withBusy(host, element, async () => {
-        const payload = await enqueue(host, () => receive(host, method, args, element, runtime));
+    return enqueue(host, () => executeCall(host, method, args, element, scopeName, runtime));
+}
 
-        return applyResponse(host, payload, element, scopeName);
+async function executeCall(host, method, args, element, scopeName, runtime) {
+    return withBusy(host, element, async () => {
+        const payload = await receive(host, method, args, element, runtime);
+
+        return applyResponse(host, payload, element, scopeName, runtime);
     });
 }
 
@@ -348,13 +352,33 @@ async function receive(host, method, args, element, runtime) {
         }),
     });
 
-    // Queue 只保護 request + cursor；pipeline 可安全 await 同 host 新呼叫。
     applyTransportCursor(host, payload);
 
     return payload;
 }
 
-async function applyResponse(host, payload, element, scopeName) {
+async function applyResponse(host, payload, element, scopeName, runtime) {
+    const context = {
+        element,
+        host,
+
+        /**
+         * Pipeline 專用 reentrant 呼叫。已持有 host queue，所以直接 inline；
+         * 一般事件與匯出的 callLinker() 仍必須排隊，不能繞過回應順序。
+         */
+        callLinker(method, args = {}, nestedElement = null) {
+            const target = nestedElement || element;
+
+            if (nestedElement && hostOf(nestedElement) !== host) {
+                return Promise.reject(new Error('Nested Linker call must use the current host.'));
+            }
+
+            const nestedScope = target === element ? scopeName : grantOf(target);
+
+            return executeCall(host, method, args, target, nestedScope, runtime);
+        },
+    };
+
     if (!payload.ok) {
         handleFailure(payload, element);
 
@@ -366,7 +390,7 @@ async function applyResponse(host, payload, element, scopeName) {
          * 是**永遠跑不到的死程式碼** —— 而它正是「驗證沒過，把使用者
          * 送回出問題的那一步」唯一的表達方式（單次送出的精靈會用到）。
          */
-        await runPipeline(payload.pipeline, { element, host }, true);
+        await runPipeline(payload.pipeline, context, true);
 
         return payload;
     }
@@ -379,7 +403,7 @@ async function applyResponse(host, payload, element, scopeName) {
         );
     }
 
-    await runPipeline(payload.pipeline, { element, host });
+    await runPipeline(payload.pipeline, context);
 
     return payload;
 }
