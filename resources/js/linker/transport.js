@@ -170,7 +170,12 @@ export async function withBusy(host, element, action) {
     let hostState = busyHosts.get(host);
 
     if (!hostState) {
-        hostState = { count: 0, wasBusy: host.hasAttribute('aria-busy') };
+        const hadBusy = host.hasAttribute('aria-busy');
+        hostState = {
+            count: 0,
+            hadBusy,
+            busyValue: hadBusy ? host.getAttribute('aria-busy') : null,
+        };
         busyHosts.set(host, hostState);
     }
 
@@ -199,7 +204,9 @@ export async function withBusy(host, element, action) {
         if (hostState.count === 0) {
             busyHosts.delete(host);
 
-            if (!hostState.wasBusy) {
+            if (hostState.hadBusy) {
+                host.setAttribute('aria-busy', hostState.busyValue ?? '');
+            } else {
                 host.removeAttribute('aria-busy');
             }
         }

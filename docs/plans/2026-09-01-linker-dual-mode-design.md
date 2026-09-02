@@ -117,8 +117,9 @@ Stateless request:
 ```json
 {
   "method": "calculate",
-  "args": {},
-  "request_id": "optional business idempotency uuid"
+  "args": {
+    "request_id": "optional business idempotency uuid"
+  }
 }
 ```
 
@@ -402,7 +403,7 @@ source-string assertions as a substitute for JavaScript behavior tests.
 LINKER_STATEFUL_IDLE_MINUTES=30
 LINKER_STATEFUL_RENEW_INTERVAL_SECONDS=90
 LINKER_STATEFUL_MAX_LIFETIME_MINUTES=480
-LINKER_STATEFUL_LOCK_SECONDS=15
+LINKER_STATEFUL_LOCK_SECONDS=60
 LINKER_STATEFUL_LOCK_WAIT_SECONDS=3
 
 LINKER_STATELESS_IDLE_MINUTES=30

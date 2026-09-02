@@ -36,7 +36,6 @@ class StatelessLinkerRequest extends FormRequest
         return [
             'method' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z][a-zA-Z0-9]*$/'],
             'args' => ['nullable', 'array'],
-            'request_id' => ['nullable', 'uuid'],
         ];
     }
 

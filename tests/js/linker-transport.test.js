@@ -24,18 +24,21 @@ test.after(() => {
 });
 
 function host(dataset = {}) {
-    const attributes = new Set();
+    const attributes = new Map();
 
     return {
         dataset: { ...dataset },
-        setAttribute(name) {
-            attributes.add(name);
+        setAttribute(name, value) {
+            attributes.set(name, String(value));
         },
         removeAttribute(name) {
             attributes.delete(name);
         },
         hasAttribute(name) {
             return attributes.has(name);
+        },
+        getAttribute(name) {
+            return attributes.get(name) ?? null;
         },
     };
 }
@@ -95,7 +98,10 @@ test('stateless transport sends signed host URL without instance or revision', (
         linkerUrl: '/linker/stateless/calculator/call?signature=signed',
     });
 
-    const request = buildLinkerRequest(mounted, 'total', { quantity: 2 }, {
+    const request = buildLinkerRequest(mounted, 'total', {
+        quantity: 2,
+        request_id: '305841a8-472f-4ad8-bb62-84b91e39f337',
+    }, {
         endpoint: '/linker/call',
         csrfToken: 'csrf',
     });
@@ -103,7 +109,10 @@ test('stateless transport sends signed host URL without instance or revision', (
     assert.equal(request.url, '/linker/stateless/calculator/call?signature=signed');
     assert.deepEqual(JSON.parse(request.options.body), {
         method: 'total',
-        args: { quantity: 2 },
+        args: {
+            quantity: 2,
+            request_id: '305841a8-472f-4ad8-bb62-84b91e39f337',
+        },
     });
 });
 
@@ -371,6 +380,17 @@ test('busy state and trigger disabling clear after success and failure', async (
             assert.equal(trigger.disabled, false);
         });
     }
+});
+
+test('busy state restores an existing false aria value', async () => {
+    const mounted = host();
+    mounted.setAttribute('aria-busy', 'false');
+
+    await withBusy(mounted, null, async () => {
+        assert.equal(mounted.getAttribute('aria-busy'), 'true');
+    });
+
+    assert.equal(mounted.getAttribute('aria-busy'), 'false');
 });
 
 test('pipeline action throw runs later catch and always steps', async () => {

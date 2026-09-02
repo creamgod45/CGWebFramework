@@ -23,11 +23,6 @@ class StatelessLinkerController extends Controller
         $component = new $class;
 
         $args = (array) $request->input('args', []);
-        $requestId = $request->validated('request_id');
-
-        if (is_string($requestId)) {
-            $args['request_id'] = $requestId;
-        }
 
         $response = $component->dispatch(
             $request->string('method')->toString(),

@@ -187,11 +187,14 @@ final class StatefulCallProbeLinker extends LinkerComponent
 /** @return array<string, mixed> */
 function statelessCallPayload(string $method = 'ping', array $args = [], ?string $requestId = null): array
 {
-    return array_filter([
+    if ($requestId !== null) {
+        $args['request_id'] = $requestId;
+    }
+
+    return [
         'method' => $method,
         'args' => $args,
-        'request_id' => $requestId,
-    ], fn (mixed $value): bool => $value !== null);
+    ];
 }
 
 /** @return array<string, string> */
@@ -845,17 +848,17 @@ it('returns 422 when transport payload is invalid', function () {
         ->assertJsonMissingPath('url');
 });
 
-it('returns Linker validation JSON with 422 for malformed request IDs', function () {
+it('returns business validation for malformed request IDs inside args', function () {
     $user = User::factory()->create();
     $url = StatelessLinkerToken::issue(StatelessCallProbeLinker::$alias, $user->id);
 
     $this->actingAs($user)
-        ->postJson($url, statelessCallPayload(requestId: 'not-a-uuid'))
-        ->assertUnprocessable()
+        ->postJson($url, statelessCallPayload('writeOnce', requestId: 'not-a-uuid'))
+        ->assertOk()
         ->assertJsonPath('ok', false)
         ->assertJsonPath('kind', LinkerResponse::KIND_VALIDATION)
         ->assertJsonPath('errors.request_id.0', 'The request id field must be a valid UUID.')
-        ->assertJsonMissingPath('url');
+        ->assertJsonPath('url', fn (mixed $url): bool => is_string($url) && $url !== '');
 });
 
 it('limits stateless calls to 120 authenticated requests per minute', function () {

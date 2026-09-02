@@ -121,9 +121,9 @@ Implementation:
 3. Map lock wait timeout to service response.
 4. Validate configured cache store supports atomic locks.
 
-Optional Redis integration test:
+Explicit Redis integration test:
 
-- enabled only with `LINKER_RACE_TEST_STORE=linker`;
+- enabled only with `LINKER_REDIS_INTEGRATION_TESTS=true`;
 - start two worker processes behind a barrier;
 - assert response statuses are one success and one conflict;
 - assert final revision increments once.
