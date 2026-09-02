@@ -4,6 +4,10 @@
     <div class="container max-w-[90vw] mx-auto p-4"
             @linker('test')
             @renderObject('test', ['render', 'state:read', 'state:write'])>
+        <a href="{{ route('test.stateless-transfer') }}"
+           class="mb-6 inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+            開啟 Stateless 跨倉調貨 Demo
+        </a>
         <x-forms.input-text label="名稱" name="keyword" />
         <x-forms.submit :type="FormSubmitType::FIT"
                         :submit="false" @linkerBind([['on' => 'click', 'call' => 'example', 'debounce' => 300, 'args' => 'keyword']])>

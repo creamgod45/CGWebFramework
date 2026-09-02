@@ -136,6 +136,8 @@ it('validates stateless route and signs a token only for an explicit user id', f
 });
 
 it('skips token generation when no stateless component is registered', function () {
+    LinkerRegistry::flush();
+
     config([
         'linker.store' => 'array',
         'cache.default' => 'array',

@@ -13,6 +13,7 @@ use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
+use App\Http\Controllers\TestWarehouseTransferController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
 use App\Notifications\QueuedVerifyEmail;
@@ -147,5 +148,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('test')->group(function () {
         Route::get('index', [TestController::class, 'index'])->name('test.index');
+        Route::get('stateless-transfer', [TestWarehouseTransferController::class, 'index'])
+            ->name('test.stateless-transfer');
     });
 });
