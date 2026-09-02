@@ -1,9 +1,10 @@
 <?php
 
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->in('Feature');
-
-beforeEach(function (): void {
-    Illuminate\Support\Facades\Http::preventStrayRequests();
-});
+pest()->extend(TestCase::class)
+    ->beforeEach(function (): void {
+        Http::preventStrayRequests();
+    })
+    ->in('Feature');
