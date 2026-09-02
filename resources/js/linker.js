@@ -2,6 +2,13 @@ import state from './state.js';
 import { permit } from './renderObject.js';
 import { report } from './debug.js';
 import { run as runAction, has as hasAction } from './linker/actions.js';
+import {
+    applyTransportCursor,
+    createHostQueue,
+    requestLinker,
+    runPipeline as runTransportPipeline,
+    withBusy,
+} from './linker/transport.js';
 
 /**
  * $linker —— DOM 與伺服器 LinkerComponent 之間的橋。
@@ -53,11 +60,10 @@ import { run as runAction, has as hasAction } from './linker/actions.js';
  * 的工作；第二組綁定留給真的需要伺服器的預查（查重、算金額、算運費）。
  */
 
-const ENDPOINT = () => meta('linker-url');
-const MAX_PIPELINE = 20;
-
-/** 每個實例一條佇列：前一個呼叫沒回來之前不送下一個，rev 才不會打架 */
-const queues = new Map();
+/** 每個實際掛載節點一條佇列；同 alias、脫離 DOM 的節點也不會互相碰撞。 */
+const enqueue = createHostQueue((error, context) => {
+    report(error, { scope: 'linker.queue', request: context.host });
+});
 
 function meta(name) {
     const el = document.querySelector('meta[name="' + name + '"]');
@@ -257,8 +263,19 @@ function handleFailure(payload, element) {
             runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element });
             break;
 
-        default:
-            report(new Error(payload.message || 'linker fatal'), { scope: 'linker', element: element });
+        default: {
+            if (payload.reported) {
+                break;
+            }
+
+            const error = new Error(payload.message || 'linker fatal');
+
+            if (payload.server) {
+                error.server = payload.server;
+            }
+
+            report(error, { scope: 'linker', element: element });
+        }
     }
 }
 
@@ -296,84 +313,39 @@ function paintFieldErrors(form, errors) {
  *                         全部略過，只有 catch / always 會跑
  */
 async function runPipeline(pipeline, context, failed = false) {
-    if (!Array.isArray(pipeline) || pipeline.length === 0) {
-        return;
-    }
-
-    if (pipeline.length > MAX_PIPELINE) {
-        console.warn('linker：pipeline 超過 ' + MAX_PIPELINE + ' 步，只跑前面的');
-        pipeline = pipeline.slice(0, MAX_PIPELINE);
-    }
-
-    for (const step of pipeline) {
-        const on = step.on || 'then';
-
-        if ((on === 'then' && failed) || (on === 'catch' && !failed)) {
-            continue;
-        }
-
-        if (!hasAction(step.fn)) {
-            // 不安靜略過：半套執行是最難查的 bug
-            console.warn('linker：沒有註冊的動作 ' + step.fn);
-            failed = true;
-            continue;
-        }
-
-        try {
-            await runAction(step.fn, step.args || {}, context);
-        } catch (error) {
-            failed = true;
-            report(error, { scope: 'linker.pipeline', request: { fn: step.fn } });
-        }
-    }
+    return runTransportPipeline(pipeline, context, failed, {
+        hasAction,
+        runAction,
+        reportError: (error, details) => report(error, {
+            scope: 'linker.pipeline',
+            request: details.request,
+        }),
+        warn: (...args) => console.warn(...args),
+    });
 }
 
 /**
- * 送一次呼叫。同一個實例會排隊，避免 rev 對不上。
+ * 送一次呼叫。同一個掛載節點會排隊，避免 rev 對不上或回應互蓋。
  */
-function call(host, method, args, element, scopeName) {
-    const alias = host.dataset.linker;
-    const instance = host.dataset.linkerInstance;
-    const key = alias + ':' + instance;
-    const previous = queues.get(key) || Promise.resolve();
-
-    const next = previous.then(() => send(host, method, args, element, scopeName)).catch(() => null);
-
-    queues.set(key, next);
-
-    return next;
+function call(host, method, args, element, scopeName, runtime = {}) {
+    return enqueue(host, () => send(host, method, args, element, scopeName, runtime));
 }
 
-async function send(host, method, args, element, scopeName) {
-    const alias = host.dataset.linker;
-
-    host.setAttribute('aria-busy', 'true');
-
-    try {
-        const response = await fetch(ENDPOINT(), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': meta('csrf-token'),
-                'X-Requested-With': 'XMLHttpRequest',
-                Accept: 'application/json',
-            },
-            body: JSON.stringify({
-                component: alias,
-                instance: host.dataset.linkerInstance,
-                rev: Number(host.dataset.linkerRev || 0),
-                method: method,
-                args: args,
+async function send(host, method, args, element, scopeName, runtime) {
+    return withBusy(host, element, async () => {
+        const payload = await requestLinker(host, method, args, {
+            endpoint: meta('linker-url'),
+            csrfToken: meta('csrf-token'),
+            fetchImpl: runtime.fetchImpl,
+            reportError: (error, context) => report(error, {
+                scope: 'linker.transport',
+                element,
+                request: context.request,
             }),
         });
 
-        const payload = await response.json().catch(() => ({ ok: false, kind: 'fatal' }));
-
-        // rev 一律跟著伺服器走，包含失敗的情況
-        if (typeof payload.rev === 'number') {
-            host.dataset.linkerRev = String(payload.rev);
-        }
+        // Stateful 跟隨 rev；Stateless 跟隨續期後的簽名 URL。
+        applyTransportCursor(host, payload);
 
         if (!payload.ok) {
             handleFailure(payload, element);
@@ -402,9 +374,7 @@ async function send(host, method, args, element, scopeName) {
         await runPipeline(payload.pipeline, { element, host });
 
         return payload;
-    } finally {
-        host.removeAttribute('aria-busy');
-    }
+    });
 }
 
 /**
@@ -579,7 +549,10 @@ function cancelPending(element) {
     timers.clear();
 }
 
-export function bindLinker(root) {
+/**
+ * @param {{fetchImpl?: typeof fetch}} runtime 測試可注入 fetch；正式環境使用瀏覽器 fetch。
+ */
+export function bindLinker(root, runtime = {}) {
     if (!root || !root.querySelectorAll) {
         return;
     }
@@ -631,7 +604,7 @@ export function bindLinker(root) {
                         return Promise.resolve(null);
                     }
 
-                    return call(host, binding.call, args, element, scopeName);
+                    return call(host, binding.call, args, element, scopeName, runtime);
                 };
 
                 const go = () => {
@@ -659,7 +632,7 @@ export function bindLinker(root) {
                     return;
                 }
 
-                go();
+                return go();
             });
         });
     });
@@ -685,7 +658,7 @@ export function callLinker(element, method, args) {
 
     const { ok, name } = permit(element, 'state:write');
 
-    return call(host, method, args || {}, element, ok ? name : null);
+    return call(host, method, args || {}, element, ok ? name : null, {});
 }
 
 /**
