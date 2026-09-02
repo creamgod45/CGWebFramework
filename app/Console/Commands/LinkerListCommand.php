@@ -344,8 +344,16 @@ class LinkerListCommand extends Command
             return false;
         }
 
+        $alias = $this->firstStatelessAlias();
+
+        if ($alias === null) {
+            $this->components->twoColumnDetail('Stateless signed URL', 'SKIP（沒有註冊的 Stateless 元件）');
+
+            return true;
+        }
+
         try {
-            $url = StatelessLinkerToken::issue($this->firstStatelessAlias(), (int) $value);
+            $url = StatelessLinkerToken::issue($alias, (int) $value);
             $request = Request::create($url, 'POST');
             $passed = URL::hasValidSignature($request);
         } catch (Throwable $exception) {
@@ -359,7 +367,7 @@ class LinkerListCommand extends Command
         return $passed;
     }
 
-    protected function firstStatelessAlias(): string
+    protected function firstStatelessAlias(): ?string
     {
         foreach (array_keys(LinkerRegistry::all()) as $alias) {
             if (LinkerRegistry::mode($alias)?->value === 'stateless') {
@@ -367,7 +375,7 @@ class LinkerListCommand extends Command
             }
         }
 
-        return 'linkerHealth';
+        return null;
     }
 
     protected function cacheHealth(): int
@@ -399,38 +407,74 @@ class LinkerListCommand extends Command
         $lockName = $key.':lock';
         $repository = null;
         $lock = null;
+        $locked = false;
+        $written = false;
+        $result = self::FAILURE;
 
         try {
             $repository = Cache::store($storeName);
             $store = $repository->getStore();
             $supportsLocks = $store instanceof LockProvider;
-            $this->healthResult('Atomic lock provider', $supportsLocks);
+            $this->healthResult(
+                'Atomic lock provider',
+                $supportsLocks,
+                $supportsLocks ? '' : 'unsupported lock provider',
+            );
 
             if (! $supportsLocks) {
-                return self::FAILURE;
+                $result = self::FAILURE;
+            } else {
+                $written = (bool) $repository->put($key, 'ok', 10);
+                $readable = $written && $repository->get($key) === 'ok';
+                $this->healthResult('Cache read/write', $readable);
+
+                $lock = $repository->lock($lockName, 10);
+                $locked = (bool) $lock->get();
+                $this->healthResult('Atomic lock', $locked, $locked ? '' : 'lock contention');
+
+                $result = $readable && $locked ? self::SUCCESS : self::FAILURE;
             }
-
-            $written = $repository->put($key, 'ok', 10);
-            $readable = $written && $repository->get($key) === 'ok';
-            $this->healthResult('Cache read/write', $readable);
-
-            $lock = $repository->lock($lockName, 10);
-            $locked = $lock->get();
-            $this->healthResult('Atomic lock', $locked);
-
-            return $readable && $locked ? self::SUCCESS : self::FAILURE;
         } catch (Throwable $exception) {
-            $this->healthResult('Cache probe', false, $exception::class);
-
-            return self::FAILURE;
+            $this->healthResult('Cache probe', false, $this->safeCacheFailure($exception));
         } finally {
             try {
-                $lock?->forceRelease();
-                $repository?->forget($key);
+                if ($locked) {
+                    $lock?->release();
+                }
+
+                if ($written) {
+                    $repository?->forget($key);
+                }
             } catch (Throwable $exception) {
                 $this->components->warn('隔離 probe 清理失敗：'.$exception::class.'；key 最多保留 10 秒。');
+                $result = self::FAILURE;
             }
         }
+
+        return $result;
+    }
+
+    protected function safeCacheFailure(Throwable $exception): string
+    {
+        $message = mb_strtolower($exception->getMessage());
+
+        if (str_contains($message, 'noauth')
+            || str_contains($message, 'wrongpass')
+            || str_contains($message, 'authentication')) {
+            return 'authentication failed';
+        }
+
+        if (str_contains($message, 'connection refused')
+            || str_contains($message, 'connection lost')
+            || str_contains($message, 'connection reset by peer')
+            || str_contains($message, 'connection timed out')
+            || str_contains($message, 'getaddrinfo')
+            || str_contains($message, 'read error on connection')
+            || str_contains($message, 'server went away')) {
+            return 'connection unavailable';
+        }
+
+        return 'cache probe failed ('.class_basename($exception).')';
     }
 
     protected function healthResult(string $label, bool $passed, string $detail = ''): void

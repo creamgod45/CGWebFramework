@@ -378,7 +378,7 @@ Redis 等網路 store 健康檢查不會自動執行。由操作者明確執行�
 php artisan linker:list --health --allow-network-cache
 ```
 
-要額外驗證 Stateless token 產生，可提供既有使用者 id；指令不查詢、不建立使用者，也不輸出 signed URL：
+要額外驗證 Stateless token 產生，可提供既有使用者 id；指令不查詢、不建立使用者，也不輸出 signed URL。Registry 沒有 Stateless 元件時會明確 SKIP：
 
 ```bash
 php artisan linker:list --health --health-user=42

@@ -345,7 +345,7 @@ Livewire 的 `$this->js()` 走 Alpine 的 evaluator（`new AsyncFunction`）。�
 - Redis integration tests 預設 skip。只有操作者明確設定 `LINKER_REDIS_INTEGRATION_TESTS=true` 才連線；不要在一般 CI、pre-commit 或自動 agent workflow 開啟。
 - OpenObserve、RUM、真 HTTP、Redis、壓力與大量流量驗證都由使用者在已知環境手動執行，不納入自動測試。
 
-`php artisan linker:list` 只做靜態稽核，不建立元件、不解析 cache store。`--health` 才使用隔離隨機 key 檢查 read/write/atomic lock，並在 `finally` 清除，絕不 flush。array/file 可直接檢查；Redis 等可能連網的 store 還要明確加 `--allow-network-cache`，指令會先印出 store/driver。
+`php artisan linker:list` 只做靜態稽核，不建立元件、不解析 cache store。`--health` 才使用隔離隨機 key 檢查 read/write/atomic lock，並只釋放自己取得的鎖，絕不 force-release 或 flush。array/file 可直接檢查；Redis 等可能連網的 store 還要明確加 `--allow-network-cache`，指令會先印出 store/driver。`--health-user` 只對已註冊 Stateless alias 產生簽章；沒有時明確 SKIP。
 
 `scripts/linker-check.php` 是會讀寫業務資料與 configured cache 的手動回歸腳本，不是測試套件的一部分；執行前由操作者確認資料庫、cache、telemetry 設定。
 

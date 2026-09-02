@@ -7,6 +7,8 @@ use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerRegistry;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 
 final class LinkerListNoInstantiationProbe extends LinkerComponent
 {
@@ -33,6 +35,10 @@ beforeEach(function (): void {
     LinkerListNoInstantiationProbe::$refererCalls = 0;
 
     (new LinkerServiceProvider($this->app))->boot();
+});
+
+afterEach(function (): void {
+    Str::createUuidsNormally();
 });
 
 it('lists component modes without instantiating components or resolving cache', function () {
@@ -112,6 +118,7 @@ it('rejects invalid linker lifetimes before touching cache', function () {
 });
 
 it('validates stateless route and signs a token only for an explicit user id', function () {
+    LinkerRegistry::register(LinkerListNoInstantiationProbe::$alias, LinkerListNoInstantiationProbe::class);
     config([
         'linker.store' => 'array',
         'cache.default' => 'array',
@@ -125,6 +132,46 @@ it('validates stateless route and signs a token only for an explicit user id', f
         ->expectsOutputToContain('Stateless signed URL for user #42')
         ->doesntExpectOutputToContain('signature=')
         ->assertSuccessful();
+});
+
+it('skips token generation when no stateless component is registered', function () {
+    config([
+        'linker.store' => 'array',
+        'cache.default' => 'array',
+    ]);
+
+    $this->artisan('linker:list', [
+        '--health' => true,
+        '--health-user' => '42',
+    ])
+        ->expectsOutputToContain('Stateless route')
+        ->expectsOutputToContain('SKIP（沒有註冊的 Stateless 元件）')
+        ->doesntExpectOutputToContain('Stateless signed URL for user #42')
+        ->assertSuccessful();
+});
+
+it('does not release a contended lock owned by another probe', function () {
+    $uuid = Uuid::fromString('33333333-3333-4333-8333-333333333333');
+    Str::createUuidsUsing(fn () => $uuid);
+    config([
+        'linker.store' => 'array',
+        'cache.default' => 'array',
+    ]);
+    $repository = Cache::store('array');
+    $heldLock = $repository->lock("linker:health:{$uuid}:lock", 30);
+
+    expect($heldLock->get())->toBeTrue();
+
+    try {
+        $this->artisan('linker:list', ['--health' => true])
+            ->expectsOutputToContain('lock contention')
+            ->assertFailed();
+
+        expect($heldLock->isOwnedByCurrentProcess())->toBeTrue();
+        expect($repository->lock("linker:health:{$uuid}:lock", 30)->get())->toBeFalse();
+    } finally {
+        $heldLock->release();
+    }
 });
 
 it('requires health mode before allowing network cache checks', function () {
