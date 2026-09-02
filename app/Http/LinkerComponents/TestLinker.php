@@ -55,11 +55,17 @@ class TestLinker extends LinkerComponent
     #[Validate(['number' => 'nullable'])]
     public function pow(array $args): LinkerResponse
     {
-        return $this->ok(['output' => Number::currency(floatval($args['number']))]);
+        $number = $args['number'] ?? null;
+
+        return $this->ok([
+            'number' => $number,
+            'output' => Number::currency((float) $number),
+        ]);
     }
 
     #[Authorize('loadTestSpec1')]
     #[Computable]
+    #[Validate(['keyword' => 'nullable|string|max:64'])]
     public function loadTestSpec1(array $args): LinkerResponse
     {
         return $this->ok($args)
