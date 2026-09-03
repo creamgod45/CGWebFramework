@@ -94,7 +94,7 @@
                                placeholder="例如：ROUTER、感測器"
                                data-state-bind="productQuery"
                                data-linker-call="searchProducts"
-                               data-linker-on="input"
+                               data-linker-on="blur"
                                data-linker-debounce="350"
                                data-linker-args="source_warehouse_id,product_query">
                     </label>
