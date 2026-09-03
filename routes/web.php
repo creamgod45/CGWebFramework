@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CalculatorDemoController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DomTransportBenchmarkController;
 use App\Http\Controllers\FileDropController;
 use App\Http\Controllers\IssueAdminController;
 use App\Http\Controllers\IssueController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\TestController;
 use App\Http\Controllers\TestWarehouseTransferController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
+use App\Http\Middleware\CompressHtmlResponse;
 use App\Notifications\QueuedVerifyEmail;
 use App\Support\Linker\StatelessLinkerToken;
 use Illuminate\Http\Request;
@@ -150,5 +152,8 @@ Route::middleware('auth')->group(function () {
         Route::get('index', [TestController::class, 'index'])->name('test.index');
         Route::get('stateless-transfer', [TestWarehouseTransferController::class, 'index'])
             ->name('test.stateless-transfer');
+        Route::get('dom-transport-benchmark', DomTransportBenchmarkController::class)
+            ->withoutMiddleware(CompressHtmlResponse::class)
+            ->name('test.dom-transport-benchmark');
     });
 });
