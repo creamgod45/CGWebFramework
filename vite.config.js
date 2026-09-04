@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/domTransport/benchmark-page.js',
+                'resources/js/domTransport/pos-page.js',
             ],
             refresh: true,
             fonts: [

@@ -96,6 +96,38 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Binary stream envelope
+    |--------------------------------------------------------------------------
+    |
+    | Each MessagePack frame has a four-byte network-order length prefix. Frame
+    | allowance includes the 64 KiB packet plus metadata. Consumers must reject
+    | larger frames before allocating or decoding them.
+    |
+    */
+
+    'stream' => [
+        'version' => 1,
+        'max_frame_bytes' => (int) env('DOM_TRANSPORT_MAX_FRAME_BYTES', 73_728),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Local POS demonstration
+    |--------------------------------------------------------------------------
+    |
+    | Test routes remain local/testing and authenticated. Database inventory is
+    | read first; deterministic products fill the corpus without database writes.
+    |
+    */
+
+    'demo' => [
+        'enabled' => (bool) env('DOM_TRANSPORT_POS_DEMO_ENABLED', true),
+        'catalog_items' => (int) env('DOM_TRANSPORT_POS_ITEMS', 240),
+        'items_per_packet' => (int) env('DOM_TRANSPORT_POS_ITEMS_PER_PACKET', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Hard rejection limits
     |--------------------------------------------------------------------------
     |
