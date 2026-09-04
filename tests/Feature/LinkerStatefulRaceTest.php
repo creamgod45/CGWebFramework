@@ -387,7 +387,7 @@ function runStatefulRaceWorkers(string $store, int $userId, string $instance): a
     }
 }
 
-function statefulRaceLeaseSurvivesFormerTtl(string $store, int $userId, string $instance): bool
+function statefulRaceLeaseSurvivesInstanceExpiry(string $store, int $userId, string $instance): bool
 {
     $control = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
 
@@ -455,11 +455,11 @@ function statefulRaceLeaseSurvivesFormerTtl(string $store, int $userId, string $
             Redis::purge('linker_race');
         }
 
-        $formerTtlContender = Cache::store($store)->lock(InstanceStore::lockName($userId, $instance), 1);
-        $acquiredAfterFormerTtl = $formerTtlContender->get();
+        $instanceExpiryContender = Cache::store($store)->lock(InstanceStore::lockName($userId, $instance), 1);
+        $acquiredAfterInstanceExpiry = $instanceExpiryContender->get();
 
-        if ($acquiredAfterFormerTtl) {
-            $formerTtlContender->release();
+        if ($acquiredAfterInstanceExpiry) {
+            $instanceExpiryContender->release();
         }
 
         fwrite($control[0], "release\n");
@@ -475,7 +475,7 @@ function statefulRaceLeaseSurvivesFormerTtl(string $store, int $userId, string $
             throw new RuntimeException("Lease worker {$processId} exited abnormally.");
         }
 
-        return ! $acquiredAfterFormerTtl;
+        return ! $acquiredAfterInstanceExpiry;
     } finally {
         if (is_resource($control[0])) {
             @fwrite($control[0], "release\n");
@@ -755,7 +755,7 @@ it('uses the configured dispatch lease instead of the instance lifetime', functi
 
     $store = configureStatefulRaceStore($driver);
     config([
-        'linker.stateful.lock_seconds' => 2,
+        'linker.stateful.lock_seconds' => 5,
         'linker.stateful.max_lifetime_minutes' => 1,
     ]);
     $repository = Cache::store($store);
@@ -787,7 +787,7 @@ it('uses the configured dispatch lease instead of the instance lifetime', functi
             'rev' => 0,
             'created_at' => $now,
             'renewed_at' => $now,
-            'expires_at' => $now + 2,
+            'expires_at' => $now + 1,
             'absolute_expires_at' => $now + 60,
         ], 60);
 
@@ -795,7 +795,7 @@ it('uses the configured dispatch lease instead of the instance lifetime', functi
             throw new RuntimeException('Unable to create lease race record.');
         }
 
-        $held = statefulRaceLeaseSurvivesFormerTtl($store, $userId, $instance);
+        $held = statefulRaceLeaseSurvivesInstanceExpiry($store, $userId, $instance);
 
         expect($held)->toBeTrue();
     } finally {
