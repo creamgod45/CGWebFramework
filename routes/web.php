@@ -3,6 +3,7 @@
 use App\Http\Controllers\CalculatorDemoController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DomTransportBenchmarkController;
+use App\Http\Controllers\DomTransportPosController;
 use App\Http\Controllers\FileDropController;
 use App\Http\Controllers\IssueAdminController;
 use App\Http\Controllers\IssueController;
@@ -155,5 +156,10 @@ Route::middleware('auth')->group(function () {
         Route::get('dom-transport-benchmark', DomTransportBenchmarkController::class)
             ->withoutMiddleware(CompressHtmlResponse::class)
             ->name('test.dom-transport-benchmark');
+        Route::get('dom-transport-pos', [DomTransportPosController::class, 'index'])
+            ->name('test.dom-transport-pos');
+        Route::get('dom-transport-pos/stream', [DomTransportPosController::class, 'stream'])
+            ->withoutMiddleware(CompressHtmlResponse::class)
+            ->name('test.dom-transport-pos.stream');
     });
 });
