@@ -62,7 +62,7 @@ document.addEventListener('cg:rendered', e => console.log('rendered', e.detail.r
 
 ---
 
-## 3. 四個子系統
+## 3. 核心子系統
 
 | 子系統 | 唯一職責 | 不做什麼 | 文件 |
 |---|---|---|---|
@@ -71,6 +71,7 @@ document.addEventListener('cg:rendered', e => console.log('rendered', e.detail.r
 | **Linker** | 業務往返：呼叫進，`data` + 具名動作出 | 不回 HTML、不碰 DOM | [docs/Linker](docs/Linker/README.md) |
 | **FileDrop** | 分塊上傳（JSON 傳不了檔案） | 不管業務 | [docs/FileDrop](docs/FileDrop/README.md) |
 | **modal** | 彈出視窗：中心 / 左右抽屜 | 不抓資料 | [docs/Modal](docs/Modal/README.md) |
+| **Component** | 宣告式 UI 組合：Component → Schema → Page → Cluster | 不重做通訊與 DOM transport | [docs/Component](docs/Component/architecture.md) |
 
 三個核心模組**都不掛 `window`**。頁面唯一的入口是 HTML 屬性，而屬性要先過 `@renderObject` 的允許清單 —— 「哪一塊 DOM 被允許做什麼」寫在模板上，看一眼就知道，不用去追 JS。
 

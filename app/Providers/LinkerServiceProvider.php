@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Component\Card\CardLinker;
 use App\Http\LinkerComponents\CustomerLinker;
 use App\Http\LinkerComponents\IssueAdminLinker;
 use App\Http\LinkerComponents\IssueLinker;
+use App\Http\LinkerComponents\ShopDemoLinker;
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\LinkerComponents\TicketLinker;
 use App\Http\LinkerComponents\WarehouseTransferLinker;
@@ -53,9 +55,11 @@ class LinkerServiceProvider extends ServiceProvider
     protected function registerComponents(): void
     {
         LinkerRegistry::registerMany([
+            'card' => CardLinker::class,
             'customer' => CustomerLinker::class,
             'issue' => IssueLinker::class,
             'issueAdmin' => IssueAdminLinker::class,
+            'shopDemo' => ShopDemoLinker::class,
             'ticket' => TicketLinker::class,
             'test' => TestLinker::class,
             'warehouseTransfer' => WarehouseTransferLinker::class,

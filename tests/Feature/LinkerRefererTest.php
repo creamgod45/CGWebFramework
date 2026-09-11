@@ -76,6 +76,13 @@ it('路徑相符就放行', function () {
     expect(ping('http://localhost/ticket/index')->ok)->toBeTrue();
 });
 
+it('DNS host 大小寫不同仍視為同源', function () {
+    config(['app.url' => 'http://LocalHost']);
+    RefererProbeLinker::$urls = ['/ticket/index'];
+
+    expect(ping('http://localhost/ticket/index')->ok)->toBeTrue();
+});
+
 it('路徑吃萬用字元', function () {
     RefererProbeLinker::$urls = ['/ticket/*'];
 

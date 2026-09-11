@@ -60,6 +60,15 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "package:components": [
+            "@php artisan component:package --force"
+        ],
+        "test:components": [
+            "@php artisan component:lint",
+            "@php artisan component:snapshot --check",
+            "@php artisan component:visual-snapshot --check",
+            "@php artisan test tests/Feature/Component"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",

@@ -31,7 +31,7 @@ import './FileDrop/index.js';
 
 // 彈出視窗（中心／左抽屜／右抽屜）：開關是純客戶端狀態，不發請求。
 // 自行聽 cg:rendered 重掃，同樣不掛 window
-import { bindModals } from './modal.js';
+import { bindComponents } from './components.js';
 
 // notify helper：註冊 window.notify（toast / callout）
 // 必須排在 renderBlade 之後，遠端渲染模式會用到 renderBlade
@@ -47,9 +47,9 @@ window.addEventListener('DOMContentLoaded', () => {
     // 綁定 [data-state-*]；同樣地，片段那一份由 renderBlade 負責
     bindState(document);
 
-    // 綁定 [data-modal]。排在 bindState 之後：視窗要讀的初值由
-    // data-state-init 寫入，順序反過來的話第一次讀到的是 undefined
-    bindModals(document);
+    // 元件套件的公開 entrypoint；內含 Modal、Tabs、進階欄位與媒體互動。
+    // 排在 bindState 後，依賴本地狀態的元件第一次掛載就能讀到初值。
+    bindComponents(document);
 
     // 渲染 [data-render-auto] 容器
     renderBladeAuto(document);

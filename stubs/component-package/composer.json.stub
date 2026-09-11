@@ -1,0 +1,32 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "cg/component-framework",
+    "description": "Composable Laravel UI framework: Component to Schema to Page to Cluster.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^12.0 || ^13.0",
+        "symfony/html-sanitizer": "^7.3 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Cg\\ComponentFramework\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Cg\\ComponentFramework\\ComponentServiceProvider"
+            ]
+        }
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/.github"
+        ]
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
