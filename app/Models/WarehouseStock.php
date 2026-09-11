@@ -30,6 +30,11 @@ class WarehouseStock extends Model
         return $this->hasMany(StockTransferItem::class);
     }
 
+    public function movements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     public function availableQuantity(): int
     {
         return max(0, $this->quantity - $this->reserved_quantity);
@@ -37,6 +42,10 @@ class WarehouseStock extends Model
 
     protected function casts(): array
     {
-        return ['expires_at' => 'date'];
+        return [
+            'expires_at' => 'date',
+            'quantity' => 'integer',
+            'reserved_quantity' => 'integer',
+        ];
     }
 }

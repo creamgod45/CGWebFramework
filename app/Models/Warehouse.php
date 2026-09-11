@@ -19,6 +19,11 @@ class Warehouse extends Model
         return $this->hasMany(WarehouseStock::class);
     }
 
+    public function movements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     protected function casts(): array
     {
         return ['active' => 'boolean'];
