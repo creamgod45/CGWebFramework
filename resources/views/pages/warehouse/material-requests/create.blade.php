@@ -1,0 +1,14 @@
+@extends('layouts.base-ui-layout')
+
+@section('body')
+<div class="min-h-screen bg-slate-50 text-slate-900">@include('pages.warehouse._nav')
+<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">@include('pages.warehouse._messages')
+    <div class="mb-6"><a href="{{ route('warehouse.material-requests.index') }}" class="text-sm font-bold text-indigo-600">← 返回申請列表</a><h1 class="mt-2 text-3xl font-black">新增物料申請</h1></div>
+    <form method="post" action="{{ route('warehouse.material-requests.store') }}" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">@csrf
+        <div class="grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold">領料倉庫<select name="warehouse_id" required class="mt-1 w-full rounded-xl border-slate-300"><option value="">請選擇</option>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(old('warehouse_id') == $warehouse->id)>{{ $warehouse->code }} · {{ $warehouse->name }}</option>@endforeach</select></label><label class="text-sm font-semibold">申請部門<input name="department" value="{{ old('department') }}" required maxlength="80" class="mt-1 w-full rounded-xl border-slate-300" placeholder="製造一課"></label><label class="text-sm font-semibold">用途<input name="purpose" value="{{ old('purpose') }}" required maxlength="180" class="mt-1 w-full rounded-xl border-slate-300" placeholder="試產／維修／專案名稱"></label><label class="text-sm font-semibold">需求日期<input type="date" name="needed_at" value="{{ old('needed_at', now()->addDays(3)->toDateString()) }}" required min="{{ now()->toDateString() }}" class="mt-1 w-full rounded-xl border-slate-300"></label></div>
+        <h2 class="mb-3 mt-7 font-black">申請明細</h2><div class="space-y-3">@for($i = 0; $i < 6; $i++)<div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-[1fr_9rem_1fr]"><select name="items[{{ $i }}][inventory_product_id]" class="rounded-lg border-slate-300"><option value="">選擇物料</option>@foreach($products as $product)<option value="{{ $product->id }}" @selected(old("items.$i.inventory_product_id") == $product->id)>{{ $product->sku }} · {{ $product->name }}（{{ $product->unit }}）</option>@endforeach</select><input type="number" min="1" name="items[{{ $i }}][requested_quantity]" value="{{ old("items.$i.requested_quantity") }}" class="rounded-lg border-slate-300" placeholder="數量"><input name="items[{{ $i }}][note]" value="{{ old("items.$i.note") }}" maxlength="180" class="rounded-lg border-slate-300" placeholder="明細備註（選填）"></div>@endfor</div>
+        <label class="mt-5 block text-sm font-semibold">整單備註<textarea name="notes" rows="3" maxlength="2000" class="mt-1 w-full rounded-xl border-slate-300">{{ old('notes') }}</textarea></label>
+        <div class="mt-6 flex justify-end"><button class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white">建立申請草稿</button></div>
+    </form>
+</main></div>
+@endsection

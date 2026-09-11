@@ -21,8 +21,10 @@ class InventoryProductFactory extends Factory
             'sku' => fake()->unique()->bothify('SKU-####'),
             'name' => fake()->words(3, true),
             'category' => fake()->randomElement(['常溫', '冷藏', '耗材']),
+            'type' => fake()->randomElement(['material', 'finished_good', 'consumable']),
             'unit' => fake()->randomElement(['箱', '件', '盒']),
             'unit_weight_grams' => fake()->numberBetween(100, 10000),
+            'minimum_stock' => fake()->numberBetween(0, 20),
             'active' => true,
         ];
     }
