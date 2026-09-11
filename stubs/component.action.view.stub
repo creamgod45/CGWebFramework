@@ -1,0 +1,20 @@
+<button {!! $component->attributesHtml(['class' => [
+            'cg-action',
+            'cg-{{ id }}',
+            'cg-action--'.$variant,
+            'cg-action--'.$color,
+            'cg-action--'.$size,
+            'cg-action--icon-only' => $iconOnly,
+        ]]) !!}
+        data-component="{{ id }}" type="button"
+        @if($disabled) disabled aria-disabled="true" @endif
+        @if($iconOnly) aria-label="{{ $accessibleLabel }}" @endif
+        @if(! $disabled){!! $component->interactionAttributes() !!}@endif>
+    @if($icon !== null && $iconPosition === 'before')
+        {!! $icon->toHtml() !!}
+    @endif
+    <span class="cg-action__label @if($iconOnly) cg-visually-hidden @endif">{{ $label }}</span>
+    @if($icon !== null && $iconPosition === 'after')
+        {!! $icon->toHtml() !!}
+    @endif
+</button>

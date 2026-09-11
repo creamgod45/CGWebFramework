@@ -1,0 +1,20 @@
+{
+    "name": "@cg/component-framework",
+    "version": "{{ VERSION }}",
+    "description": "Browser runtime and Tailwind source for CG Component Framework.",
+    "type": "module",
+    "sideEffects": [
+        "./resources/css/components.css"
+    ],
+    "exports": {
+        ".": "./resources/js/components.js",
+        "./styles": "./resources/css/components.css"
+    },
+    "files": [
+        "CHANGELOG.md",
+        "UPGRADE.md",
+        "resources/js",
+        "resources/css",
+        "resources/views"
+    ]
+}

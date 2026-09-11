@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CalculatorDemoController;
+use App\Http\Controllers\ComponentCatalogController;
+use App\Http\Controllers\ComponentProductDemoController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DomTransportBenchmarkController;
 use App\Http\Controllers\DomTransportPosController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\ProductionOrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
+use App\Http\Controllers\ShopDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TestWarehouseTransferController;
@@ -41,6 +44,23 @@ Route::get('/render-demo', [RenderDemoController::class, 'index'])->name('render
  * 只是給開發者看的，跟著 render-demo 一樣不放到正式環境。
  */
 Route::get('/calculator-demo', [CalculatorDemoController::class, 'index'])->name('calculator.demo');
+
+// 完整 Component → Schema → Page → Cluster 開發展示；正式環境預設回傳 404。
+Route::get('/component-catalog', ComponentCatalogController::class)->name('component-catalog');
+
+// 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
+Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
+
+Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/products/{slug}', 'product')->name('product');
+    Route::get('/cart', 'cart')->name('cart');
+    Route::post('/cart/{slug}/add', 'add')->name('cart.add');
+    Route::post('/cart/{slug}', 'update')->name('cart.update');
+    Route::get('/checkout', 'checkout')->name('checkout');
+    Route::post('/checkout', 'placeOrder')->name('place-order');
+    Route::get('/complete', 'complete')->name('complete');
+});
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
 Route::post('/render-blade', [RenderBladeController::class, 'renderBlade'])->name('renderBlade');

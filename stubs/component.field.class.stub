@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Component\{{ class }};
+
+use App\Component\Field\Field;
+use Closure;
+use Illuminate\Contracts\Support\Htmlable;
+
+class {{ class }} extends Field
+{
+    protected string $view = 'cg-component::{{ class }}.{{ class }}View';
+
+    protected mixed $value = null;
+
+    public static function make(string $name, string|Htmlable|Closure|null $label = null): static
+    {
+        return new static($name, $label);
+    }
+
+    public function value(mixed $value): static
+    {
+        $this->value = $value;
+
+        return $this;
+    }
+
+    protected function viewData(): array
+    {
+        return $this->fieldViewData() + [
+            'value' => $this->oldValue($this->evaluate($this->value)),
+        ];
+    }
+}

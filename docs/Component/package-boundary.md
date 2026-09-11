@@ -1,0 +1,78 @@
+# CG Component Framework 套件邊界
+
+目前元件框架位於 Laravel application namespace `App`，但公開面已刻意收斂，下一階段可在不改變使用模型的前提下抽成獨立 Composer package。
+
+## 公開 API
+
+以下項目進入 SemVer 相容性承諾：
+
+- `Component`、`Node` 與 `RenderableNode` 的組合及渲染契約。
+- `Form`、`Actions`、`Entries`、`Page`、`Cluster` 的型別邊界。
+- `ComponentCatalog`、`ComponentDefinition`、`ComponentCategory` 與設定檔 extension 格式。
+- Catalog 中顯式列出的頂層 Component class，以及它們的 public fluent methods。
+- `cg-component`、`cg-schema`、`cg-page`、`cg-cluster` Blade namespace。
+- `resources/css/app.css` 中的 `cg-*` class 與 `resources/js` 自動掛載 entrypoint。
+
+共置的 helper node（例如 Tab、Column、SoundSource）、Blade partial 與 CSS 內部子選擇器只有在文件明確列出時才視為公開 API。展示 Controller、展示 route、業務 Linker、應用程式 Model 與現有 CRUD 頁面都不屬於元件套件。
+
+## 建議的抽離拓樸
+
+```text
+packages/cg/component-framework/
+├── composer.json
+├── src/
+│   ├── Component/
+│   ├── Schema/
+│   ├── Page/
+│   ├── Cluster/
+│   └── ComponentServiceProvider.php
+├── resources/
+│   ├── views/
+│   ├── css/
+│   └── js/
+├── config/cg-components.php
+└── tests/
+```
+
+抽離時將 namespace 由 `App\\...` 一次改為 `Cg\\Framework\\...`，application 只保留業務 Linker 與展示頁。Service Provider 負責 singleton、Catalog、namespaced views、config merge 及 publish tags；不得依賴 application 的 Model、Auth policy、資料庫或特定 route。
+
+## 擴充與安全原則
+
+- Component 使用設定或 provider 顯式註冊；禁止 production directory scan。
+- 相同 id 或 class 預設不可覆寫。若未來提供 replace，必須由呼叫端明確 opt in。
+- View override 只能透過既有 `view()` API 或 Laravel publish 機制，不能修改 vendor 檔案。
+- Linker 與 renderBlade 保持可選 integration；純靜態元件不得因套件載入而建立 session 或 network request。
+- Showcase 預設關閉，且停用時回傳 404，不可成為正式環境的元件與 class inventory 洩漏面。
+
+## 發佈門檻
+
+第一個獨立版本發布前至少需要：
+
+1. PHP 8.3 與受支援 Laravel 版本的 CI matrix。
+2. PHP component suite、JavaScript interaction suite、Vite production build 全數通過。
+3. `component:lint`、`component:snapshot --check` 與 `component:visual-snapshot --check` 全數通過，確認 Catalog、公開 API、DOM 與 Component CSS 沒有非預期漂移。
+4. CSS／JS build artifact 的 publish 或匯入策略，以及無 JavaScript fallback 驗證。
+5. CHANGELOG、升級指南、deprecation 週期與最低一個 application integration test。
+
+公開 fluent method 的移除、參數重新排序、Catalog id 變更、DOM semantic 破壞與 CSS public token 移除都屬於 breaking change。新增 optional method、元件或 category 可在 minor release 發布；修正 escape、ARIA、驗證與不改公開輸出的 bug 可在 patch release 發布。
+
+## 可重現發佈流程
+
+```bash
+composer package:components
+
+# 等同：
+php artisan component:package build/component-framework \
+    --package-version=0.1.0 \
+    --force
+```
+
+輸出是一個同時具備 `composer.json` 與 `package.json` 的隔離 artifact。PHP namespace 會在 staging 中由 `App\\...` 轉為 `Cg\\ComponentFramework\\...`；原始 application 檔案不會被搬動或產生雙份手工維護來源。
+
+建置器只允許輸出到目前專案內，既有目錄必須明確傳入 `--force`。完成前都寫在隨機 staging 目錄，所有來源成功後才原子替換正式輸出。`package-manifest.json` 記錄版本、逐檔 SHA-256 與整體 checksum；相同來源及版本應產生相同 checksum。
+
+Composer artifact 提供 Laravel auto-discovery Service Provider、namespaced views、Catalog singleton、config/view publish tags；npm artifact 提供 `bindComponents()` 與獨立 Component Tailwind CSS source。`CHANGELOG.md` 和 `UPGRADE.md` 會一併產生。
+
+`.github/workflows/component-framework.yml` 執行 application regression，並以 PHP 8.3／8.4 × Laravel 12／13 驗證獨立 package 的相依解析與 PSR-4 載入。
+
+Scaffold、Catalog lint、API snapshot 與 showcase baseline command 是來源 repository 的開發工具，不屬於安裝後的 runtime package 指令；artifact 僅公開 `component:list`。這可避免套件依賴 consumer 專案的 `app/Component`、CSS 原始檔或測試基線路徑。

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Component\{{ class }};
+
+use App\Component\Component;
+use Closure;
+use Illuminate\Contracts\Support\Htmlable;
+
+class {{ class }} extends Component
+{
+    protected string $view = 'cg-component::{{ class }}.{{ class }}View';
+
+    protected string|Htmlable|Closure|null $content;
+
+    final protected function __construct(string|Htmlable|Closure|null $content = null)
+    {
+        $this->content = $content;
+    }
+
+    public static function make(string|Htmlable|Closure|null $content = null): static
+    {
+        return new static($content);
+    }
+
+    public function content(string|Htmlable|Closure|null $content): static
+    {
+        $this->content = $content;
+
+        return $this;
+    }
+
+    protected function viewData(): array
+    {
+        return ['content' => $this->evaluate($this->content)];
+    }
+}

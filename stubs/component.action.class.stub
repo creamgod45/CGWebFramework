@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Component\{{ class }};
+
+use App\Component\Action\Action;
+
+class {{ class }} extends Action
+{
+    protected string $view = 'cg-component::{{ class }}.{{ class }}View';
+
+    protected function viewData(): array
+    {
+        return $this->actionViewData();
+    }
+}

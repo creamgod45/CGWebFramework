@@ -4,6 +4,7 @@
 
 - 屬性產生器：[`app/Support/ModalAttributes.php`](../../app/Support/ModalAttributes.php)
 - 元件外殼：[`resources/views/components/ui/modal.blade.php`](../../resources/views/components/ui/modal.blade.php)
+- PHP 組合元件：[`app/Component/Modal/Modal.php`](../../app/Component/Modal/Modal.php)、[`app/Component/Drawer/Drawer.php`](../../app/Component/Drawer/Drawer.php)
 - 行為：[`resources/js/modal.js`](../../resources/js/modal.js)
 - 樣式：`resources/css/app.css` 的 `.cg-modal*`
 - 活的例子：`/ticket/index`（一頁四個視窗，三種 variant 都在）
