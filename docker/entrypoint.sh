@@ -25,9 +25,16 @@ if [ -z "${APP_KEY:-}" ]; then
 fi
 
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
-    database_path="${DB_DATABASE:-/var/www/html/storage/app/database.sqlite}"
-    mkdir -p "$(dirname "$database_path")"
-    touch "$database_path"
+    DB_DATABASE="${DB_DATABASE:-/var/www/html/storage/app/database.sqlite}"
+    export DB_DATABASE
+
+    if [ "$DB_DATABASE" != ":memory:" ]; then
+        database_directory="$(dirname "$DB_DATABASE")"
+
+        mkdir -p "$database_directory"
+        touch "$DB_DATABASE"
+        chown www-data:www-data "$database_directory" "$DB_DATABASE"
+    fi
 fi
 
 chown -R www-data:www-data bootstrap/cache storage
@@ -39,4 +46,3 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
 fi
 
 exec "$@"
-
