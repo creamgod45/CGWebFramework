@@ -83,6 +83,10 @@ COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/99-cgwebframework.ini
 COPY docker/entrypoint.sh /usr/local/bin/cgwebframework-entrypoint
 
+ENV LOG_CHANNEL=stderr \
+    LOG_LEVEL=info \
+    OTEL_SDK_DISABLED=true
+
 RUN rm -f .env \
     && mkdir -p \
         bootstrap/cache \
