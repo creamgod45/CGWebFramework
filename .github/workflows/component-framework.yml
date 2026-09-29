@@ -58,9 +58,9 @@ jobs:
       - run: php artisan component:lint
       - run: php artisan component:snapshot --check
       - run: php artisan component:visual-snapshot --check
+      - run: npm run build
       - run: php artisan test tests/Feature/Component
       - run: npm run test:js
-      - run: npm run build
       - run: composer package:components
       - run: composer validate --strict --working-dir=build/component-framework
       - run: npm pack --dry-run
