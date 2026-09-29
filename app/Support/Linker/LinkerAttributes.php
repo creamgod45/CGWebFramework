@@ -11,13 +11,12 @@ use InvalidArgumentException;
  *
  *   <div class="customer-page" @linker('customer')>
  *
- * 產出：
+ * Stateful 產出：
  *   data-linker="customer"
  *   data-linker-instance="9f2c…"
  *   data-linker-rev="0"
  *
- * 掛載會真的建立一個伺服器端實例（寫進 cache，TTL 30 分鐘），
- * 所以這個 directive 有副作用 —— 一個容器只能寫一次。
+ * Stateless 產出 alias、mode 與 temporary signed URL，不建立伺服器端實例。
  *
  * 值一律過 e()，理由與 RenderAttributes::bag() 相同：屬性值常常來自
  * 使用者資料，沒逃逸就是斷屬性注入。
@@ -39,6 +38,20 @@ class LinkerAttributes
 
         if ($userId === 0) {
             throw new InvalidArgumentException('@linker 需要登入的使用者');
+        }
+
+        if (LinkerRegistry::mode($alias) === LinkerMode::Stateless) {
+            if ($params !== []) {
+                throw new InvalidArgumentException(
+                    '@linker Stateless 模式不支援掛載參數；請改由可驗證的呼叫參數傳遞範圍'
+                );
+            }
+
+            return new HtmlString(implode(' ', [
+                'data-linker="'.e($alias).'"',
+                'data-linker-mode="'.LinkerMode::Stateless->value.'"',
+                'data-linker-url="'.e(StatelessLinkerToken::issue($alias, $userId)).'"',
+            ]));
         }
 
         $component = $class::mountNew($userId, $params);
@@ -74,6 +87,15 @@ class LinkerAttributes
      */
     public static function bind(array $bindings): HtmlString
     {
+        return new HtmlString('data-linker-bind="'.e(self::bindingValue($bindings)).'"');
+    }
+
+    /**
+     * 給 Blade component bound attribute 使用：只回傳屬性值，讓元件自己的
+     * ComponentAttributeBag 負責輸出 data-linker-bind。
+     */
+    public static function bindingValue(array $bindings): string
+    {
         if ($bindings === []) {
             throw new InvalidArgumentException('@linkerBind 需要至少一組綁定');
         }
@@ -101,7 +123,7 @@ class LinkerAttributes
              * 同事件同方法重複：前端的 slot 表會安靜略過第二組，
              * 所以在這裡擋下來 —— 安靜的行為差異最難查。
              */
-            $key = $one['on'].'·'.$one['call'];
+            $key = ($one['on'] ?? '').'·'.$one['call'];
 
             if (isset($seen[$key])) {
                 throw new InvalidArgumentException("@linkerBind 有重複的綁定：{$key}");
@@ -111,9 +133,7 @@ class LinkerAttributes
             $out[] = $one;
         }
 
-        $json = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        return new HtmlString('data-linker-bind="'.e($json).'"');
+        return (string) json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /** 單組綁定的規則檢查。回傳整理過的形狀（沒設的 key 不輸出，JSON 才不會胖） */

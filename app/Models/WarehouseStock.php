@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\WarehouseStockFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['warehouse_id', 'inventory_product_id', 'batch_number', 'quantity', 'reserved_quantity', 'expires_at'])]
+class WarehouseStock extends Model
+{
+    /** @use HasFactory<WarehouseStockFactory> */
+    use HasFactory;
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(InventoryProduct::class, 'inventory_product_id');
+    }
+
+    public function transferItems(): HasMany
+    {
+        return $this->hasMany(StockTransferItem::class);
+    }
+
+    public function availableQuantity(): int
+    {
+        return max(0, $this->quantity - $this->reserved_quantity);
+    }
+
+    protected function casts(): array
+    {
+        return ['expires_at' => 'date'];
+    }
+}

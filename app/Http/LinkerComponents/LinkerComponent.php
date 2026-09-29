@@ -6,6 +6,7 @@ use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
 use App\Support\Linker\InstanceStore;
+use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -15,16 +16,19 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use ReflectionMethod;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 /**
  * Linker 元件：一組可以被前端具名呼叫的業務方法。
  *
- * 模型是 **RPC + 伺服器端狀態**，不是狀態往返：
+ * 元件用 mode() 宣告 transport 模式，預設是 Stateful。模式差異由 transport
+ * 層處理；元件本身只宣告可呼叫的業務方法，兩種模式共用相同 dispatch contract。
+ *
+ * Stateful 模式是 **RPC + 伺服器端狀態**，不是狀態往返：
  *   - 前端只拿一個不透明的 instance id，看不到也改不到狀態
- *   - 因此不需要 HMAC 簽章、不需要 hydrate/dehydrate、不怕欄位被竄改
- *   - 步驟型流程（精靈）天然安全：第 5 步的 guard 在伺服器，跳不過去
+ *   - 步驟型流程（精靈）的 guard 在伺服器，不能由前端跳過
  *
  * 元件**不回 HTML、不碰 DOM**。回的是：
  *   data     —— 寫進客戶端狀態存放區，由既有的 data-state-* 自己上畫
@@ -37,6 +41,11 @@ abstract class LinkerComponent
 {
     /** 前端用的別名，同時是 LinkerRegistry 的 key */
     public static string $alias = '';
+
+    public static function mode(): LinkerMode
+    {
+        return LinkerMode::Stateful;
+    }
 
     /** 這個實例的 uuid。mount 時產生，之後每次呼叫都帶著 */
     public string $instance = '';
@@ -115,6 +124,20 @@ abstract class LinkerComponent
      */
     public function dispatch(string $method, array $args, int $userId): LinkerResponse
     {
+        return $this->dispatchWithLifecycle(
+            $method,
+            $args,
+            $userId,
+            static::mode() === LinkerMode::Stateless,
+        );
+    }
+
+    private function dispatchWithLifecycle(
+        string $method,
+        array $args,
+        int $userId,
+        bool $bootAcceptedCall,
+    ): LinkerResponse {
         if (! $this->passesRefererCheck()) {
             return LinkerResponse::policy(__('linker.referer'));
         }
@@ -138,15 +161,23 @@ abstract class LinkerComponent
         $computable = $this->attribute($reflection, Computable::class);
 
         try {
+            // Stateful transport already boots after hydration in its controller.
+            // Stateless boots every accepted call, including a computed-cache hit.
+            if ($bootAcceptedCall) {
+                $this->booted();
+            }
+
+            $invoke = fn (): mixed => $reflection->invoke($this, $validated);
+
             if ($computable?->cache) {
                 return Cache::remember(
                     $this->cacheKey($method, $validated, $userId),
                     $computable->seconds,
-                    fn () => $reflection->invoke($this, $validated)
+                    $invoke,
                 );
             }
 
-            return $reflection->invoke($this, $validated);
+            return $invoke();
         } catch (HttpExceptionInterface $e) {
             // 業務程式碼裡的 abort()（例如 claimUploadedFile 擋掉別人的檔案）
             // 要翻成前端認得的 kind，不能一律變成 fatal
@@ -398,9 +429,9 @@ abstract class LinkerComponent
 
     /* 快照 -------------------------------------------------------------- */
 
-    public function persist(int $userId): void
+    public function persist(int $userId): bool
     {
-        InstanceStore::write($userId, $this->instance, static::$alias, $this->state, $this->rev);
+        return InstanceStore::update($userId, $this->instance, static::$alias, $this->state, $this->rev);
     }
 
     /**
@@ -412,7 +443,9 @@ abstract class LinkerComponent
         $component = new static;
         $component->instance = InstanceStore::newId();
         $component->mount($params);
-        $component->persist($userId);
+        if (! InstanceStore::create($userId, $component->instance, static::$alias, $component->state, $component->rev)) {
+            throw new RuntimeException('無法建立 Linker 實例');
+        }
 
         return $component;
     }

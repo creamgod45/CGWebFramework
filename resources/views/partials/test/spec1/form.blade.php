@@ -109,7 +109,7 @@
                             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-gray-400">$</span>
 
                             <input type="number" name="number" min="0" step="1000"
-                                   data-state-bind="number"
+                                   data-state-bind="output"
                                    data-linker-call="pow"
                                    data-linker-on="input"
                                    data-linker-debounce="400"
@@ -227,7 +227,7 @@
 
                     <div class="flex justify-between gap-2">
                         <dt class="text-gray-500 dark:text-gray-400">預算</dt>
-                        <dd class="text-gray-800 dark:text-gray-200" data-state-text="output">—</dd>
+                        <dd class="text-gray-800 dark:text-gray-200" data-state-text="number">—</dd>
                     </div>
 
                     <div class="flex justify-between gap-2">

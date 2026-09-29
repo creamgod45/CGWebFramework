@@ -1,6 +1,12 @@
 @use(App\Enums\FormSubmitType)
 @php
-    $type = FormSubmitType::tryFrom((string) $attributes->get('type'));
+    $v = '';
+    if($attributes->get('type') instanceof FormSubmitType) {
+        $v = $attributes->get('type')->value;
+    } else {
+        $v = $attributes->get('type') ?? '';
+    }
+    $type = FormSubmitType::tryFrom($v);
     $event = $attributes->get('event');
     $label = filled(trim($slot->toHtml()))
         ? $slot

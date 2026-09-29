@@ -100,6 +100,7 @@ register('render.fragment', (args) => renderBlade({
     method: 'components',
     target: args.target,
     params: args.params || {},
+    force: args.fresh === true,
 }));
 
 /**

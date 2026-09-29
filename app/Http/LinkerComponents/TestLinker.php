@@ -7,7 +7,7 @@ use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
 use App\Http\Controllers\TestSpec1Controller;
 use App\Support\Linker\LinkerResponse;
-use BcMath\Number;
+use Illuminate\Support\Number;
 
 /**
  * test 的業務方法。
@@ -35,9 +35,7 @@ class TestLinker extends LinkerComponent
      * 但它**撐不過重新整理**（uuid 隨 DOM 一起丟掉）。要續填請寫資料庫，
      * 見 docs/Linker/decision-wizard-state.md。
      */
-    public function mount(array $params = []): void
-    {
-    }
+    public function mount(array $params = []): void {}
 
     #[Authorize('example')]
     #[Computable]
@@ -57,14 +55,20 @@ class TestLinker extends LinkerComponent
     #[Validate(['number' => 'nullable'])]
     public function pow(array $args): LinkerResponse
     {
-        return $this->ok(['output' => \Illuminate\Support\Number::currency(floatval($args['number']))]);
+        $number = $args['number'] ?? null;
+
+        return $this->ok([
+            'number' => $number,
+            'output' => Number::currency((float) $number),
+        ]);
     }
 
     #[Authorize('loadTestSpec1')]
     #[Computable]
+    #[Validate(['keyword' => 'nullable|string|max:64'])]
     public function loadTestSpec1(array $args): LinkerResponse
     {
-        return $this->ok([])
+        return $this->ok($args)
             ->then('render.fragment', [
                 'target' => '#load-form',
                 'name' => TestSpec1Controller::class,

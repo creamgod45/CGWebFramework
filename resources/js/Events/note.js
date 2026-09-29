@@ -147,12 +147,16 @@ export const NoteResetEvent = make('noteReset', function (element) {
         return null;
     }
 
+    // 新增表單使用固定命名空間；取消編輯應回到空白表單，不接回舊草稿。
+    state.scope('noteForm:new').clear();
+
     return renderBlade({
         name: container.dataset.renderName,
         method: 'components',
         target: FORM_HOST,
         params: { mode: 'form' },
         element: element,
+        force: true,
     });
 });
 

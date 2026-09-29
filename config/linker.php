@@ -20,15 +20,48 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | 實例存活時間（分鐘）
+    | Stateful 實例存活時間
     |--------------------------------------------------------------------------
     |
-    | 每次呼叫成功會續期。放棄的流程沒有人會來收，只能靠這個過期。
-    | 調長要考慮的是記憶體，不是安全 —— 實例本身不含權限資訊。
+    | 使用中實例只在 renew_interval_seconds 到期後續約，避免每個操作都寫
+    | Cache。續約後從當下重新計算 idle 時間，但永遠不超過首次建立後的
+    | max_lifetime_minutes。
+    |
+     | LINKER_TTL_MINUTES 是舊設定，保留作 idle_minutes 的遷移 fallback。
+     |
+     | 每個 instance 的 read → dispatch → write 共用原子鎖。lock_seconds 是
+     | 獨立、有限的 dispatch lease；必須大於 PHP、反向代理與應用伺服器允許
+     | 單次 Linker action 執行的最長時間，並保留安全餘量。它不能綁定 idle 或
+     | absolute session lifetime，否則 worker 崩潰會讓同一 instance 長時間 busy。
+     | 超過 lease 的 action 不再保證序列化；慢寫入仍須使用業務 transaction、
+     | unique constraint 或 idempotency key。
+     | lock_wait_seconds 到期時回傳 service，不執行方法。Stateful store 必須
+     | 實作 Laravel LockProvider。
+     |
+     */
+
+    'stateful' => [
+        'idle_minutes' => (int) env('LINKER_STATEFUL_IDLE_MINUTES', env('LINKER_TTL_MINUTES', 30)),
+        'renew_interval_seconds' => (int) env('LINKER_STATEFUL_RENEW_INTERVAL_SECONDS', 90),
+        'max_lifetime_minutes' => (int) env('LINKER_STATEFUL_MAX_LIFETIME_MINUTES', 480),
+        'lock_seconds' => (int) env('LINKER_STATEFUL_LOCK_SECONDS', 60),
+        'lock_wait_seconds' => (int) env('LINKER_STATEFUL_LOCK_WAIT_SECONDS', 3),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Stateless capability lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Stateless transport keeps no Linker record. Its signed URL uses a sliding
+    | idle expiry, capped by an immutable absolute expiry carried in signature.
     |
     */
 
-    'ttl' => (int) env('LINKER_TTL_MINUTES', 30),
+    'stateless' => [
+        'idle_minutes' => (int) env('LINKER_STATELESS_IDLE_MINUTES', 30),
+        'max_lifetime_minutes' => (int) env('LINKER_STATELESS_MAX_LIFETIME_MINUTES', 480),
+    ],
 
     /*
     |--------------------------------------------------------------------------

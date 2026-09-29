@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\ViewComposers\CustomerViewComposer;
+use App\Http\ViewComposers\IssueAdminViewComposer;
 use App\Http\ViewComposers\IssueViewComposer;
 use App\Http\ViewComposers\MenuViewComposer;
 use App\Http\ViewComposers\NoteViewComposer;
 use App\Http\ViewComposers\TicketViewComposer;
 use App\Http\ViewComposers\UploadViewComposer;
 use App\Http\ViewComposers\UserViewComposer;
+use App\Models\StockTransfer;
+use App\Policies\StockTransferPolicy;
 use App\Policies\TestLinkerPolicy;
 use App\Support\TranslationExporter;
 use Filament\Support\Facades\FilamentView;
@@ -71,8 +74,8 @@ class AppServiceProvider extends ServiceProvider
          */
         View::composers([
             // Composer 類別 => 對應的 View (可以是字串或陣列)
-            //\App\View\Composers\AdminComposer::class => ['admin.index', 'admin.settings'],
-            //\App\View\Composers\UserComposer::class => 'user.*',
+            // \App\View\Composers\AdminComposer::class => ['admin.index', 'admin.settings'],
+            // \App\View\Composers\UserComposer::class => 'user.*',
             UserViewComposer::class => '*',
             MenuViewComposer::class => ['components.layout.menu-bar', 'layouts.base-ui-layout'], // 萬用字元
             UploadViewComposer::class => ['partials.file.list'],
@@ -88,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
             IssueViewComposer::class => [
                 'partials.issue.list', 'partials.issue.results', 'partials.issue.form',
             ],
-            \App\Http\ViewComposers\IssueAdminViewComposer::class => [
+            IssueAdminViewComposer::class => [
                 'partials.admin.issue.table', 'partials.admin.issue.rows',
             ],
         ]);
@@ -121,6 +124,7 @@ class AppServiceProvider extends ServiceProvider
      *   <button @cgEvent('customerDelete', ['url' => $url, 'notify-target' => '#host'])>
      *
      * 直接把參數原封不動轉給 RenderAttributes，所以具名參數也能用：
+     *
      *   @renderBlade(CustomerController::class, params: ['id' => 3])
      */
     /**
@@ -223,12 +227,13 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo view('components.forms.file-drop', ["
                 ."'builder' => \\App\\Support\\FileDrop\\FileDropBuilder::make({$expression}),"
                 ."'attributes' => new \\Illuminate\\View\\ComponentAttributeBag,"
-                ."])->render(); ?>";
+                .'])->render(); ?>';
         });
     }
 
     private function registerPolicy(): void
     {
+        Gate::policy(StockTransfer::class, StockTransferPolicy::class);
         Gate::policy(TestLinker::class, TestLinkerPolicy::class);
     }
 }
