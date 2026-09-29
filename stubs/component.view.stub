@@ -1,0 +1,9 @@
+<div {!! $component->attributesHtml(['class' => ['cg-{{ id }}']]) !!}
+     data-component="{{ id }}"
+     {!! $component->interactionAttributes() !!}>
+    @if($content instanceof \Illuminate\Contracts\Support\Htmlable)
+        {!! $content->toHtml() !!}
+    @else
+        {{ $content }}
+    @endif
+</div>

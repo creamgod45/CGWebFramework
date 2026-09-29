@@ -31,7 +31,7 @@
 
 <body class="antialiased">
 
-@if($menuEnable)
+@if($menuEnable && ! ($hideApplicationMenu ?? false))
     @include('components.layout.menu-bar')
 @endif
 

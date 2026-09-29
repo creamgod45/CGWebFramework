@@ -25,7 +25,8 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^4.7",
         "pestphp/pest-plugin-laravel": "^4.1",
-        "phpunit/phpunit": "^12.5.12"
+        "phpunit/phpunit": "^12.5.12",
+        "rybakit/msgpack": "^0.10"
     },
     "autoload": {
         "psr-4": {
@@ -58,6 +59,15 @@
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "package:components": [
+            "@php artisan component:package --force"
+        ],
+        "test:components": [
+            "@php artisan component:lint",
+            "@php artisan component:snapshot --check",
+            "@php artisan component:visual-snapshot --check",
+            "@php artisan test tests/Feature/Component"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -92,6 +102,9 @@
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
             "tbachert/spi": false
+        },
+        "platform": {
+            "php": "8.3.0"
         }
     },
     "minimum-stability": "stable",

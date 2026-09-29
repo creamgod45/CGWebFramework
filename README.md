@@ -62,7 +62,7 @@ document.addEventListener('cg:rendered', e => console.log('rendered', e.detail.r
 
 ---
 
-## 3. 四個子系統
+## 3. 核心子系統
 
 | 子系統 | 唯一職責 | 不做什麼 | 文件 |
 |---|---|---|---|
@@ -71,6 +71,7 @@ document.addEventListener('cg:rendered', e => console.log('rendered', e.detail.r
 | **Linker** | 業務往返：呼叫進，`data` + 具名動作出 | 不回 HTML、不碰 DOM | [docs/Linker](docs/Linker/README.md) |
 | **FileDrop** | 分塊上傳（JSON 傳不了檔案） | 不管業務 | [docs/FileDrop](docs/FileDrop/README.md) |
 | **modal** | 彈出視窗：中心 / 左右抽屜 | 不抓資料 | [docs/Modal](docs/Modal/README.md) |
+| **Component** | 宣告式 UI 組合：Component → Schema → Page → Cluster | 不重做通訊與 DOM transport | [docs/Component](docs/Component/architecture.md) |
 
 三個核心模組**都不掛 `window`**。頁面唯一的入口是 HTML 屬性，而屬性要先過 `@renderObject` 的允許清單 —— 「哪一塊 DOM 被允許做什麼」寫在模板上，看一眼就知道，不用去追 JS。
 
@@ -164,6 +165,50 @@ composer run dev
 ```
 
 前端沒反應通常是沒 build：`npm run dev` 或 `npm run build`。
+
+### Docker 直接啟動
+
+映像檔內含 Apache、PHP 8.4、正式環境 Composer 套件與編譯後的 Vite 資產。
+預設使用 SQLite，資料庫、上傳檔與自動產生的 `APP_KEY` 會保存在 Docker volume。
+
+```bash
+docker compose up -d --build
+```
+
+開啟 <http://localhost:8080>。第一次啟動會自動建立資料庫並執行 migration，
+可直接在 `/register` 註冊帳號，再到 `/file/index` 使用分塊上傳。
+
+常用操作：
+
+```bash
+docker compose logs -f app
+docker compose down
+docker compose down -v # 同時清除資料庫與上傳檔
+```
+
+自訂連接埠或正式網址：
+
+```bash
+DOCKER_APP_PORT=9000 DOCKER_APP_URL=https://file.example.com docker compose up -d --build
+```
+
+推送到 `main` 後，GitHub Actions 會建置 `linux/amd64` 與 `linux/arm64` 並發布：
+
+```text
+ghcr.io/creamgod45/cgwebframework:latest
+ghcr.io/creamgod45/cgwebframework:sha-<完整 commit SHA>
+```
+
+`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機可以直接啟動：
+
+```bash
+docker run -d --name cgwebframework \
+  -p 8080:80 \
+  -e APP_URL=https://file.example.com \
+  -v cgwebframework_storage:/var/www/html/storage \
+  --restart unless-stopped \
+  ghcr.io/creamgod45/cgwebframework:latest
+```
 
 ### 測試與回歸腳本
 

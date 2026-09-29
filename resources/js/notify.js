@@ -295,6 +295,49 @@ function staging() {
 /** 待回答的通知：id → resolve */
 const pending = new Map();
 
+/** 由 PHP Component 直接輸出的 Toast，不需要 Promise answer，但共用相同堆疊與退場。 */
+const staticNotifications = new WeakSet();
+
+function mountStatic(node) {
+    if (staticNotifications.has(node)) {
+        return;
+    }
+
+    staticNotifications.add(node);
+    const timeout = Math.max(0, Number(node.dataset.notifyTimeout) || 0);
+    const delay = Math.max(0, Number(node.dataset.notifyDelay) || 0);
+    node.remove();
+
+    const show = () => {
+        stack().appendChild(node);
+        void node.offsetWidth;
+        node.classList.add('is-visible');
+
+        if (timeout > 0) {
+            setTimeout(() => close(node, 'timeout'), timeout);
+        }
+
+        document.dispatchEvent(new CustomEvent('cg:notify:shown', {
+            detail: { payload: null, node: node },
+            bubbles: true,
+        }));
+    };
+
+    delay > 0 ? setTimeout(show, delay) : show();
+}
+
+export function bindStaticNotifications(root) {
+    if (!root || !root.querySelectorAll) {
+        return;
+    }
+
+    if (root.matches?.('[data-notify-static]')) {
+        mountStatic(root);
+    }
+
+    root.querySelectorAll('[data-notify-static]').forEach((node) => mountStatic(node));
+}
+
 function mount(node, payload) {
     // callout 有 target 就插在該容器，否則跟 toast 一樣進右下角堆疊
     let host = payload.target ? document.querySelector(payload.target) : null;
@@ -454,6 +497,9 @@ document.addEventListener('click', (e) => {
         handleAction(button);
     }
 });
+
+document.addEventListener('DOMContentLoaded', () => bindStaticNotifications(document));
+document.addEventListener('cg:rendered', (event) => bindStaticNotifications(event.detail.root));
 
 /* ------------------------------------------------------------------ */
 /* 對外 API                                                            */

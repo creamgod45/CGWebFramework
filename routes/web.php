@@ -1,21 +1,31 @@
 <?php
 
 use App\Http\Controllers\CalculatorDemoController;
+use App\Http\Controllers\ComponentCatalogController;
+use App\Http\Controllers\ComponentProductDemoController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DomTransportBenchmarkController;
+use App\Http\Controllers\DomTransportPosController;
 use App\Http\Controllers\FileDropController;
 use App\Http\Controllers\IssueAdminController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\LinkerController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\ProductionOrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
+use App\Http\Controllers\ShopDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TestWarehouseTransferController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\WarehouseCatalogController;
+use App\Http\Controllers\WarehouseController;
+use App\Http\Middleware\CompressHtmlResponse;
 use App\Notifications\QueuedVerifyEmail;
 use App\Support\Linker\StatelessLinkerToken;
 use Illuminate\Http\Request;
@@ -34,6 +44,23 @@ Route::get('/render-demo', [RenderDemoController::class, 'index'])->name('render
  * 只是給開發者看的，跟著 render-demo 一樣不放到正式環境。
  */
 Route::get('/calculator-demo', [CalculatorDemoController::class, 'index'])->name('calculator.demo');
+
+// 完整 Component → Schema → Page → Cluster 開發展示；正式環境預設回傳 404。
+Route::get('/component-catalog', ComponentCatalogController::class)->name('component-catalog');
+
+// 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
+Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
+
+Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/products/{slug}', 'product')->name('product');
+    Route::get('/cart', 'cart')->name('cart');
+    Route::post('/cart/{slug}/add', 'add')->name('cart.add');
+    Route::post('/cart/{slug}', 'update')->name('cart.update');
+    Route::get('/checkout', 'checkout')->name('checkout');
+    Route::post('/checkout', 'placeOrder')->name('place-order');
+    Route::get('/complete', 'complete')->name('complete');
+});
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
 Route::post('/render-blade', [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
@@ -150,5 +177,47 @@ Route::middleware('auth')->group(function () {
         Route::get('index', [TestController::class, 'index'])->name('test.index');
         Route::get('stateless-transfer', [TestWarehouseTransferController::class, 'index'])
             ->name('test.stateless-transfer');
+        Route::get('dom-transport-benchmark', DomTransportBenchmarkController::class)
+            ->withoutMiddleware(CompressHtmlResponse::class)
+            ->name('test.dom-transport-benchmark');
+        Route::get('dom-transport-pos', [DomTransportPosController::class, 'index'])
+            ->name('test.dom-transport-pos');
+        Route::get('dom-transport-pos/stream', [DomTransportPosController::class, 'stream'])
+            ->withoutMiddleware(CompressHtmlResponse::class)
+            ->name('test.dom-transport-pos.stream');
+    });
+
+    Route::redirect('warehouse/index', '/warehouse');
+
+    Route::prefix('warehouse')->name('warehouse.')->group(function () {
+        Route::get('/', [WarehouseController::class, 'index'])->name('index');
+        Route::get('inventory', [WarehouseController::class, 'inventory'])->name('inventory');
+        Route::post('inventory/receive', [WarehouseController::class, 'receive'])->name('inventory.receive');
+        Route::post('inventory/{stock}/adjust', [WarehouseController::class, 'adjust'])->name('inventory.adjust');
+        Route::get('movements', [WarehouseController::class, 'movements'])->name('movements');
+
+        Route::get('catalog', [WarehouseCatalogController::class, 'index'])->name('catalog');
+        Route::post('catalog/warehouses', [WarehouseCatalogController::class, 'storeWarehouse'])->name('catalog.warehouses.store');
+        Route::post('catalog/products', [WarehouseCatalogController::class, 'storeProduct'])->name('catalog.products.store');
+        Route::post('catalog/products/{product}/bom', [WarehouseCatalogController::class, 'updateBom'])->name('catalog.bom.update');
+
+        Route::get('material-requests', [MaterialRequestController::class, 'index'])->name('material-requests.index');
+        Route::get('material-requests/create', [MaterialRequestController::class, 'create'])->name('material-requests.create');
+        Route::post('material-requests', [MaterialRequestController::class, 'store'])->name('material-requests.store');
+        Route::get('material-requests/{materialRequest}', [MaterialRequestController::class, 'show'])->name('material-requests.show');
+        Route::post('material-requests/{materialRequest}/submit', [MaterialRequestController::class, 'submit'])->name('material-requests.submit');
+        Route::post('material-requests/{materialRequest}/approve', [MaterialRequestController::class, 'approve'])->name('material-requests.approve');
+        Route::post('material-requests/{materialRequest}/issue', [MaterialRequestController::class, 'issue'])->name('material-requests.issue');
+        Route::post('material-requests/{materialRequest}/reject', [MaterialRequestController::class, 'reject'])->name('material-requests.reject');
+        Route::post('material-requests/{materialRequest}/cancel', [MaterialRequestController::class, 'cancel'])->name('material-requests.cancel');
+
+        Route::get('production-orders', [ProductionOrderController::class, 'index'])->name('production-orders.index');
+        Route::get('production-orders/create', [ProductionOrderController::class, 'create'])->name('production-orders.create');
+        Route::post('production-orders', [ProductionOrderController::class, 'store'])->name('production-orders.store');
+        Route::get('production-orders/{productionOrder}', [ProductionOrderController::class, 'show'])->name('production-orders.show');
+        Route::post('production-orders/{productionOrder}/release', [ProductionOrderController::class, 'release'])->name('production-orders.release');
+        Route::post('production-orders/{productionOrder}/start', [ProductionOrderController::class, 'start'])->name('production-orders.start');
+        Route::post('production-orders/{productionOrder}/complete', [ProductionOrderController::class, 'complete'])->name('production-orders.complete');
+        Route::post('production-orders/{productionOrder}/cancel', [ProductionOrderController::class, 'cancel'])->name('production-orders.cancel');
     });
 });

@@ -2,6 +2,14 @@
 
 namespace App\Http\ViewComposers;
 
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\IssueAdminController;
+use App\Http\Controllers\IssueController;
+use App\Http\Controllers\NoteController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\UploadController;
+use App\Models\Issue;
 use App\Support\MenuContext;
 use App\Support\TranslationExporter;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -12,7 +20,7 @@ use Illuminate\View\View;
 class MenuViewComposer
 {
     /** 會長出子選單的區塊，key 是路由名稱前綴 */
-    protected const GROUPS = ['customer', 'file', 'note', 'issue', 'ticket'];
+    protected const GROUPS = ['warehouse', 'customer', 'file', 'note', 'issue', 'ticket'];
 
     /**
      * 可以用 render-blade 換頁的選單項目：路由名稱 => [controller, params]。
@@ -23,27 +31,27 @@ class MenuViewComposer
      */
     protected const RENDERABLE = [
         'customer.index' => [
-            'controller' => \App\Http\Controllers\CustomerController::class,
+            'controller' => CustomerController::class,
             'params' => ['mode' => 'list'],
         ],
         'file.index' => [
-            'controller' => \App\Http\Controllers\UploadController::class,
+            'controller' => UploadController::class,
             'params' => ['mode' => 'list'],
         ],
         'note.index' => [
-            'controller' => \App\Http\Controllers\NoteController::class,
+            'controller' => NoteController::class,
             'params' => ['mode' => 'list'],
         ],
         'issue.index' => [
-            'controller' => \App\Http\Controllers\IssueController::class,
+            'controller' => IssueController::class,
             'params' => ['mode' => 'list'],
         ],
         'ticket.index' => [
-            'controller' => \App\Http\Controllers\TicketController::class,
+            'controller' => TicketController::class,
             'params' => ['mode' => 'list'],
         ],
         'profile.show' => [
-            'controller' => \App\Http\Controllers\ProfileController::class,
+            'controller' => ProfileController::class,
             'params' => ['mode' => 'page'],
         ],
     ];
@@ -176,7 +184,7 @@ class MenuViewComposer
      */
     protected function adminMenus(): array
     {
-        if (! Auth::check() || Auth::user()->cannot('viewAdmin', \App\Models\Issue::class)) {
+        if (! Auth::check() || Auth::user()->cannot('viewAdmin', Issue::class)) {
             return [];
         }
 
@@ -188,7 +196,7 @@ class MenuViewComposer
                 'children' => [],
                 // 走 render-blade 的 page 模式換頁，跟其他選單項目一致
                 'render' => [
-                    'controller' => \App\Http\Controllers\IssueAdminController::class,
+                    'controller' => IssueAdminController::class,
                     'params' => ['mode' => 'table'],
                 ],
             ],

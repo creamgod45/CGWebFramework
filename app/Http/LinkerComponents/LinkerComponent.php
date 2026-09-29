@@ -335,7 +335,9 @@ abstract class LinkerComponent
             return false;
         }
 
-        return ($parts['host'] ?? null) === ($app['host'] ?? null)
+        // DNS host 名稱不分大小寫；URL generator 會正規化成小寫，但 APP_URL
+        // 可能保留專案名稱的大小寫，不能因此把同源頁面誤判成跨站。
+        return strtolower((string) ($parts['host'] ?? '')) === strtolower((string) ($app['host'] ?? ''))
             && ($parts['scheme'] ?? null) === ($app['scheme'] ?? null)
             && ($parts['port'] ?? null) === ($app['port'] ?? null);
     }
