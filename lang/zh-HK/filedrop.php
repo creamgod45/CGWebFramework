@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'guard' => [
+        'blocked' => '上傳仍在進行中。請等待其完成，或在送出前先移除它們。',
+        'blocked_failed' => '部分上傳失敗。請在提交前重試或移除它們。',
+    ],
+    'browse' => '瀏覽',
+    'cancel' => '中止',
+    'columns' => [
+        'actions' => '操作',
+        'name' => '名稱',
+        'size' => '大小',
+        'status' => '狀態',
+    ],
+    'drop' => '將檔案拖到此處，或',
+    'empty' => '未選擇任何檔案',
+    'errors' => [
+        'aborted' => '由使用者中止',
+        'bad_type' => '不支援的檔案類型',
+        'network' => '連線已中斷',
+        'offset' => '偏移量不同步，正在繼續',
+        'server' => '伺服器錯誤（:status）',
+        'too_large' => '檔案超過 :max',
+        'too_many' => '最多 :max 個檔案',
+    ],
+    'queue' => '佇列：:done / :total',
+    'remove' => '移除',
+    'rename' => '重新命名',
+    'rename_hint' => '顯示名稱',
+    'retry' => '重試',
+    'server_busy' => '伺服器繁忙，正在等待…',
+    'status' => [
+        'cancelled' => '已中止',
+        'done' => '已完成',
+        'failed' => '失敗',
+        'finalizing' => '正在完成中',
+        'idle' => '待處理',
+        'invalid' => '已拒絕',
+        'paused' => '已暫停',
+        'queued' => '已加入佇列',
+        'uploading' => '正在上傳',
+    ],
+    'upload' => '開始上傳',
+    'upload_all' => '上傳全部（:count）',
+];
