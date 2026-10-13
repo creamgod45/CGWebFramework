@@ -34,6 +34,7 @@ return [
     'locales' => [
         'en' => 'English',
         'zh_TW' => '繁體中文',
+        'zh-HK' => '香港繁體',
     ],
     'menu' => [
         'language' => '語言',

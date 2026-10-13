@@ -17,6 +17,7 @@ use App\Http\Controllers\ProductionOrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
+use App\Http\Controllers\RenderTokenController;
 use App\Http\Controllers\ShopDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
@@ -64,6 +65,11 @@ Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::c
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
 Route::post('/render-blade', [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
+
+// 上一頁還原的頁面手上是用過的 token，先換一個新的（resources/js/renderToken.js）
+Route::post('/render-blade/token', RenderTokenController::class)
+    ->middleware('throttle:60,1')
+    ->name('renderBlade.token');
 
 Route::get('locale/{locale}', LocaleController::class)->name('locale.switch');
 

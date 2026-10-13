@@ -370,7 +370,7 @@ return LinkerResponse::validation($errors)
 | `linker:list` | 列出元件 mode 與兩張表，檢查 PHP ↔ JS 一對一；不建立元件、不碰 cache/network |
 | `linker:list --health` | 檢查 lifetime、Stateless route、以及本機 array/file store 的 read/write/lock；用隔離 key，結束即清理，不 flush |
 
-`linker:list --methods` 會連每個元件的 `#[Computable]` 方法、收哪些參數、有沒有 `#[Authorize]` 一起列出來。一般 list 不實例化元件，因此動態 Referer 規則標成「執行期自訂」。
+`linker:list --methods` 會連每個元件的 `#[Computable]` 方法、收哪些參數、實際生效的存取規則（`@auth` / `@verified` / `@ability`，類別 + 方法合併後）一起列出來。一般 list 不實例化元件，因此動態 Referer 規則標成「執行期自訂」。
 
 Redis 等網路 store 健康檢查不會自動執行。由操作者明確執行：
 
@@ -420,6 +420,38 @@ class TicketLinker extends LinkerComponent
 總開關與細節見 [architecture.md 6.2.1](architecture.md#621-來源網址白名單)。`linker:list` 不執行元件方法：覆寫規則標「執行期自訂」，未覆寫標「不設限」。
 
 ---
+
+### 8.4 存取控制：登入、信箱驗證、權限
+
+三個屬性，**都可以標在類別上，也可以標在單一方法上**：
+
+| 屬性 | 檢查 | 失敗訊息（kind=policy） |
+|---|---|---|
+| `#[RequiresAuth]` | `Auth::check()` | `linker.unauthenticated`（請先登入） |
+| `#[RequiresVerified]` | 已登入且 `hasVerifiedEmail()`；User 沒實作 `MustVerifyEmail` 視為通過 | 沒登入同上；未驗證 `linker.unverified` |
+| `#[Authorize('ability', Model::class?, arg: 'id')]` | Gate / policy，可重複標 | 無訊息的 policy |
+
+```php
+#[RequiresAuth]                          // 整個元件：每一支都要登入
+#[Authorize('manage-inventory')]         // 整個元件：每一支都要過這個 Gate
+class WarehouseLinker extends LinkerComponent
+{
+    #[Computable]
+    #[RequiresVerified]                  // 這一支再加：信箱要驗證
+    #[Authorize('adjust', WarehouseStock::class, arg: 'stock')]
+    public function adjust(array $args): LinkerResponse { … }
+}
+```
+
+規則：
+
+- **只能疊加、不能放寬。** 類別的規則對每一支方法都生效，方法只能再加條件；沒有任何屬性能取消類別的限制。新增一支方法忘了標，結果是跟其他方法一樣嚴格，不是變成漏洞。
+- **父類別的規則會繼承。** 標在共用基底類別上，子類別一律套用（PHP 的 `getAttributes()` 本身不會往上找，這裡有補）。
+- **固定順序：登入 → 信箱 → 權限**，與宣告位置、寫在第幾行無關。沒登入的人拿到的是「請先登入」，不是一個看不出原因的 policy 失敗。
+- **排在參數驗證之前。** 沒權限的人看不到 `#[Validate]` 的欄位規則。
+- Stateful 與 Stateless 走同一個 `dispatch()`，兩種模式一樣受檢查；`#[Computable(cache: true)]` 也是先過檢查才讀快取。
+
+**為什麼路由已經有 `auth` 還要標。** `/linker/*` 是所有元件共用的端點，元件的安全邊界要寫在元件自己身上；路由群組哪天調整，靠路由的保護會無聲消失。頁面路由上的 middleware（例如 `can:…`）更是**完全不會**作用在 linker 呼叫上 —— 那是另一條路由。
 
 ## 9. 什麼**不**該走 linker
 

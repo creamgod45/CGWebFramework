@@ -9,6 +9,7 @@ use App\Http\LinkerComponents\IssueLinker;
 use App\Http\LinkerComponents\ShopDemoLinker;
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\LinkerComponents\TicketLinker;
+use App\Http\LinkerComponents\WarehouseLinker;
 use App\Http\LinkerComponents\WarehouseTransferLinker;
 use App\Support\Linker\LinkerAction;
 use App\Support\Linker\LinkerBladeComponentAttributes;
@@ -62,6 +63,7 @@ class LinkerServiceProvider extends ServiceProvider
             'shopDemo' => ShopDemoLinker::class,
             'ticket' => TicketLinker::class,
             'test' => TestLinker::class,
+            'warehouse' => WarehouseLinker::class,
             'warehouseTransfer' => WarehouseTransferLinker::class,
             // make:linker
         ]);

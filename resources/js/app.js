@@ -22,6 +22,9 @@ import './Events/issueAdmin.js';
 // 需要的模組自己 import，頁面只能靠 data-render-blade-object 授權的屬性觸發
 import { renderBladeAuto, bindState } from './renderBlade.js';
 
+// 上一頁 / 下一頁還原的頁面手上是用過的 render token，先換新的
+import { renderTokenReady } from './renderToken.js';
+
 // linker：$linker 通訊層。自行掃描 [data-linker-call] 並聽 cg:rendered，
 // 不掛 window，也不含任何業務邏輯
 import './linker.js';
@@ -51,6 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // 排在 bindState 後，依賴本地狀態的元件第一次掛載就能讀到初值。
     bindComponents(document);
 
-    // 渲染 [data-render-auto] 容器
-    renderBladeAuto(document);
+    // 渲染 [data-render-auto] 容器。上一頁回來的話要等新 token 到手，
+    // 否則會帶著第一次載入時就用掉的那個出門
+    renderTokenReady().then(() => renderBladeAuto(document));
 });

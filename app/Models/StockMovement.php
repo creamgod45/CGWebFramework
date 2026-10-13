@@ -15,6 +15,16 @@ use LogicException;
 ])]
 class StockMovement extends Model
 {
+    /** 異動類型與顯示名稱。篩選列、驗證規則、列表標籤共用這一份 */
+    public const TYPES = [
+        'receipt' => '一般入庫',
+        'adjustment' => '盤點調整',
+        'material_issue' => '申請領料',
+        'production_consume' => '製令投料',
+        'production_output' => '完工入庫',
+        'issue' => '一般出庫',
+    ];
+
     protected static function booted(): void
     {
         static::updating(fn () => throw new LogicException('庫存異動帳不可修改。'));

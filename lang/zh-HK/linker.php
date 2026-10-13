@@ -8,6 +8,8 @@ return [
     'not_found' => '找不到。',
     'policy' => '你不被允許進行此操作。',
     'referer' => '此要求並非來自允許的頁面。',
+    'unauthenticated' => '請先登入。',
+    'unverified' => '請先完成電郵驗證。',
     'unknown_method' => '不支援的操作。',
     'validation' => '請修正已標示的欄位。',
 ];

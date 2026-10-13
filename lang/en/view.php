@@ -46,6 +46,7 @@ return [
     'locales' => [
         'en' => 'English',
         'zh_TW' => 'Traditional Chinese',
+        'zh-HK' => 'Hong Kong (Traditional Chinese)',
     ],
     'validation' => [
         'account' => 'Enter your username or email.',

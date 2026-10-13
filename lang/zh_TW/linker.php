@@ -14,4 +14,6 @@ return [
     'fatal' => '系統發生錯誤，已記錄。',
     'unknown_method' => '不支援的操作。',
     'referer' => '這個請求不是從允許的頁面發出的。',
+    'unauthenticated' => '請先登入。',
+    'unverified' => '請先完成 Email 驗證。',
 ];
