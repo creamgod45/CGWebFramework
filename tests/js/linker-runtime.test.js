@@ -19,6 +19,7 @@ globalThis.window = {
     CGEvents: [],
 };
 globalThis.document = {
+    documentElement: { getAttribute: (name) => (name === 'data-cg-endpoints' ? 'm-test' : null) },
     addEventListener(type, listener) {
         documentListeners.set(type, listener);
     },
@@ -28,7 +29,7 @@ globalThis.document = {
         const values = {
             'app-debug': '0',
             'csrf-token': 'csrf',
-            'linker-url': '/linker/call',
+            'm-test': JSON.stringify({ r: '/p/render', t: '/p/render/token', l: '/p/linker' }),
         };
 
         return name && values[name] !== undefined
@@ -148,7 +149,7 @@ test('installed handlers route both transport modes and update their cursors', a
     const fetchImpl = async (url, options) => {
         requests.push({ url, body: JSON.parse(options.body) });
 
-        if (url === '/linker/call') {
+        if (url === '/p/linker') {
             return response({ ok: true, data: {}, pipeline: [], rev: 5 });
         }
 
@@ -171,7 +172,7 @@ test('installed handlers route both transport modes and update their cursors', a
 
     assert.deepEqual(requests, [
         {
-            url: '/linker/call',
+            url: '/p/linker',
             body: {
                 component: 'statefulProbe',
                 instance: '11111111-1111-4111-8111-111111111111',
@@ -349,8 +350,8 @@ test('pipeline rejects a different-host nested element without poisoning its que
 
     assert.equal(rejectionChecked, true);
     assert.deepEqual(requests, [
-        { url: '/linker/call', component: 'currentProbe', method: 'first', rev: 0 },
-        { url: '/linker/call', component: 'currentProbe', method: 'later', rev: 1 },
+        { url: '/p/linker', component: 'currentProbe', method: 'first', rev: 0 },
+        { url: '/p/linker', component: 'currentProbe', method: 'later', rev: 1 },
     ]);
     assert.equal(currentHost.dataset.linkerRev, '2');
     assert.equal(otherHost.dataset.linkerRev, '0');

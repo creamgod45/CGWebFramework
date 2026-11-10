@@ -1,3 +1,4 @@
+import { endpoint } from './endpoints.js';
 import state from './state.js';
 import { permit } from './renderObject.js';
 import { report } from './debug.js';
@@ -342,7 +343,7 @@ async function executeCall(host, method, args, element, scopeName, runtime) {
 
 async function receive(host, method, args, element, runtime) {
     const payload = await requestLinker(host, method, args, {
-        endpoint: meta('linker-url'),
+        endpoint: endpoint('linker'),
         csrfToken: meta('csrf-token'),
         fetchImpl: runtime.fetchImpl,
         reportError: (error, context) => report(error, {

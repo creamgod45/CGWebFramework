@@ -178,7 +178,7 @@ erDiagram
 
 | 風險 | 處理 |
 |---|---|
-| `/render-blade` 是公開路由 | 兩個 controller 第一行都 `abort_unless(auth())`；管理端再過 `Gate::authorize('viewAdmin')` |
+| `renderBlade` 路由可由訪客呼叫 | 兩個 controller 第一行都 `abort_unless(auth())`；管理端再過 `Gate::authorize('viewAdmin')` |
 | 客戶欄位掛到別人的客戶 | `save()` 檢查客戶屬於自己（寫入型 IDOR） |
 | 附件掛別人的檔案 | `IssueService::syncFiles()` 只收 `user_id` 相符的 file id |
 | 前端硬送狀態 | `IssueService::transition()` 走 `canTransitionTo()`，規則只在伺服器 |

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\RenderBladeController;
+use App\Support\SiteEndpoints;
 use App\Http\Controllers\WarehouseController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,9 @@ function renderDashboard(string $key): TestResponse
 it('exposes the refresh endpoint to the page', function () {
     $this->get(route('warehouse.index'))
         ->assertOk()
-        ->assertSee('name="render-token-url" content="'.route('renderBlade.token').'"', false);
+        ->assertSee('data-cg-endpoints="'.SiteEndpoints::metaName().'"', false)
+        ->assertSee('name="'.SiteEndpoints::metaName().'"', false)
+        ->assertDontSee('render-token-url', false);
 });
 
 it('replays the back-button failure and recovers with a fresh token', function () {

@@ -29,6 +29,7 @@ use App\Http\Controllers\WarehouseController;
 use App\Http\Middleware\CompressHtmlResponse;
 use App\Notifications\QueuedVerifyEmail;
 use App\Support\Linker\StatelessLinkerToken;
+use App\Support\SiteEndpoints;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -64,16 +65,19 @@ Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::c
 });
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
-Route::post('/render-blade', [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
+// 端點路徑含網站專屬 hash 前綴（App\Support\SiteEndpoints），舊的固定路徑已移除
+$endpointPrefix = SiteEndpoints::prefix();
+
+Route::post("/{$endpointPrefix}/render", [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
 
 // 上一頁還原的頁面手上是用過的 token，先換一個新的（resources/js/renderToken.js）
-Route::post('/render-blade/token', RenderTokenController::class)
+Route::post("/{$endpointPrefix}/render/token", RenderTokenController::class)
     ->middleware('throttle:60,1')
     ->name('renderBlade.token');
 
 Route::get('locale/{locale}', LocaleController::class)->name('locale.switch');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function () use ($endpointPrefix) {
     Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::post('profile', [ProfileController::class, 'update'])->name('profile.update');
 
@@ -112,11 +116,11 @@ Route::middleware('auth')->group(function () {
      * 高頻通道，所以不共用 render-blade 的一次性 token 池（只有 16 個，
      * 會立刻 419）：這裡走標準 CSRF，重放保護靠實例的 rev。
      */
-    Route::post('linker/call', LinkerController::class)
+    Route::post("/{$endpointPrefix}/linker", LinkerController::class)
         ->middleware('throttle:120,1')
         ->name('linker.call');
 
-    Route::post('linker/stateless/{alias}/call', StatelessLinkerController::class)
+    Route::post("/{$endpointPrefix}/linker/stateless/{alias}/call", StatelessLinkerController::class)
         ->middleware('throttle:120,1')
         ->name(StatelessLinkerToken::ROUTE_NAME);
 

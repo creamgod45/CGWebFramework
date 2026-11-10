@@ -1,3 +1,4 @@
+import { endpoint } from './endpoints.js';
 /**
  * 上一頁 / 下一頁時換一個新的 render-blade token。
  *
@@ -60,9 +61,14 @@ export function refreshRenderToken() {
         return pending;
     }
 
-    const url = meta('render-token-url');
+    let url;
 
-    if (!url) {
+    try {
+        url = endpoint('renderToken');
+    } catch (error) {
+        // 設定缺失：明確報錯，不回退到舊的固定網址
+        console.warn('renderToken：', error.message);
+
         return Promise.resolve(false);
     }
 

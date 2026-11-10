@@ -323,11 +323,13 @@ flowchart LR
 
 ### 6.1 片段指紋（內容沒變就不送 HTML）
 
+`/{prefix}/render` 是 `renderBlade` 路由的路徑範本。瀏覽器透過 `endpoint('render')` 取得實際網址，歷史導覽補發 token 則使用 `endpoint('renderToken')`。前綴與 meta 格式見[網站專屬端點](../site-endpoints.md)。
+
 ```
-第一次  POST /render-blade { name, method, params }
+第一次  POST /{prefix}/render { name, method, params }
         ← { html: "…", fingerprint: "a3f9…", key: "…" }
 
-第二次  POST /render-blade { name, method, params, fingerprint: "a3f9…" }
+第二次  POST /{prefix}/render { name, method, params, fingerprint: "a3f9…" }
         ← { unchanged: true, fingerprint: "a3f9…", key: "…" }     沒有 html
 ```
 

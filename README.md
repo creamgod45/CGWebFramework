@@ -224,6 +224,14 @@ php scripts/linker-check.php
 
 ---
 
+## 部署：網站專屬端點前綴
+
+RenderBlade 與 Linker 的四條 POST 路由共用由 `APP_KEY` 衍生的網站專屬前綴。瀏覽器從單一 JSON meta 取得三個共用端點，Stateless Linker 的簽章網址則放在元件掛載點。
+
+同一網站的所有伺服器須使用同一把 key。升級或更換 key 時，請依部署說明同步應用程式與快取，並重新整理已開啟的頁面。路由、meta 格式、快取順序與遷移步驟見[網站專屬端點](docs/site-endpoints.md)。
+
+---
+
 ## 8. 其他
 
 - 變更紀錄：[CHANGELOG.md](CHANGELOG.md)

@@ -108,7 +108,7 @@ sequenceDiagram
 
     U->>B: 點「編輯」
     B->>L: data-linker-call="edit" args={"id":42}
-    L->>C: POST /linker/call
+    L->>C: POST /{prefix}/linker（linker.call）
     C->>C: #[Computable] → #[Authorize('update', Customer)] → #[Validate]
     C->>C: state.editing = 42（存伺服器）
     C-->>L: data{editing:42} + pipeline[render.fragment, dom.scrollTo, form.focus]

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if(config('app.render_blade')) data-cg-endpoints="{{ \App\Support\SiteEndpoints::metaName() }}"@endif>
 <head>
     <meta charset="utf-8" />
 
@@ -11,13 +11,11 @@
     <meta name="app-debug" content="{{ config('app.debug') ? '1' : '0' }}" />
 
     @if(config('app.render_blade'))
-        {{-- renderBlade 的一次性 token 與端點；成功渲染後由 JS 就地更新 --}}
+        {{-- renderBlade 的一次性 token；成功渲染後由 JS 就地更新 --}}
         <meta name="render-token" content="{{ \App\Http\Controllers\RenderBladeController::renderBefore() }}" />
-        <meta name="render-url" content="{{ route('renderBlade') }}" />
-        {{-- 上一頁還原時換新 token 的端點（resources/js/renderToken.js） --}}
-        <meta name="render-token-url" content="{{ route('renderBlade.token') }}" />
-        {{-- linker 的端點。走標準 CSRF，不用 render-blade 的一次性 token 池 --}}
-        <meta name="linker-url" content="{{ route('linker.call') }}" />
+        {{-- 端點（render / render token / linker）合併成單一 JSON，meta 名稱為網站專屬。
+             讀取入口：resources/js/endpoints.js，用 <html data-cg-endpoints> 找到這個名稱 --}}
+        <meta name="{{ \App\Support\SiteEndpoints::metaName() }}" content="{{ \App\Support\SiteEndpoints::metaPayload() }}" />
     @endif
 
     <title>{{ config('app.name') }}</title>

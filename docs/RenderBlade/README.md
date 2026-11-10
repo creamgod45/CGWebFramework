@@ -168,7 +168,7 @@ sequenceDiagram
     CE->>ST: 讀 acc / op / entry / precision
     ST-->>CE: 值
     CE->>RB: renderBlade({ params: 明挑的四個值 })
-    RB->>SV: POST /render-blade（狀態本身沒有跟去）
+    RB->>SV: POST /{prefix}/render（狀態本身沒有跟去）
     SV->>SV: 驗型別、驗運算子、擋除以零
     SV-->>RB: HTML 片段
     RB->>DOM: 換掉 target 的 innerHTML

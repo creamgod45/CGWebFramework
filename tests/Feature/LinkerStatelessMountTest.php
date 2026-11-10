@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\SiteEndpoints;
 use App\Http\LinkerComponents\LinkerComponent;
 use App\Models\User;
 use App\Support\Linker\LinkerAttributes;
@@ -126,7 +127,7 @@ it('binds alias user standard expiry and absolute expiry into the signature', fu
     $url = $attributes['data-linker-url'];
     $query = linkerSignedQuery($url);
 
-    expect(parse_url($url, PHP_URL_PATH))->toBe('/linker/stateless/statelessMountProbe/call')
+    expect(parse_url($url, PHP_URL_PATH))->toBe('/'.SiteEndpoints::prefix().'/linker/stateless/statelessMountProbe/call')
         ->and($query)->toMatchArray([
             'user' => (string) $user->id,
             'expires' => '1788309000',

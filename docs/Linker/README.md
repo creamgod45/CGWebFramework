@@ -87,7 +87,7 @@ flowchart LR
     end
 
     subgraph 伺服器
-        EP["Stateful /linker/call<br/>Stateless /linker/stateless/{alias}/call"]
+        EP["Stateful /{prefix}/linker<br/>Stateless /{prefix}/linker/stateless/{alias}/call"]
         LC["LinkerComponent<br/>#[Computable] 方法"]
         IS[("Cache<br/>只給 Stateful")]
     end
@@ -451,7 +451,7 @@ class WarehouseLinker extends LinkerComponent
 - **排在參數驗證之前。** 沒權限的人看不到 `#[Validate]` 的欄位規則。
 - Stateful 與 Stateless 走同一個 `dispatch()`，兩種模式一樣受檢查；`#[Computable(cache: true)]` 也是先過檢查才讀快取。
 
-**為什麼路由已經有 `auth` 還要標。** `/linker/*` 是所有元件共用的端點，元件的安全邊界要寫在元件自己身上；路由群組哪天調整，靠路由的保護會無聲消失。頁面路由上的 middleware（例如 `can:…`）更是**完全不會**作用在 linker 呼叫上 —— 那是另一條路由。
+**為什麼路由已經有 `auth` 還要標。** Linker 的兩條端點由各模式的元件共用。頁面路由上的 middleware（例如 `can:…`）只作用在頁面請求，Linker 呼叫的業務權限要在元件方法上宣告。路徑前綴與 URL 來源見[網站專屬端點](../site-endpoints.md)。
 
 ## 9. 什麼**不**該走 linker
 

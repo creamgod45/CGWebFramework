@@ -42,7 +42,7 @@
 
 ```text
 GET /warehouse/inventory          → 骨架（導覽、標題、佔位區塊），不查任何倉儲資料表
-  └ @renderAuto mode=inventory    → POST /render-blade，WarehouseController::renderCallSafely() 查 DB
+  └ @renderAuto mode=inventory    → POST /{prefix}/render（renderBlade），WarehouseController::renderCallSafely() 查 DB
        └ 篩選 / 入庫 / 盤點        → WarehouseLinker（stateless）→ render.fragment 只換 #warehouse-inventory-results
 ```
 

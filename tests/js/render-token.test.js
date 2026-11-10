@@ -4,7 +4,7 @@ import test from 'node:test';
 const metas = {
     'csrf-token': 'csrf',
     'render-token': 'used-token',
-    'render-token-url': '/render-blade/token',
+    'm-test': JSON.stringify({ r: '/p/render', t: '/p/render/token', l: '/p/linker' }),
 };
 const windowListeners = new Map();
 const originalFetch = globalThis.fetch;
@@ -18,6 +18,7 @@ globalThis.window = {
     },
 };
 globalThis.document = {
+    documentElement: { getAttribute: (name) => (name === 'data-cg-endpoints' ? 'm-test' : null) },
     querySelector(selector) {
         const name = selector.match(/meta\[name="([^"]+)"\]/)?.[1];
 
@@ -64,7 +65,7 @@ test('back/forward loads swap in a fresh token before auto renders run', async (
 
     assert.equal(await renderTokenReady(), true);
     assert.equal(fetchCalls.length, 1);
-    assert.equal(fetchCalls[0].url, '/render-blade/token');
+    assert.equal(fetchCalls[0].url, '/p/render/token');
     assert.equal(fetchCalls[0].options.method, 'POST');
     assert.equal(fetchCalls[0].options.headers['X-CSRF-TOKEN'], 'csrf');
     assert.equal(metas['render-token'], 'fresh-token');

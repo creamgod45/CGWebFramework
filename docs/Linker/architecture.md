@@ -46,7 +46,9 @@
 
 兩個端點都用 `POST`、JSON、`X-CSRF-TOKEN`、同來源 session credentials。
 
-Stateful：`POST /linker/call`
+下列 `{prefix}` 代表該網站的確切前綴。路由名稱與頁面設定格式見[網站專屬端點](../site-endpoints.md)。
+
+Stateful 使用 `POST /{prefix}/linker`（`linker.call`）。網址由共用 JSON meta 提供。
 
 ```json
 {
@@ -66,7 +68,7 @@ Stateful：`POST /linker/call`
 | `method` | `^[a-zA-Z][a-zA-Z0-9]*$`，必須是 public 且標了 `#[Computable]` |
 | `args` | 陣列，內容由方法的 `#[Validate]` 決定。**沒有 `#[Validate]` 的方法收不到任何參數** |
 
-Stateless：`POST /linker/stateless/{alias}/call?user=…&absolute_expires_at=…&expires=…&signature=…`
+Stateless 使用 `POST /{prefix}/linker/stateless/{alias}/call?user=…&absolute_expires_at=…&expires=…&signature=…`（`linker.stateless.call`）。簽章網址取自掛載點的 `data-linker-url`。
 
 ```json
 {
@@ -219,7 +221,7 @@ Stateless 一樣可讀寫 DB。相同 signed URL 可並行，Linker 不提供 se
 
 ### 5.3 部署端點相容性
 
-Stateful endpoint 是 `/linker/call`；Stateless endpoint 是 `/linker/stateless/{alias}/call`。滾動部署要先讓所有節點都認得兩條 route、兩種 mode 與同一份 registry，再把頁面切到 Stateless；舊 Stateful DOM 才不會打到不認得的節點。
+所有節點須使用同一把 `APP_KEY`、相同的路由與元件 registry。從舊固定路徑升級時，請同步部署 Blade、前端資產與路由快取，讓已開啟的頁面重新整理以取得新端點及簽章網址。快取與遷移順序見[網站專屬端點](../site-endpoints.md#部署與遷移)。
 
 ---
 

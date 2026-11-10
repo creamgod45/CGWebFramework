@@ -156,7 +156,7 @@ Blade 的 `@lang` 直接 `echo` 翻譯結果，不過 `e()`。標題存一段 `<
 
 | # | 問題 | 這次的處理 |
 |---|---|---|
-| 1 | `/render-blade` 是**公開**路由 | `renderCallSafely()` 第一行 `abort_unless(auth()->check(), 403)`，之後每個 id 都過 `Gate::authorize`。忘了就是任意讀取他人筆記 |
+| 1 | `renderBlade` 路由可由訪客呼叫 | `renderCallSafely()` 第一行 `abort_unless(auth()->check(), 403)`，之後每個 id 都過 `Gate::authorize`。忘了就是任意讀取他人筆記 |
 | 2 | `notebook_id` 是使用者可控的外鍵 | `Rule::exists('notebook','id')->where('user_id', $userId)`。少了 `where` 就能把自己的筆記塞進別人的分類（寫入型 IDOR） |
 | 3 | 標籤跨使用者共用會洩漏 | `note_tag` 帶 `user_id`，unique 是 `(user_id, name)`。共用一張表會讓人推測別人用過什麼標籤 |
 | 4 | `LIKE` 的萬用字元 | `%`、`_`、`\` 都逃逸。不逃逸的話使用者輸入 `%` 就是全表掃描，屬於可觸發的資源耗盡 |
