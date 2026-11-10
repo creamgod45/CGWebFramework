@@ -99,6 +99,7 @@ RUN rm -f .env \
     && composer dump-autoload --no-dev --no-interaction --no-scripts --classmap-authoritative \
     && php artisan package:discover --ansi \
     && php artisan view:cache \
+    && chmod -R a+rX app bootstrap config database lang public resources routes \
     && chown -R www-data:www-data bootstrap/cache storage \
     && chmod +x /usr/local/bin/cgwebframework-entrypoint
 
