@@ -8,6 +8,7 @@
 
 | 訊息開頭 | 意思 | 修法 |
 |---|---|---|
+| `端點設定缺失` / `端點設定格式錯誤` | 頁面缺少端點設定，或 Blade 與 JS 使用不同版本的格式 | 確認已啟用 `app.render_blade`、`<html data-cg-endpoints>` 指向同名 JSON meta，且 Blade 與前端資產一起部署。重新整理後再試 |
 | `render-blade：<動作> 被拒絕 —— 這個元素不在任何 data-render-blade-object 裡面` | 觸發元素的祖先鏈上找不到物件 | 用 `@renderObject('名稱', [...])` 把那塊包起來 |
 | `render-blade：<動作> 被拒絕 —— 物件 "X" 的 data-render-allow 只有 [...]` | 物件存在，但沒給這個動作 | 把動作加進允許清單。顯示要 `state:read`，寫入要 `state:write`，渲染要 `render` |
 | `render-blade：data-render-blade-object 需要名稱` | 屬性寫了但值是空字串 | 給名稱，它同時是命名空間 |
@@ -23,6 +24,10 @@
 ---
 
 ## 症狀對照
+
+### 升級後端點回 404
+
+在 Network 面板確認請求路徑。若仍是舊固定路徑，先重新整理頁面，讓 Blade 和 JS 取得同一版本的端點設定。若已帶網站前綴，用 `php artisan route:list --name=renderBlade` 核對伺服器註冊的路徑。多節點部署也要核對 `APP_KEY` 一致，並依序重建設定與路由快取。見[網站專屬端點](../site-endpoints.md#部署與遷移)。
 
 ### 按鈕按了完全沒反應
 

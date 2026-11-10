@@ -169,7 +169,7 @@ composer run dev
 ### Docker 直接啟動
 
 映像檔內含 Apache、PHP 8.4、正式環境 Composer 套件與編譯後的 Vite 資產。
-預設使用 SQLite，資料庫、上傳檔與自動產生的 `APP_KEY` 會保存在 Docker volume。
+預設使用 SQLite，資料庫與上傳檔會保存在 Docker volume。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
 
 ```bash
 docker compose up -d --build

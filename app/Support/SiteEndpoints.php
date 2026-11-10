@@ -38,6 +38,11 @@ class SiteEndpoints
      */
     public static function metaPayload(): string
     {
+        // 路由快取是在沒有 key 的環境建出來的話，前綴會是佔位值：直接報錯，不要默默上線
+        if (! str_starts_with(route('renderBlade', absolute: false), '/'.self::prefix().'/')) {
+            throw new RuntimeException('路由前綴與目前 APP_KEY 不符：請在設定 APP_KEY 之後重建路由快取。');
+        }
+
         return json_encode([
             'r' => route('renderBlade'),
             't' => route('renderBlade.token'),
@@ -50,6 +55,12 @@ class SiteEndpoints
         $key ??= (string) config('app.key');
 
         if ($key === '') {
+            // 映像建置（package:discover）與 entrypoint 的 key:generate 都是在
+            // 還沒有 APP_KEY 時載入路由；這些 console 情境不會對外服務，用佔位值放行。
+            if (app()->runningInConsole()) {
+                return str_repeat('0', 16);
+            }
+
             throw new RuntimeException('APP_KEY 未設定，無法衍生網站專屬端點前綴。');
         }
 
