@@ -57,9 +57,10 @@ LoginEvent.prototype.handle = function (element) {
 
 /** 成功：跟隨 Laravel 的 redirect */
 LoginEvent.prototype.after = function (element, response) {
-    this.lock(element, false);
+    this.lock(element, true);
 
     if (!response) {
+        this.lock(element, false);
         return null;
     }
 
