@@ -1626,6 +1626,95 @@
                 "withViewData"
             ]
         },
+        "chart": {
+            "id": "chart",
+            "class": "App\\Component\\Chart\\Chart",
+            "label": "Chart",
+            "category": "data",
+            "description": "",
+            "tags": [
+                "amcharts",
+                "graph",
+                "gantt",
+                "pie",
+                "dashboard"
+            ],
+            "package": "cg/framework",
+            "since": "0.1.0",
+            "isAction": false,
+            "isField": false,
+            "parent": "App\\Component\\Component",
+            "interfaces": [
+                "App\\Component\\Contracts\\RenderableNode",
+                "Illuminate\\Contracts\\Support\\Htmlable"
+            ],
+            "view": "cg-component::Chart.ChartView",
+            "publicMethods": [
+                "amchart",
+                "area",
+                "assertColor",
+                "attribute",
+                "attributeTokens",
+                "attributes",
+                "attributesHtml",
+                "axis",
+                "bar",
+                "categoryField",
+                "class",
+                "column",
+                "cursor",
+                "data",
+                "dateField",
+                "donut",
+                "exportable",
+                "font",
+                "gantt",
+                "ganttOptions",
+                "getAttribute",
+                "getView",
+                "height",
+                "hidden",
+                "hook",
+                "interactionAttributes",
+                "isVisible",
+                "key",
+                "label",
+                "legend",
+                "line",
+                "linker",
+                "make",
+                "nodeType",
+                "palette",
+                "pie",
+                "rawConfig",
+                "refresh",
+                "render",
+                "renderBlade",
+                "renderObject",
+                "resolvedRows",
+                "scatter",
+                "scrollbar",
+                "series",
+                "source",
+                "spec",
+                "stateless",
+                "step",
+                "style",
+                "syncZoom",
+                "tasks",
+                "theme",
+                "time",
+                "toHtml",
+                "toView",
+                "type",
+                "view",
+                "visible",
+                "window",
+                "withViewData",
+                "withoutZoom",
+                "zoom"
+            ]
+        },
         "item-list": {
             "id": "item-list",
             "class": "App\\Component\\ItemList\\ItemList",
@@ -4596,6 +4685,632 @@
                 "static": false,
                 "return": "static",
                 "parameters": []
+            }
+        ],
+        "App\\Component\\Chart\\Chart": [
+            {
+                "name": "amchart",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "settings",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "area",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "assertColor",
+                "static": true,
+                "return": "string",
+                "parameters": [
+                    {
+                        "name": "color",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "what",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "axis",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "axis",
+                        "type": "int",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "title",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "min",
+                        "type": "int|float|null",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "max",
+                        "type": "int|float|null",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "format",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "logarithmic",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": false
+                    }
+                ]
+            },
+            {
+                "name": "bar",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "categoryField",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "column",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "cursor",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "mode",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "data",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "rows",
+                        "type": "Closure|array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "dateField",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "field",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "unit",
+                        "type": "string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": "day"
+                    },
+                    {
+                        "name": "count",
+                        "type": "int",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": 1
+                    }
+                ]
+            },
+            {
+                "name": "donut",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "exportable",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "formats",
+                        "type": "?array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "filename",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
+                "name": "font",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "family",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "pdfFont",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
+                "name": "gantt",
+                "static": true,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "ganttOptions",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "options",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "height",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "height",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "hook",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "label",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "label",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "legend",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "condition",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "line",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "make",
+                "static": true,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "palette",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "colors",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "pie",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "rawConfig",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "config",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "refresh",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "seconds",
+                        "type": "int",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "resolvedRows",
+                "static": false,
+                "return": "array",
+                "parameters": []
+            },
+            {
+                "name": "scatter",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "scrollbar",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "x",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    },
+                    {
+                        "name": "y",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": false
+                    }
+                ]
+            },
+            {
+                "name": "series",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "series",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "source",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "method",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "args",
+                        "type": "array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": []
+                    }
+                ]
+            },
+            {
+                "name": "spec",
+                "static": false,
+                "return": "array",
+                "parameters": []
+            },
+            {
+                "name": "step",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "style",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "style",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "syncZoom",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "group",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "call",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
+                "name": "tasks",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "tasks",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "theme",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "theme",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "time",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "ranges",
+                        "type": "array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": [
+                            "1M",
+                            "3M",
+                            "6M",
+                            "1Y",
+                            "all"
+                        ]
+                    },
+                    {
+                        "name": "granularity",
+                        "type": "array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": []
+                    }
+                ]
+            },
+            {
+                "name": "type",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "window",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "points",
+                        "type": "int",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "withoutZoom",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "zoom",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "x",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    },
+                    {
+                        "name": "y",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": false
+                    },
+                    {
+                        "name": "mode",
+                        "type": "string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": "select"
+                    }
+                ]
             }
         ],
         "App\\Component\\Checkbox\\Checkbox": [
@@ -10466,5 +11181,5 @@
             }
         ]
     },
-    "checksum": "5aff19dc44b84c20ae6f569568255541ded409c64c793092421f803519c71928"
+    "checksum": "6134f8e1c04eb74bf5073a0ff0d72c6f984e1f25d0c0f0dafc9d240df0d37b80"
 }

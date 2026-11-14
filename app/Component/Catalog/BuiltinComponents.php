@@ -12,6 +12,7 @@ use App\Component\ButtonGroup\ButtonGroup;
 use App\Component\Callout\Callout;
 use App\Component\Card\Card;
 use App\Component\Carousel\Carousel;
+use App\Component\Chart\Chart;
 use App\Component\Checkbox\Checkbox;
 use App\Component\ColorPicker\ColorPicker;
 use App\Component\Combobox\Combobox;
@@ -117,6 +118,7 @@ final class BuiltinComponents
         ['text-input', TextInput::class, 'TextInput', ComponentCategory::Field],
         ['toggle', Toggle::class, 'Toggle', ComponentCategory::Field],
 
+        ['chart', Chart::class, 'Chart', ComponentCategory::Data, ['amcharts', 'graph', 'gantt', 'pie', 'dashboard']],
         ['accordion', Accordion::class, 'Accordion', ComponentCategory::Data],
         ['item-list', ItemList::class, 'ItemList', ComponentCategory::Data, ['list']],
         ['table', Table::class, 'Table', ComponentCategory::Data],

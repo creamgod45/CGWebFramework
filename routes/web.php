@@ -51,6 +51,13 @@ Route::get('/calculator-demo', [CalculatorDemoController::class, 'index'])->name
 Route::get('/component-catalog', ComponentCatalogController::class)->name('component-catalog');
 
 // 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
+// Chart（amCharts 5）元件示範頁；只在非正式環境開放。
+Route::get('/chart-demo', function () {
+    abort_unless(app()->environment('local', 'testing') || config('app.debug'), 404);
+
+    return view('test.chart');
+})->name('chart.demo');
+
 Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
 
 Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::class)->group(function () {

@@ -12,6 +12,7 @@ import { bindCarousels } from './carousel.js';
 import { bindSkipLinks } from './skipLink.js';
 import { bindDatePickers } from './datePicker.js';
 import { bindRichTextEditors } from './richTextEditor.js';
+import { bindCharts, registerChartHook } from './chart/index.js';
 
 /**
  * Public package entrypoint. Every binder is idempotent and also observes
@@ -32,10 +33,12 @@ export function bindComponents(root = document) {
     bindSkipLinks(root);
     bindDatePickers(root);
     bindRichTextEditors(root);
+    bindCharts(root);
 }
 
 export {
     bindCarousels,
+    bindCharts,
     bindColorPickers,
     bindComboboxes,
     bindDatePickers,
@@ -49,6 +52,7 @@ export {
     bindTabs,
     bindToggles,
     bindTreeViews,
+    registerChartHook,
 };
 
 export default bindComponents;

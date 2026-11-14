@@ -1,0 +1,866 @@
+<?php
+
+namespace App\Component\Chart;
+
+use App\Component\Component;
+use Carbon\CarbonInterface;
+use Closure;
+use DateTimeInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+/**
+ * 圖表元件（amCharts 5）。
+ *
+ * 設計原則：每個能力都是「屬性」。fluent API 只是在組一份規格，最後輸出成
+ * 根節點的 data-chart（JSON）與離散 data-chart-* 屬性；前端只讀屬性，
+ * 所以它跟 renderBlade 片段、@linker 掛載（Stateful／Stateless）、state
+ * 命名空間都不需要特別整合，也能在純 Blade／手寫 HTML 使用。
+ *
+ *   Chart::make('sales')
+ *       ->line()->dateField('date')
+ *       ->series([
+ *           ChartSeries::make('revenue', '營收')->labels(angle: -45),
+ *           ChartSeries::make('margin', '毛利率')->y2()->type('line'),
+ *       ])
+ *       ->data($rows)
+ *       ->cursor('multi')->syncZoom('dash')
+ *       ->exportable()
+ *       ->stateless('sales-chart')->source('load');
+ */
+class Chart extends Component
+{
+    public const TYPES = ['line', 'area', 'step', 'column', 'bar', 'scatter', 'pie', 'donut', 'gantt', 'raw'];
+
+    public const CURSORS = ['none', 'cross', 'horizontal', 'vertical', 'segment', 'multi'];
+
+    public const THEMES = ['animated', 'dark', 'responsive', 'micro', 'kelly', 'moonrise', 'spirited', 'frozen', 'dataviz'];
+
+    public const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
+
+    public const RANGES = ['1D', '1W', '1M', '3M', '6M', '1Y', 'YTD', 'all'];
+
+    public const TIME_UNITS = ['millisecond', 'second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
+
+    public const DURATION_UNITS = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second'];
+
+    protected string $view = 'cg-component::Chart.ChartView';
+
+    protected string $type = 'line';
+
+    protected string $label = '圖表';
+
+    protected string $height = '420px';
+
+    protected ?string $categoryField = null;
+
+    protected ?string $dateField = null;
+
+    /** @var list<ChartSeries> */
+    protected array $series = [];
+
+    /** @var array<int, array<string, mixed>> */
+    protected array $axes = [];
+
+    /** @var array<int, array<string, mixed>>|Closure */
+    protected array|Closure $rows = [];
+
+    /** @var array<string, mixed>|null */
+    protected ?array $time = null;
+
+    protected string $cursor = 'cross';
+
+    /** @var array<string, mixed> */
+    protected array $zoom = ['x' => true, 'y' => false, 'mode' => 'select', 'wheel' => false];
+
+    protected ?string $sync = null;
+
+    protected ?string $syncCall = null;
+
+    /** @var array{x: bool, y: bool} */
+    protected array $scrollbar = ['x' => false, 'y' => false];
+
+    protected bool $legend = true;
+
+    /** @var array{formats: list<string>, filename: string, font?: string}|null */
+    protected ?array $export = null;
+
+    protected int $refreshSeconds = 0;
+
+    protected int $windowSize = 0;
+
+    protected ?string $source = null;
+
+    /** @var array<string, mixed> */
+    protected array $sourceArgs = [];
+
+    protected string $theme = 'animated';
+
+    /** @var list<string> */
+    protected array $palette = [];
+
+    /** @var array<string, mixed> */
+    protected array $style = [];
+
+    protected ?string $hook = null;
+
+    /** @var array<string, mixed>|null */
+    protected ?array $raw = null;
+
+    /** @var array<string, mixed> */
+    protected array $merge = [];
+
+    /** @var array<string, mixed> */
+    protected array $gantt = [];
+
+    /** @var list<array<string, mixed>> */
+    protected array $tasks = [];
+
+    final protected function __construct(string $name)
+    {
+        $this->key($name);
+    }
+
+    public static function make(string $name): static
+    {
+        if (! preg_match('/^[A-Za-z][A-Za-z0-9_.-]*$/', $name)) {
+            throw new InvalidArgumentException("Chart name 不合法 [{$name}]。");
+        }
+
+        return new static($name);
+    }
+
+    /** 甘特圖入口：自動建立任務階層、進度、相依連線。 */
+    public static function gantt(string $name): static
+    {
+        return static::make($name)->type('gantt');
+    }
+
+    /* 型態 ------------------------------------------------------------- */
+
+    public function type(string $type): static
+    {
+        if (! in_array($type, self::TYPES, true)) {
+            throw new InvalidArgumentException('Chart type 只接受 '.implode('、', self::TYPES).'。');
+        }
+
+        $this->type = $type;
+
+        return $this;
+    }
+
+    public function line(): static
+    {
+        return $this->type('line');
+    }
+
+    public function area(): static
+    {
+        return $this->type('area');
+    }
+
+    public function step(): static
+    {
+        return $this->type('step');
+    }
+
+    public function column(): static
+    {
+        return $this->type('column');
+    }
+
+    public function bar(): static
+    {
+        return $this->type('bar');
+    }
+
+    public function scatter(): static
+    {
+        return $this->type('scatter');
+    }
+
+    public function pie(): static
+    {
+        return $this->type('pie');
+    }
+
+    public function donut(): static
+    {
+        return $this->type('donut');
+    }
+
+    public function label(string $label): static
+    {
+        if (trim($label) === '') {
+            throw new InvalidArgumentException('Chart accessible label 不可為空。');
+        }
+
+        $this->label = $label;
+
+        return $this;
+    }
+
+    public function height(string $height): static
+    {
+        if (! preg_match('/^\d{2,4}(px|vh|rem)$/', $height)) {
+            throw new InvalidArgumentException('Chart height 必須是 px、vh 或 rem，例如 420px。');
+        }
+
+        $this->height = $height;
+
+        return $this;
+    }
+
+    /* 資料 ------------------------------------------------------------- */
+
+    public function categoryField(string $field): static
+    {
+        $this->categoryField = $this->field($field);
+
+        return $this;
+    }
+
+    /** 以時間軸呈現。日期欄位的值可以是 Carbon／字串／毫秒時間戳，輸出時統一轉毫秒。 */
+    public function dateField(string $field, string $unit = 'day', int $count = 1): static
+    {
+        if (! in_array($unit, self::TIME_UNITS, true) || $count < 1) {
+            throw new InvalidArgumentException('Chart 時間粒度不合法。');
+        }
+
+        $this->dateField = $this->field($field);
+        $this->time ??= [];
+        $this->time['unit'] = $unit;
+        $this->time['count'] = $count;
+
+        return $this;
+    }
+
+    /** @param  list<ChartSeries>  $series */
+    public function series(array $series): static
+    {
+        $keys = [];
+
+        foreach ($series as $item) {
+            if (! $item instanceof ChartSeries) {
+                throw new InvalidArgumentException('Chart series 只接受 ChartSeries。');
+            }
+
+            if (in_array($item->key(), $keys, true)) {
+                throw new InvalidArgumentException("Chart series key 重複 [{$item->key()}]。");
+            }
+
+            $keys[] = $item->key();
+        }
+
+        $this->series = array_values($series);
+
+        return $this;
+    }
+
+    /** @param  array<int, array<string, mixed>>|Closure  $rows */
+    public function data(array|Closure $rows): static
+    {
+        $this->rows = $rows;
+
+        return $this;
+    }
+
+    /** Y1／Y2 軸：標題、範圍、數字格式（amCharts 格式字串，例如 "#,###.0"）。 */
+    public function axis(int $axis, ?string $title = null, int|float|null $min = null, int|float|null $max = null, ?string $format = null, bool $logarithmic = false): static
+    {
+        if (! in_array($axis, [1, 2], true)) {
+            throw new InvalidArgumentException('Chart axis 只能是 1 或 2。');
+        }
+
+        if ($min !== null && $max !== null && $min >= $max) {
+            throw new InvalidArgumentException('Chart axis min 必須小於 max。');
+        }
+
+        $this->axes[$axis] = array_filter(
+            compact('title', 'min', 'max', 'format') + ['logarithmic' => $logarithmic ?: null],
+            static fn (mixed $value): bool => $value !== null,
+        );
+
+        return $this;
+    }
+
+    /**
+     * 時間導覽：預設範圍按鈕與資料彙總粒度（本地運算，不打伺服器）。
+     *
+     * @param  list<string>  $ranges  1D 1W 1M 3M 6M 1Y YTD all
+     * @param  list<string>  $granularity  day week month year…（彙總後的資料粒度）
+     */
+    public function time(array $ranges = ['1M', '3M', '6M', '1Y', 'all'], array $granularity = []): static
+    {
+        foreach ($ranges as $range) {
+            if (! in_array($range, self::RANGES, true)) {
+                throw new InvalidArgumentException("Chart 不支援的範圍 [{$range}]。");
+            }
+        }
+
+        foreach ($granularity as $unit) {
+            if (! in_array($unit, self::TIME_UNITS, true)) {
+                throw new InvalidArgumentException("Chart 不支援的粒度 [{$unit}]。");
+            }
+        }
+
+        $this->time = ($this->time ?? ['unit' => 'day', 'count' => 1]) + [];
+        $this->time['ranges'] = array_values($ranges);
+        $this->time['granularity'] = array_values($granularity);
+
+        return $this;
+    }
+
+    /* 互動 ------------------------------------------------------------- */
+
+    /**
+     * none｜cross｜horizontal｜vertical｜segment（區段比對面板）｜multi（多點指標＋區段比對）
+     */
+    public function cursor(string $mode): static
+    {
+        if (! in_array($mode, self::CURSORS, true)) {
+            throw new InvalidArgumentException('Chart cursor 只接受 '.implode('、', self::CURSORS).'。');
+        }
+
+        $this->cursor = $mode;
+
+        return $this;
+    }
+
+    /**
+     * 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避免捲動頁面時
+     * 被圖表劫持），要開請傳 wheel: true。
+     */
+    public function zoom(bool $x = true, bool $y = false, string $mode = 'select', bool $wheel = false): static
+    {
+        if (! in_array($mode, ['select', 'pan'], true)) {
+            throw new InvalidArgumentException('Chart zoom mode 只接受 select 或 pan。');
+        }
+
+        $this->zoom = compact('x', 'y', 'mode', 'wheel');
+
+        return $this;
+    }
+
+    public function withoutZoom(): static
+    {
+        $this->zoom = ['x' => false, 'y' => false, 'mode' => 'select', 'wheel' => false];
+
+        return $this;
+    }
+
+    /**
+     * 縮放範圍同步。同一頁、同一瀏覽器的其他分頁（BroadcastChannel）皆共用 group；
+     * 給 $call 時，範圍也會經 Linker 方法存到伺服器，其他客戶端靠 refresh() 輪詢套用。
+     */
+    public function syncZoom(string $group, ?string $call = null): static
+    {
+        $this->sync = $this->token($group, 'Chart sync group');
+        $this->syncCall = $call === null ? null : $this->token($call, 'Chart sync call');
+
+        return $this;
+    }
+
+    public function scrollbar(bool $x = true, bool $y = false): static
+    {
+        $this->scrollbar = compact('x', 'y');
+
+        return $this;
+    }
+
+    public function legend(bool $condition = true): static
+    {
+        $this->legend = $condition;
+
+        return $this;
+    }
+
+    /**
+     * 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印。
+     *
+     * @param  list<string>|null  $formats  null＝全部
+     */
+    public function exportable(?array $formats = null, ?string $filename = null): static
+    {
+        $formats ??= ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
+
+        foreach ($formats as $format) {
+            if (! in_array($format, self::EXPORT_FORMATS, true)) {
+                throw new InvalidArgumentException("Chart 不支援的匯出格式 [{$format}]。");
+            }
+        }
+
+        $this->export = [
+            'formats' => array_values($formats),
+            'filename' => preg_replace('/[^A-Za-z0-9_.-]+/', '-', $filename ?? ($this->key() ?? 'chart')),
+        ];
+
+        return $this;
+    }
+
+    /* 動態更新 --------------------------------------------------------- */
+
+    /**
+     * 資料來源：掛載的 Linker（->linker()／->stateless()）上的方法。
+     * 方法回 ok(['rows' => [...]]) 取代資料，ok(['append' => [...]]) 追加。
+     *
+     * @param  array<string, mixed>  $args
+     */
+    public function source(string $method, array $args = []): static
+    {
+        $this->source = $this->token($method, 'Chart source method');
+        $this->sourceArgs = $args;
+
+        return $this;
+    }
+
+    /** 每 N 秒重新呼叫 source；分頁隱藏時暫停。 */
+    public function refresh(int $seconds): static
+    {
+        if ($seconds < 1 || $seconds > 86400) {
+            throw new InvalidArgumentException('Chart refresh 必須介於 1 到 86400 秒。');
+        }
+
+        $this->refreshSeconds = $seconds;
+
+        return $this;
+    }
+
+    /** 滾動視窗：追加資料時只保留最後 N 筆。 */
+    public function window(int $points): static
+    {
+        if ($points < 2) {
+            throw new InvalidArgumentException('Chart window 至少 2 筆。');
+        }
+
+        $this->windowSize = $points;
+
+        return $this;
+    }
+
+    /* 外觀 ------------------------------------------------------------- */
+
+    public function theme(string $theme): static
+    {
+        if (! in_array($theme, self::THEMES, true)) {
+            throw new InvalidArgumentException('Chart theme 只接受 '.implode('、', self::THEMES).'。');
+        }
+
+        $this->theme = $theme;
+
+        return $this;
+    }
+
+    /** @param  list<string>  $colors  十六進位色碼，依序套用到序列／切片。 */
+    public function palette(array $colors): static
+    {
+        $this->palette = array_values(array_map(
+            fn (string $color): string => self::assertColor($color, 'Chart palette'),
+            $colors,
+        ));
+
+        return $this;
+    }
+
+    /**
+     * 完整樣式：fontFamily fontSize textColor gridColor background
+     * lineWidth areaOpacity columnRadius columnGap strokeColor tooltipFill。
+     *
+     * @param  array<string, string|int|float>  $style
+     */
+    public function style(array $style): static
+    {
+        $allowed = ['fontFamily', 'fontSize', 'textColor', 'gridColor', 'background', 'lineWidth',
+            'areaOpacity', 'columnRadius', 'columnGap', 'strokeColor', 'tooltipFill'];
+
+        foreach ($style as $key => $value) {
+            if (! in_array($key, $allowed, true)) {
+                throw new InvalidArgumentException("Chart style 不支援 [{$key}]。");
+            }
+
+            if (in_array($key, ['textColor', 'gridColor', 'background', 'strokeColor', 'tooltipFill'], true)) {
+                self::assertColor((string) $value, "Chart style {$key}");
+            }
+
+            if ($key === 'fontFamily' && ! preg_match('/^[\p{L}\p{N} ,\'"-]{1,120}$/u', (string) $value)) {
+                throw new InvalidArgumentException('Chart style fontFamily 含有不合法字元。');
+            }
+
+            if (! in_array($key, ['fontFamily', 'textColor', 'gridColor', 'background', 'strokeColor', 'tooltipFill'], true)
+                && ! is_numeric($value)) {
+                throw new InvalidArgumentException("Chart style {$key} 必須是數字。");
+            }
+        }
+
+        $this->style = array_merge($this->style, $style);
+
+        return $this;
+    }
+
+    /** 圖表字型，同時用於 PDF 匯出（需內嵌字型才能輸出中日韓文字）。 */
+    public function font(string $family, ?string $pdfFont = null): static
+    {
+        $this->style(['fontFamily' => $family]);
+
+        if ($pdfFont !== null) {
+            if (! in_array($pdfFont, ['notosans-tc', 'notosans-sc', 'notosans-jp', 'notosans-kr', 'cairo-arabic', 'opensans-cyrillic', 'rubik-hebrew', 'sarabun-thai'], true)) {
+                throw new InvalidArgumentException("Chart PDF 字型未提供 [{$pdfFont}]。");
+            }
+
+            $this->export ??= ['formats' => ['png', 'pdf', 'csv'], 'filename' => $this->key() ?? 'chart'];
+            $this->export['font'] = $pdfFont;
+        }
+
+        return $this;
+    }
+
+    /* 原生 amCharts ------------------------------------------------------ */
+
+    /**
+     * 直接使用 amCharts 5 JSON config（JsonParser 格式），免學習／免遷移。
+     * 元件仍然負責資料載入、工具列、縮放同步、匯出與更新；
+     * rows 會自動寫入 config 中 ref 名稱為 "data" 的資料。
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public function rawConfig(array $config): static
+    {
+        if (! isset($config['type']) || ! is_string($config['type'])) {
+            throw new InvalidArgumentException('rawConfig 最上層必須有 "type"（例如 XYChart）。');
+        }
+
+        $this->type = 'raw';
+        $this->raw = $config;
+
+        return $this;
+    }
+
+    /**
+     * 原生設定合併：key 為 chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}，
+     * 值就是 amCharts .new(root, { … }) 的 settings。Color／Percent 用 {"type":"Color","value":"#f00"}。
+     *
+     * @param  array<string, array<string, mixed>>  $settings
+     */
+    public function amchart(array $settings): static
+    {
+        $this->merge = array_replace_recursive($this->merge, $settings);
+
+        return $this;
+    }
+
+    /**
+     * 宣告前端註冊的擴充 hook 名稱（registerChartHook）。只能引用名稱，
+     * 不接受任何伺服器傳來的程式碼。
+     */
+    public function hook(string $name): static
+    {
+        $this->hook = $this->token($name, 'Chart hook');
+
+        return $this;
+    }
+
+    /* 甘特圖 ----------------------------------------------------------- */
+
+    /**
+     * @param  array<string, mixed>  $options  durationUnit, editable, weekends, excludeWeekends, holidays
+     */
+    public function ganttOptions(array $options): static
+    {
+        if (isset($options['durationUnit']) && ! in_array($options['durationUnit'], self::DURATION_UNITS, true)) {
+            throw new InvalidArgumentException('Gantt durationUnit 不合法。');
+        }
+
+        $this->gantt = array_merge($this->gantt, $options);
+
+        if (isset($this->gantt['holidays'])) {
+            $this->gantt['holidays'] = array_map(fn (mixed $date): int => $this->timestamp($date), (array) $this->gantt['holidays']);
+        }
+
+        return $this;
+    }
+
+    /**
+     * 每個任務：id、name、start、duration（工作日，0＝里程碑）、
+     * progress（0–100）、parent、link（後續任務 id）、color。
+     *
+     * @param  list<array<string, mixed>>  $tasks
+     */
+    public function tasks(array $tasks): static
+    {
+        $this->type = 'gantt';
+        $ids = [];
+
+        foreach ($tasks as $task) {
+            foreach (['id', 'name', 'start'] as $required) {
+                if (! isset($task[$required])) {
+                    throw new InvalidArgumentException("Gantt 任務缺少 [{$required}]。");
+                }
+            }
+
+            if (in_array($task['id'], $ids, true)) {
+                throw new InvalidArgumentException("Gantt 任務 id 重複 [{$task['id']}]。");
+            }
+
+            $ids[] = $task['id'];
+        }
+
+        foreach ($tasks as $task) {
+            foreach ((array) ($task['link'] ?? []) as $to) {
+                if (! in_array($to, $ids, true)) {
+                    throw new InvalidArgumentException("Gantt 任務 [{$task['id']}] 連到不存在的 [{$to}]。");
+                }
+            }
+
+            if (isset($task['parent']) && ! in_array($task['parent'], $ids, true)) {
+                throw new InvalidArgumentException("Gantt 任務 [{$task['id']}] 的 parent 不存在。");
+            }
+        }
+
+        $this->tasks = array_values($tasks);
+
+        return $this;
+    }
+
+    /* 輸出 ------------------------------------------------------------- */
+
+    /** @return array<string, mixed> */
+    public function spec(): array
+    {
+        $time = $this->time;
+
+        $spec = [
+            'type' => $this->type,
+            'label' => $this->label,
+            'categoryField' => $this->categoryField,
+            'dateField' => $this->dateField,
+            'series' => array_map(static fn (ChartSeries $series): array => $series->toArray(), $this->series),
+            'axes' => $this->axes === [] ? null : ['y1' => $this->axes[1] ?? null, 'y2' => $this->axes[2] ?? null],
+            'time' => $this->dateField === null ? null : $time,
+            'cursor' => $this->cursor,
+            'zoom' => $this->zoom,
+            'sync' => $this->sync,
+            'syncCall' => $this->syncCall,
+            'scrollbar' => ($this->scrollbar['x'] || $this->scrollbar['y']) ? $this->scrollbar : null,
+            'legend' => $this->legend,
+            'export' => $this->export,
+            'refresh' => $this->refreshSeconds ?: null,
+            'window' => $this->windowSize ?: null,
+            'source' => $this->source,
+            'sourceArgs' => $this->sourceArgs ?: null,
+            'theme' => $this->theme,
+            'palette' => $this->palette ?: null,
+            'style' => $this->style ?: null,
+            'hook' => $this->hook,
+            'raw' => $this->raw,
+            'merge' => $this->merge ?: null,
+            'gantt' => $this->type === 'gantt' ? $this->ganttSpec() : null,
+            'locale' => $this->chartLocale(),
+        ];
+
+        return array_filter($spec, static fn (mixed $value): bool => $value !== null);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function resolvedRows(): array
+    {
+        $rows = $this->evaluate($this->rows);
+
+        if (! is_array($rows)) {
+            throw new InvalidArgumentException('Chart data 必須回傳陣列。');
+        }
+
+        return array_map(function (mixed $row): array {
+            $row = is_array($row) ? $row : (array) $row;
+
+            if ($this->dateField !== null && array_key_exists($this->dateField, $row)) {
+                $row[$this->dateField] = $this->timestamp($row[$this->dateField]);
+            }
+
+            return $row;
+        }, array_values($rows));
+    }
+
+    protected function viewData(): array
+    {
+        $this->assertConsistent();
+
+        $spec = $this->spec();
+        $attributes = [
+            'data-chart' => json_encode($spec, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'data-chart-source-args' => $this->sourceArgs === [] ? null
+                : json_encode($this->sourceArgs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+        ];
+
+        return [
+            'spec' => $spec,
+            'domId' => 'cg-chart-'.Str::lower(substr(hash('xxh128', $this->key() ?? 'instance-'.spl_object_id($this)), 0, 12)),
+            'height' => $this->height,
+            'label' => $this->label,
+            'rows' => $this->type === 'gantt' ? [] : $this->resolvedRows(),
+            'chartAttributes' => $attributes,
+            'hasReadout' => in_array($this->cursor, ['segment', 'multi'], true),
+            'ranges' => $this->time['ranges'] ?? [],
+            'granularity' => $this->time['granularity'] ?? [],
+            'exportFormats' => $this->export['formats'] ?? [],
+            'canRefresh' => $this->source !== null,
+            'styleVars' => $this->styleVariables(),
+        ];
+    }
+
+    private function assertConsistent(): void
+    {
+        $pie = in_array($this->type, ['pie', 'donut'], true);
+
+        if ($this->type === 'gantt') {
+            if ($this->tasks === []) {
+                throw new InvalidArgumentException('Gantt 至少需要一個任務（tasks()）。');
+            }
+
+            return;
+        }
+
+        if ($this->type === 'raw') {
+            return;
+        }
+
+        if ($this->series === []) {
+            throw new InvalidArgumentException('Chart 至少需要一條 ChartSeries。');
+        }
+
+        if ($pie && $this->categoryField === null) {
+            throw new InvalidArgumentException('Pie／Donut 需要 categoryField()。');
+        }
+
+        if (! $pie && $this->categoryField === null && $this->dateField === null) {
+            throw new InvalidArgumentException('XY 圖表需要 categoryField() 或 dateField()。');
+        }
+
+        if ($this->type === 'bar' && $this->dateField !== null) {
+            throw new InvalidArgumentException('橫向 bar 不支援時間軸，請改用 column。');
+        }
+
+        if ($this->type === 'bar' && collect($this->series)->contains(fn (ChartSeries $series): bool => ($series->toArray()['axis'] ?? 1) === 2)) {
+            throw new InvalidArgumentException('橫向 bar 不支援 Y2 軸。');
+        }
+
+        if ($this->refreshSeconds > 0 && $this->source === null) {
+            throw new InvalidArgumentException('Chart refresh() 需要 source()。');
+        }
+
+        if ($this->syncCall !== null && $this->source === null) {
+            throw new InvalidArgumentException('Chart syncZoom() 的 Linker call 需要先掛載 linker／stateless 並設定 source()。');
+        }
+
+        if ($this->source !== null && $this->linkerConfiguration === null) {
+            throw new InvalidArgumentException('Chart source() 需要先呼叫 linker() 或 stateless() 掛載 Linker。');
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function ganttSpec(): array
+    {
+        $categories = [];
+        $items = [];
+
+        foreach ($this->tasks as $task) {
+            $categories[] = array_filter([
+                'id' => (string) $task['id'],
+                'name' => (string) $task['name'],
+                'parentId' => isset($task['parent']) ? (string) $task['parent'] : null,
+                'color' => isset($task['color']) ? self::assertColor($task['color'], 'Gantt color') : null,
+            ], static fn (mixed $value): bool => $value !== null);
+
+            $items[] = array_filter([
+                'id' => (string) $task['id'],
+                'start' => $this->timestamp($task['start']),
+                'duration' => (float) ($task['duration'] ?? 1),
+                'progress' => min(1, max(0, ((float) ($task['progress'] ?? 0)) / 100)),
+                'linkTo' => isset($task['link']) ? array_map('strval', (array) $task['link']) : null,
+            ], static fn (mixed $value): bool => $value !== null);
+        }
+
+        return ['options' => $this->gantt, 'categories' => $categories, 'items' => $items];
+    }
+
+    /** @return array<string, string> */
+    private function styleVariables(): array
+    {
+        $vars = [];
+
+        foreach (['background' => '--cg-chart-background', 'textColor' => '--cg-chart-text'] as $key => $variable) {
+            if (isset($this->style[$key])) {
+                $vars[$variable] = (string) $this->style[$key];
+            }
+        }
+
+        return $vars;
+    }
+
+    private function chartLocale(): string
+    {
+        $locale = str_replace('-', '_', app()->getLocale());
+
+        return match (true) {
+            str_starts_with($locale, 'zh_TW'), str_starts_with($locale, 'zh_HK'), str_starts_with($locale, 'zh_Hant') => 'zh_Hant',
+            str_starts_with($locale, 'zh') => 'zh_Hans',
+            default => 'en',
+        };
+    }
+
+    private function timestamp(mixed $value): int
+    {
+        if (is_int($value) || is_float($value)) {
+            return (int) $value;
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return Carbon::instance($value)->valueOf();
+        }
+
+        if ($value instanceof CarbonInterface) {
+            return $value->valueOf();
+        }
+
+        if (is_string($value) && trim($value) !== '') {
+            if (ctype_digit($value)) {
+                return (int) $value;
+            }
+
+            try {
+                return Carbon::parse($value)->valueOf();
+            } catch (\Throwable) {
+                // 落到下面統一錯誤。
+            }
+        }
+
+        throw new InvalidArgumentException('Chart 日期值無法解析。');
+    }
+
+    private function field(string $field): string
+    {
+        if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $field)) {
+            throw new InvalidArgumentException("Chart 資料欄位名稱不合法 [{$field}]。");
+        }
+
+        return $field;
+    }
+
+    private function token(string $value, string $what): string
+    {
+        if (! preg_match('/^[A-Za-z][A-Za-z0-9_.-]*$/', $value)) {
+            throw new InvalidArgumentException("{$what} 不合法 [{$value}]。");
+        }
+
+        return $value;
+    }
+
+    public static function assertColor(string $color, string $what): string
+    {
+        if (! preg_match('/^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\))$/', $color)) {
+            throw new InvalidArgumentException("{$what} 必須是 #hex 或 rgb()/rgba() 色彩 [{$color}]。");
+        }
+
+        return $color;
+    }
+}

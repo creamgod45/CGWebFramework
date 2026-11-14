@@ -17,8 +17,8 @@ it('keeps the built-in Catalog structurally complete', function () {
     expect($result['errors'])->toBe([])
         ->and($result['warnings'])->toBe([])
         ->and($result['stats'])->toBe([
-            'registered' => 60,
-            'discovered' => 60,
+            'registered' => 61,
+            'discovered' => 61,
             'errors' => 0,
             'warnings' => 0,
         ]);
@@ -26,7 +26,7 @@ it('keeps the built-in Catalog structurally complete', function () {
     $this->artisan('component:lint')
         ->expectsTable(
             ['Registered', 'Discovered', 'Errors', 'Warnings'],
-            [[60, 60, 0, 0]],
+            [[61, 61, 0, 0]],
         )
         ->assertSuccessful();
 });
@@ -125,7 +125,7 @@ it('creates deterministic deduplicated public API signatures', function () {
 
     expect($first)->toBe($second)
         ->and($first['schema'])->toBe(1)
-        ->and($first['components'])->toHaveCount(60)
+        ->and($first['components'])->toHaveCount(61)
         ->and($first['components']['button']['publicMethods'])->toContain('make', 'linkerCall')
         ->and($first['types'])->toHaveKey(Action::class)
         ->and($first['checksum'])->toMatch('/^[a-f0-9]{64}$/');

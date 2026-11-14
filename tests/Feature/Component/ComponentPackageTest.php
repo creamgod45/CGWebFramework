@@ -66,7 +66,7 @@ it('builds a deterministic namespace-isolated Composer and npm package', functio
             $definitions = $builtinClass::definitions();
             $badge = $badgeClass::make('Ready');
 
-            expect($definitions)->toHaveCount(60)
+            expect($definitions)->toHaveCount(61)
                 ->and($definitions[0]->componentClass())
                 ->toStartWith('Cg\\ComponentFramework\\Component\\')
                 ->and($badge->nodeType())->toBe('badge');
