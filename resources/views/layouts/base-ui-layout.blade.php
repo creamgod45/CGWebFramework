@@ -41,7 +41,7 @@
     JS 端用 window.__() 取用的語言群組都要列在這裡。
     漏掉的話 __('file.delete') 會原樣回傳 key，畫面上就看到 "file.delete"。
 --}}
-@include('partials.translations', ['groups' => ['view', 'validation', 'auth', 'customer', 'file']])
+@include('partials.translations', ['groups' => ['view', 'validation', 'auth', 'customer', 'file', 'note']])
 @include('partials.notifications')
 
 @filamentScripts
