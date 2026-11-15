@@ -671,6 +671,27 @@ function applyMerge(ctx) {
 
 /* 匯出 --------------------------------------------------------------- */
 
+function exportBackground(spec) {
+    const value = spec.style?.background;
+
+    return /^#[0-9a-f]{3,8}$|^rgba?\(/i.test(value || '') ? am5.color(value) : am5.color(0xffffff);
+}
+
+/** 匯出期間隱藏縮放按鈕與捲軸這類只對螢幕有意義的控制項。 */
+async function withoutChrome(ctx, task) {
+    const { chart } = ctx;
+    const items = [chart?.zoomOutButton, chart?.get?.('scrollbarX'), chart?.get?.('scrollbarY')].filter(Boolean);
+
+    items.forEach((item) => item.set('forceHidden', true));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    try {
+        return await task();
+    } finally {
+        items.forEach((item) => item.set('forceHidden', false));
+    }
+}
+
 async function createExporting(ctx, rows) {
     const { root, spec } = ctx;
 
@@ -690,6 +711,10 @@ async function createExporting(ctx, rows) {
         dateFields: spec.dateField ? [spec.dateField] : undefined,
         dateFormat: 'yyyy-MM-dd',
         pdfOptions: { addURL: false },
+        // 沒指定時 amCharts 會往上找頁面背景；找不到透明色就輸出透明圖，
+        // 在多數看圖軟體裡會變成黑底、黑字全部看不見。固定給白底（可用 style.background 覆寫）。
+        backgroundColor: exportBackground(spec),
+        backgroundOpacity: 1,
     };
 
     if (spec.export.font && PDF_FONTS[spec.export.font]) {
@@ -865,8 +890,7 @@ export async function mount(element, spec, rows, options = {}) {
         async exportAs(format) {
             if (!exporting) return;
 
-            if (format === 'print') await exporting.print();
-            else await exporting.download(format);
+            await withoutChrome(ctx, () => (format === 'print' ? exporting.print() : exporting.download(format)));
         },
 
         dispose() {
