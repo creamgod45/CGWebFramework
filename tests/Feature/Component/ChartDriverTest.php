@@ -6,6 +6,7 @@ use App\Component\Chart\ChartDriverManager;
 use App\Component\Chart\ChartSeries;
 use App\Component\Chart\Contracts\ChartDriver;
 use App\Component\Chart\Drivers\ManifestDriver;
+use App\Component\Chart\Facades\ChartDrivers;
 use App\Component\Chart\Testing\ChartAssert;
 use App\Component\Chart\Testing\ChartDriverContract;
 
@@ -31,7 +32,12 @@ function demoDriver(array $capabilities = ['type:line', 'type:column', 'legend',
     };
 }
 
-afterEach(fn () => Chart::flushPresets());
+beforeEach(fn () => ChartDriverManager::forgetRegistrations());
+
+afterEach(function () {
+    Chart::flushPresets();
+    ChartDriverManager::forgetRegistrations();
+});
 
 it('ships amcharts and chartjs and every registered driver satisfies the PHP contract', function (string $name) {
     $driver = app(ChartDriverManager::class)->get($name);
@@ -155,4 +161,56 @@ it('asserts directly on rendered HTML as well', function () {
     ChartAssert::for($html)->type('column')->hasSeries('v', axis: 2)->seriesCount(1)->requires('axes:y2')->supportedByDriver();
 
     expect(fn () => ChartAssert::for($html)->type('pie'))->toThrow(PHPUnit\Framework\AssertionFailedError::class);
+});
+
+it('registers drivers through the ChartDrivers facade from anywhere, applied lazily', function () {
+    ChartDrivers::register('demo', fn () => demoDriver());
+
+    // 註冊在 manager 建立前或後都有效：重建 singleton 也不會遺失
+    app()->forgetInstance(ChartDriverManager::class);
+
+    expect(ChartDrivers::has('demo'))->toBeTrue()
+        ->and(ChartDrivers::names())->toBe(['amcharts', 'chartjs', 'demo'])
+        ->and(ChartDrivers::origin('demo'))->toStartWith('tests/Feature/Component/ChartDriverTest.php:')
+        ->and(ChartDrivers::origin('amcharts'))->toBe('built-in');
+
+    ChartAssert::for(Chart::make('d')->driver('demo')->line()->categoryField('m')->series([ChartSeries::make('v', 'V')]))->driver('demo');
+});
+
+it('never silently overwrites a driver registered elsewhere', function () {
+    ChartDrivers::register('demo', fn () => demoDriver());
+
+    expect(fn () => ChartDrivers::register('demo', fn () => demoDriver()))
+        ->toThrow(InvalidArgumentException::class, '重複註冊');
+
+    ChartDriverManager::forgetRegistrations();
+    ChartDrivers::register('amcharts', fn () => demoDriver());
+
+    expect(fn () => ChartDrivers::names())->toThrow(InvalidArgumentException::class, '已由 built-in 提供');
+});
+
+it('replaces a driver only when asked explicitly', function () {
+    $custom = new class extends ManifestDriver
+    {
+        protected function manifestPath(): string
+        {
+            return resource_path('js/chart/drivers/amcharts/driver.json');
+        }
+    };
+
+    ChartDrivers::replace('amcharts', $custom);
+
+    expect(ChartDrivers::get('amcharts'))->toBe($custom)
+        ->and(ChartDrivers::origin('amcharts'))->toContain('ChartDriverTest.php');
+});
+
+it('accepts a class name, an instance or a factory, and checks what it builds', function () {
+    config(['cg-components.chart.drivers' => ['chartjs-copy' => App\Component\Chart\Drivers\ChartJsDriver::class]]);
+
+    expect(fn () => ChartDrivers::get('chartjs-copy'))->toThrow(InvalidArgumentException::class, 'name() [chartjs]')
+        ->and(fn () => ChartDrivers::register('Bad Name', fn () => demoDriver()))->toThrow(InvalidArgumentException::class, '小寫');
+
+    ChartDrivers::register('not-a-driver', fn () => new stdClass);
+
+    expect(fn () => ChartDrivers::get('not-a-driver'))->toThrow(InvalidArgumentException::class, '必須實作');
 });

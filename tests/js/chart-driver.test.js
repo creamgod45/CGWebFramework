@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
     adaptController, KNOWN_CAPABILITIES, negotiate, registerChartDriver, requiredCapabilities, resolveDriver,
-    setDefaultChartDriver, unregisterChartDriver, validateDescriptor,
+    setDefaultChartDriver, unregisterChartDriver, validateDescriptor, waitForChartDriver,
 } from '../../resources/js/chart/driver.js';
 import memory, { mounted, resetMemoryCharts } from '../../resources/js/chart/drivers/memory/index.js';
 import { assertChart, contractRows, contractSpec, fakeChartElement, runDriverContract } from '../../resources/js/chart/testing.js';
@@ -141,4 +141,28 @@ test('driver can be chosen with data-chart-driver and amCharts-only attributes l
     assert.equal(spec.driver, 'chartjs');
     assert.deepEqual(spec.driverOptions, { amcharts: { zoomOutButton: true } });
     assert.equal(parseSpec({ chart: '{}' }).driver, '');
+});
+
+test('registerChartDriver never silently overwrites another driver', () => {
+    const first = { ...memory, name: 'dup-test' };
+    const second = { ...memory, name: 'dup-test' };
+
+    registerChartDriver(first);
+    assert.doesNotThrow(() => registerChartDriver(first), 'the same descriptor twice is harmless');
+    assert.throws(() => registerChartDriver(second), /已註冊.*replace: true/);
+    assert.equal(registerChartDriver(second, { replace: true }).source, second);
+
+    unregisterChartDriver('dup-test');
+});
+
+test('waitForChartDriver resolves when a driver is registered later, and times out with a clear error', async () => {
+    const late = waitForChartDriver('late-driver', 1000);
+
+    setTimeout(() => registerChartDriver({ ...memory, name: 'late-driver' }), 20);
+    assert.equal((await late).name, 'late-driver');
+    assert.equal((await waitForChartDriver('late-driver')).name, 'late-driver', 'already registered resolves at once');
+
+    await assert.rejects(waitForChartDriver('never-registered', 30), /找不到驅動 \[never-registered\]/);
+
+    unregisterChartDriver('late-driver');
 });

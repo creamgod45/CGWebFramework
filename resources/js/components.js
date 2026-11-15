@@ -12,7 +12,7 @@ import { bindCarousels } from './carousel.js';
 import { bindSkipLinks } from './skipLink.js';
 import { bindDatePickers } from './datePicker.js';
 import { bindRichTextEditors } from './richTextEditor.js';
-import { bindCharts, registerChartHook } from './chart/index.js';
+import { bindCharts, registerChartDriver, registerChartHook, waitForChartDriver } from './chart/index.js';
 
 /**
  * Public package entrypoint. Every binder is idempotent and also observes
@@ -52,7 +52,9 @@ export {
     bindTabs,
     bindToggles,
     bindTreeViews,
+    registerChartDriver,
     registerChartHook,
+    waitForChartDriver,
 };
 
 export default bindComponents;

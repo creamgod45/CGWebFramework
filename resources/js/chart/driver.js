@@ -9,8 +9,8 @@
  *
  * 驅動 = 描述檔（ChartDriverDescriptor）+ 一個 mount()：
  *
- *   registerChartDriver({
- *       name: 'echarts',
+ *   registerChartDriver({                                  // 任何時間、任何模組；同名會丟例外，
+ *       name: 'echarts',                                     // 覆蓋請傳第二個參數 { replace: true }
  *       capabilities: ['type:line', 'type:column', 'zoom', 'export:png'],  // 或 manifest
  *       load: () => import('./my-echarts-driver.js'),                      // 模組要輸出 mount()
  *   });
@@ -136,7 +136,11 @@ export function negotiate(spec, capabilities, driverName = '') {
 /* 註冊表 --------------------------------------------------------------- */
 
 const registry = new Map();
+const waiters = new Map();
 let defaultName = 'amcharts';
+
+/** 圖表啟動時等驅動註冊的上限；驅動可以在任何時間、任何模組註冊，不必搶在圖表之前。 */
+export const DRIVER_WAIT_MS = 3000;
 
 /** 驅動描述檔的結構檢查；回傳錯誤字串清單（空＝合格）。 */
 export function validateDescriptor(descriptor) {
@@ -165,14 +169,68 @@ export function validateDescriptor(descriptor) {
     return errors;
 }
 
-export function registerChartDriver(descriptor) {
+/**
+ * 註冊驅動。同名已註冊時丟例外（不會被默默覆蓋）；要覆蓋請傳 { replace: true }。
+ * 重複註冊「同一個」描述檔物件不算衝突（模組被載入兩次時不會出錯）。
+ */
+export function registerChartDriver(descriptor, { replace = false } = {}) {
     const errors = validateDescriptor(descriptor);
 
     if (errors.length) {
         throw new Error('chart：驅動 [' + (descriptor && descriptor.name) + '] 不合格：' + errors.join('；'));
     }
 
-    registry.set(descriptor.name, Object.freeze({ ...descriptor, capabilities: Object.freeze([...descriptor.capabilities]) }));
+    const existing = registry.get(descriptor.name);
+
+    if (existing && !replace) {
+        if (existing.source === descriptor) return existing;
+
+        throw new Error('chart：驅動 [' + descriptor.name + '] 已註冊；要覆蓋請用 registerChartDriver(descriptor, { replace: true })');
+    }
+
+    const frozen = Object.freeze({
+        ...descriptor,
+        capabilities: Object.freeze([...descriptor.capabilities]),
+        source: descriptor,
+    });
+
+    registry.set(descriptor.name, frozen);
+    waiters.get(descriptor.name)?.forEach((resolve) => resolve(frozen));
+    waiters.delete(descriptor.name);
+
+    return frozen;
+}
+
+/**
+ * 等驅動註冊完成（已註冊就立刻回傳）。超過 timeout 仍沒有就以與 resolveDriver() 相同的訊息 reject。
+ */
+export function waitForChartDriver(name, timeout = DRIVER_WAIT_MS) {
+    const target = name || defaultName;
+
+    if (registry.has(target)) return Promise.resolve(registry.get(target));
+
+    return new Promise((resolve, reject) => {
+        const list = waiters.get(target) || [];
+        const timer = setTimeout(() => {
+            const remaining = (waiters.get(target) || []).filter((item) => item !== done);
+
+            if (remaining.length) waiters.set(target, remaining);
+            else waiters.delete(target);
+
+            try {
+                resolveDriver({ driver: target });
+            } catch (error) {
+                reject(error);
+            }
+        }, timeout);
+        const done = (driver) => {
+            clearTimeout(timer);
+            resolve(driver);
+        };
+
+        list.push(done);
+        waiters.set(target, list);
+    });
 }
 
 export function unregisterChartDriver(name) {

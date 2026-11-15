@@ -1,7 +1,7 @@
 import { callLinker } from '../linker.js';
 import {
     adaptController, chartDriver, chartDrivers, defaultChartDriver, negotiate, registerChartDriver,
-    resolveDriver, setDefaultChartDriver, unregisterChartDriver,
+    setDefaultChartDriver, unregisterChartDriver, waitForChartDriver,
 } from './driver.js';
 import { registerBuiltinDrivers } from './drivers/index.js';
 import {
@@ -25,6 +25,7 @@ registerBuiltinDrivers();
 
 export {
     chartDriver, chartDrivers, defaultChartDriver, registerChartDriver, setDefaultChartDriver, unregisterChartDriver,
+    waitForChartDriver,
 };
 
 const instances = new Map();
@@ -236,7 +237,8 @@ async function start(entry) {
     const { element } = entry;
 
     try {
-        const driver = resolveDriver(entry.spec);
+        // 驅動可能由較晚載入的模組註冊：等它，而不是立刻失敗
+        const driver = await waitForChartDriver(entry.spec.driver);
         const plan = negotiate(entry.spec, driver.capabilities, driver.name);
         const spec = plan.spec;
 

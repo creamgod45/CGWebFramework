@@ -136,7 +136,14 @@ Chart::make('sales')->driver('chartjs')->line()->dateField('date')->series([...]
 2. 前端 `engine.js` 輸出 `mount(element, spec, rows, ctx)`，回傳 controller（必要：`range` `applyRange` `setRows` `hasData` `dispose`；選用：`appendRows` `preset` `resetZoom` `granularity` `exportAs`，缺的由 `adaptController()` 補安全預設）。
    `ctx` 有 `hook`、`onRange(range)`、`options`（`driverOptions.echarts`）、`warn()`。複製 `drivers/chartjs/engine.js` 當起點。
 3. 註冊：`registerChartDriver({ ...manifest, load: () => import('./engine.js') })`。
-4. PHP：繼承 `ManifestDriver` 回傳 manifest 路徑，再 `app(ChartDriverManager::class)->extend('echarts', fn () => new EChartsDriver)`（或填 `config('cg-components.chart.drivers')`）。
+4. PHP：繼承 `ManifestDriver` 回傳 manifest 路徑，再在任何 Service Provider 呼叫 `ChartDrivers::register('echarts', EChartsDriver::class)`（Facade `App\Component\Chart\Facades\ChartDrivers`；或填 `config('cg-components.chart.drivers')`）。
+
+### 註冊規則
+
+- **在哪裡呼叫都可以**：PHP 的 `ChartDrivers::register()` 只把定義排進佇列，第一次用到驅動時才統一套用，所以哪個 Service Provider、`register()` 或 `boot()` 都行，先後順序不影響結果；JS 的圖表啟動時若驅動還沒註冊，會等最多 3 秒（`waitForChartDriver()`），驅動可以由較晚載入的模組註冊。
+- **同名不會被默默覆蓋**：重複 `register` 會丟例外，PHP 訊息列出兩處註冊的檔案與行號。要覆蓋（例如換掉內建 amcharts）必須明確寫 `ChartDrivers::replace('amcharts', …)` 或 `registerChartDriver(descriptor, { replace: true })`。
+- **套用順序**：內建（amcharts、chartjs）→ `config('cg-components.chart.drivers')`（視為明確覆蓋）→ Facade 佇列。`ChartDrivers::origin('echarts')` 可查某個驅動是在哪裡註冊的。
+- 驅動可以給類別名稱、實例或回傳實例的 Closure；名稱必須與驅動的 `name()` 一致。
 
 ### 擴充點
 
@@ -146,7 +153,7 @@ Chart::make('sales')->driver('chartjs')->line()->dateField('date')->series([...]
 | 一組設定重複使用 | `Chart::definePreset('dashboard', fn (Chart $c) => …)` → `->preset('dashboard')` |
 | 條件式設定 | `->when($cond, fn …)`／`->unless()` |
 | 改最終規格 | `->tapSpec(fn (array $spec) => …)` |
-| 新驅動 | `ChartDriverManager::extend()` + `registerChartDriver()` |
+| 新驅動 | `ChartDrivers::register()` + `registerChartDriver()` |
 | 前端逃生口 | `registerChartHook()`／`->hook()` |
 
 ### 測試

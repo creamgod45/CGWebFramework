@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * 圖表元件。繪圖由「驅動」負責（預設 amCharts 5，內建 Chart.js，可自行擴充；見 ChartDriver）。
  *
  * 擴充：Macroable（Chart::macro()）、Conditionable（when／unless）、命名預設（Chart::preset()）、
- * 單一實例的 tapSpec()，以及 ChartDriverManager::extend() 註冊整個新驅動。
+ * 單一實例的 tapSpec()，以及 ChartDrivers::register()（Facade）註冊整個新驅動。
  *
  * 設計原則：每個能力都是「屬性」。fluent API 只是在組一份規格，最後輸出成
  * 根節點的 data-chart（JSON）與離散 data-chart-* 屬性；前端只讀屬性，
