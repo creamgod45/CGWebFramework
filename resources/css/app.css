@@ -3514,6 +3514,13 @@ a.cg-file__content {
 }
 .cg-chart__canvas { @apply w-full; height: var(--cg-chart-height, 420px); }
 .cg-chart__stage { @apply relative; }
+.cg-chart__scroll { @apply relative mt-2 h-4 touch-none select-none rounded-full bg-slate-200/70 dark:bg-slate-700/60; }
+.cg-chart__scroll[hidden] { display: none; }
+.cg-chart__scroll-thumb { @apply absolute inset-y-0 cursor-grab rounded-full bg-slate-400/80 outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-slate-500; min-width: 1.25rem; }
+.cg-chart__scroll[data-full='true'] .cg-chart__scroll-thumb { @apply bg-slate-300 dark:bg-slate-600; }
+.cg-chart__scroll-grip { @apply absolute inset-y-0 w-3 cursor-ew-resize rounded-full border border-slate-300 bg-white shadow-sm dark:border-slate-600 dark:bg-slate-300; }
+.cg-chart__scroll-grip[data-chart-scroll-grip='start'] { left: -0.25rem; }
+.cg-chart__scroll-grip[data-chart-scroll-grip='end'] { right: -0.25rem; }
 .cg-chart__empty { @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md bg-white/70 text-sm text-slate-500 dark:bg-slate-900/60 dark:text-slate-400; }
 .cg-chart__empty[hidden] { display: none; }
 .cg-chart__empty strong { @apply text-base font-medium text-slate-600 dark:text-slate-300; }

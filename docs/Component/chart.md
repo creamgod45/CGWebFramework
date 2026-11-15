@@ -56,6 +56,12 @@ Chart::make('sales')
 **還原縮放**：amCharts 內建的藍色圓形小按鈕預設隱藏，請用工具列的「Reset zoom」。
 想要小按鈕就加 `->zoomOutButton()`（純 HTML：`data-chart-zoom-out-button="true"`）。
 
+### 範圍滑桿
+
+`->scrollbar()` 在圖表下方放一條 **HTML 雙把手滑桿**（`[data-chart-scroll]`）：拖中間平移、拖兩端縮放、點軌道跳轉、鍵盤 ←／→（Shift 加大步距）。
+它由綁定層控制、只需要驅動的 `zoom` 能力，所以 amCharts、Chart.js 與自訂驅動都有，也與 `syncZoom()` 同步。
+不依賴 canvas 命中測試，所以不會被圖表庫內部的互動問題影響。要用 amCharts 原生 canvas 滑桿：`->driverOptions('amcharts', ['nativeScrollbar' => true])`。
+
 ## 能力對照
 
 | 需求 | API | 屬性 |
@@ -159,6 +165,6 @@ amCharts 5 預設為免費授權（圖表左下角顯示 amCharts 標誌）。�
 ## 已知限制
 
 - 橫向 `bar` 不支援時間軸與 Y2。
-- Chart.js 驅動目前不支援：gantt／raw、scrollbar、marks、granularity、labels、svg／pdf／xlsx／print 匯出（會降級並警告，見上方「驅動與擴充」）。
+- Chart.js 驅動目前不支援：gantt／raw、Y 軸 scrollbar、marks、granularity、labels、svg／pdf／xlsx／print 匯出（會降級並警告，見上方「驅動與擴充」）。
 - 甘特圖的編輯結果目前只在前端；要回存請用 `hook()` 監聽 `chart.series.data` 後呼叫 Linker。
 - `segment`／`multi` 比對面板需要 `dateField` 或 `categoryField` 的 XY 圖。

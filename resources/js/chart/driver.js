@@ -65,7 +65,8 @@ export function requiredCapabilities(spec, driverName = '') {
         if (series.some((item) => item.axis === 2)) need.add('axes:y2');
         if (spec.cursor && spec.cursor !== 'none') need.add('cursor');
         if (spec.cursor === 'multi' || spec.cursor === 'segment') need.add('cursor:multi');
-        if (spec.scrollbar) need.add('scrollbar');
+        // x 範圍滑桿由綁定層提供（只需要 zoom）；'scrollbar' 指驅動自己畫的 Y 滑桿
+        if (spec.scrollbar && spec.scrollbar.y) need.add('scrollbar');
         if (spec.dateField) need.add('date-axis');
         if (spec.time && Array.isArray(spec.time.granularity) && spec.time.granularity.length) need.add('granularity');
         if (Array.isArray(spec.marks) && spec.marks.length) need.add('marks');
@@ -111,7 +112,7 @@ export function negotiate(spec, capabilities, driverName = '') {
     if (lacks('cursor')) next.cursor = 'none';
     else if (lacks('cursor:multi')) next.cursor = 'cross';
 
-    if (lacks('scrollbar')) delete next.scrollbar;
+    if (lacks('scrollbar') && next.scrollbar) next.scrollbar = { ...next.scrollbar, y: false };
     if (lacks('granularity') && next.time) next.time.granularity = [];
     if (lacks('marks')) next.marks = [];
     if (lacks('labels')) next.series.forEach((item) => { delete item.labels; });

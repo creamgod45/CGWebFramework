@@ -126,7 +126,7 @@
             ->exportable(['png', 'csv'], 'chartjs-demo')
             ->height('320px') }}
         {{ Chart::make('driver-chartjs-degrade')
-            ->driver('chartjs')->title('降級示範', 'Y2／pdf／scrollbar 不支援')
+            ->driver('chartjs')->title('降級示範', 'pdf 匯出不支援；範圍滑桿由綁定層提供')
             ->column()->categoryField('m')
             ->series([ChartSeries::make('v', '訂單'), ChartSeries::make('w', '退貨')->y2()->type('line')])
             ->data([['m' => '1月', 'v' => 12, 'w' => 2], ['m' => '2月', 'v' => 18, 'w' => 4], ['m' => '3月', 'v' => 9, 'w' => 1]])

@@ -60,7 +60,7 @@ test('negotiate degrades unsupported traits safely and reports what was missing'
     assert.equal(plan.fatal, null);
     assert.equal(plan.spec.cursor, 'cross');
     assert.equal(plan.spec.sync, undefined);
-    assert.equal(plan.spec.scrollbar, undefined);
+    assert.deepEqual(plan.spec.scrollbar, { x: true }, 'x scrollbar is the binding layer, never degraded');
     assert.equal(plan.spec.zoom.mode, 'select');
     assert.deepEqual(plan.spec.marks, []);
     assert.deepEqual(plan.spec.export.formats, ['png']);
@@ -141,4 +141,30 @@ test('driver can be chosen with data-chart-driver and amCharts-only attributes l
     assert.equal(spec.driver, 'chartjs');
     assert.deepEqual(spec.driverOptions, { amcharts: { zoomOutButton: true } });
     assert.equal(parseSpec({ chart: '{}' }).driver, '');
+});
+
+test('dragRange moves, resizes and clamps the range scrollbar thumb', async () => {
+    const { dragRange, MIN_SPAN } = await import('../../resources/js/chart/scrollbar.js');
+    const base = { start: 0.4, end: 0.6 };
+    const near = (actual, expected) => assert.ok(
+        Math.abs(actual.start - expected.start) < 1e-9 && Math.abs(actual.end - expected.end) < 1e-9,
+        JSON.stringify(actual) + ' != ' + JSON.stringify(expected),
+    );
+
+    near(dragRange('move', base, 0.1), { start: 0.5, end: 0.7 });
+    near(dragRange('move', base, -1), { start: 0, end: 0.2 });
+    near(dragRange('move', base, 1), { start: 0.8, end: 1 });
+    near(dragRange('start', base, -0.1), { start: 0.3, end: 0.6 });
+    near(dragRange('start', base, 1), { start: 0.6 - MIN_SPAN, end: 0.6 });
+    near(dragRange('end', base, 1), { start: 0.4, end: 1 });
+    near(dragRange('end', base, -1), { start: 0.4, end: 0.4 + MIN_SPAN });
+});
+
+test('the x scrollbar is provided by the binding layer: only zoom is required, y stays a driver capability', () => {
+    const x = normalizeSpec({ type: 'line', series: [], scrollbar: { x: true, y: false } });
+    const y = normalizeSpec({ type: 'line', series: [], scrollbar: { x: true, y: true } });
+
+    assert.ok(!requiredCapabilities(x, 'demo').includes('scrollbar'));
+    assert.ok(requiredCapabilities(y, 'demo').includes('scrollbar'));
+    assert.deepEqual(negotiate(y, ['type:line'], 'demo').spec.scrollbar, { x: true, y: false });
 });

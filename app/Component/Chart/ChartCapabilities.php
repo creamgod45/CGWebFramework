@@ -55,7 +55,8 @@ final class ChartCapabilities
                 $need[] = 'cursor:multi';
             }
 
-            if (! empty($spec['scrollbar'])) {
+            // x 範圍滑桿由綁定層提供（只需要 zoom）；'scrollbar' 指驅動自己畫的 Y 滑桿
+            if (! empty($spec['scrollbar']['y'])) {
                 $need[] = 'scrollbar';
             }
 
