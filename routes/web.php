@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CalculatorDemoController;
 use App\Http\Controllers\ComponentCatalogController;
 use App\Http\Controllers\ComponentProductDemoController;
@@ -50,7 +51,6 @@ Route::get('/calculator-demo', [CalculatorDemoController::class, 'index'])->name
 // 完整 Component → Schema → Page → Cluster 開發展示；正式環境預設回傳 404。
 Route::get('/component-catalog', ComponentCatalogController::class)->name('component-catalog');
 
-// 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
 // Chart（amCharts 5）元件示範頁；只在非正式環境開放。
 Route::get('/chart-demo', function () {
     abort_unless(app()->environment('local', 'testing') || config('app.debug'), 404);
@@ -58,6 +58,7 @@ Route::get('/chart-demo', function () {
     return view('test.chart');
 })->name('chart.demo');
 
+// 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
 Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
 
 Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::class)->group(function () {
@@ -204,6 +205,10 @@ Route::middleware('auth')->group(function () use ($endpointPrefix) {
             ->name('test.dom-transport-pos.stream');
     });
 
+    Route::prefix('budget')->group(function () {
+        Route::get('/index', [BudgetController::class, 'index'])->name('budget.index');
+    });
+
     Route::redirect('warehouse/index', '/warehouse');
 
     Route::prefix('warehouse')->name('warehouse.')->group(function () {
@@ -238,3 +243,4 @@ Route::middleware('auth')->group(function () use ($endpointPrefix) {
         Route::post('production-orders/{productionOrder}/cancel', [ProductionOrderController::class, 'cancel'])->name('production-orders.cancel');
     });
 });
+
