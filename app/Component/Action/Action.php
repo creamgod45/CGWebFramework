@@ -10,6 +10,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 abstract class Action extends Component implements ActionComponent
 {
     use HasActionInteraction;

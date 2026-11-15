@@ -35,8 +35,8 @@ class HtmlMinifier
      * NUL 咬掉，於是 strtr() 對不上，輸出就留著 htmlmin0 這種字串。
      * 只有「整個輸入就是一個受保護元素」時才會踩到，很容易漏測。
      */
-    protected const WHITESPACE = " 	
-";
+    protected const WHITESPACE = ' 	
+';
 
     protected const PROTECTED_TAGS = ['pre', 'textarea', 'script', 'style', 'template'];
 

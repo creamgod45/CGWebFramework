@@ -9,6 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['sku', 'name', 'category', 'type', 'unit', 'unit_weight_grams', 'minimum_stock', 'active'])]
+/**
+ * @property int $id
+ * @property string $sku
+ * @property string $name
+ * @property string $unit
+ * @property int $unit_weight_grams
+ * @property int $minimum_stock
+ * @property bool $active
+ */
 class InventoryProduct extends Model
 {
     /** @use HasFactory<InventoryProductFactory> */

@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 class BudgetController extends Controller
 {
     use CanRenderCallSafely;
+
     public function index()
     {
         return view('pages.budget.index');
@@ -20,9 +21,10 @@ class BudgetController extends Controller
         abort_unless(auth()->check(), 403);
 
         abort_unless(($params['mode'] ?? 'page') === 'page', 404);
-        if(isset($params['mode']) && $params['mode']){
+        if (isset($params['mode']) && $params['mode']) {
             return view('partials.budget.index', ['params' => $params, 'mode' => $params['mode']]);
         }
+
         return view('pages.budget.callSafely', []);
     }
 }

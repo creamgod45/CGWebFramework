@@ -243,4 +243,3 @@ Route::middleware('auth')->group(function () use ($endpointPrefix) {
         Route::post('production-orders/{productionOrder}/cancel', [ProductionOrderController::class, 'cancel'])->name('production-orders.cancel');
     });
 });
-

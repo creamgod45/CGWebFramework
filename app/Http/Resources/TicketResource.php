@@ -15,7 +15,7 @@ class TicketResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
-            'type' => $this->type,
+            'type' => $this->category,
             'enable' => $this->enable,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

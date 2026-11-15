@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class DateInput extends Field
 {
     public const MODES = ['date', 'datetime-local', 'time', 'month', 'week'];
@@ -123,6 +124,7 @@ class DateInput extends Field
             'time' => ['H:i', 'H:i:s'],
             'month' => ['Y-m'],
             'week' => [],
+            default => throw new InvalidArgumentException('DateInput mode 不受支援。'),
         };
 
         if ($this->mode === 'week') {

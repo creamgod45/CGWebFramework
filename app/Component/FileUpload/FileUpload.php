@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class FileUpload extends Field implements RequiresMultipart
 {
     protected string $view = 'cg-component::FileUpload.FileUploadView';

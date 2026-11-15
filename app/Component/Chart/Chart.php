@@ -2,9 +2,9 @@
 
 namespace App\Component\Chart;
 
+use App\Component\Chart\Contracts\ChartDriver;
 use App\Component\Component;
 use Carbon\CarbonInterface;
-use App\Component\Chart\Contracts\ChartDriver;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Support\Arrayable;

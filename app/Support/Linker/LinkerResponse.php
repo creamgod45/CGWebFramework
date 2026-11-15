@@ -21,10 +21,15 @@ class LinkerResponse implements Arrayable
 {
     /** 失敗的種類。前端只認這幾個，新增要同步改 linker.js */
     public const KIND_VALIDATION = 'validation';   // 欄位驗證沒過
+
     public const KIND_POLICY = 'policy';           // 沒有權限
+
     public const KIND_EXPIRED = 'expired';         // 實例過期，要重新開始
+
     public const KIND_CONFLICT = 'conflict';       // rev 不合，別的請求先改過了
+
     public const KIND_SERVICE = 'service';         // 業務規則擋下（餘額不足這類）
+
     public const KIND_FATAL = 'fatal';             // 例外
 
     /** @var array<int, array{fn: string, args: array, on: string}> */

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Issue;
-use App\Models\User;
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;

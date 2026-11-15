@@ -5,6 +5,7 @@ namespace App\Http\LinkerComponents;
 use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
+use App\Http\Controllers\CustomerController;
 use App\Models\Customer;
 use App\Support\Linker\LinkerResponse;
 use App\Traits\ClaimsUploadedFiles;
@@ -78,7 +79,7 @@ class CustomerLinker extends LinkerComponent
             // linker 只負責決定「現在該重畫哪一塊、帶什麼參數」
             ->call('render.fragment', [
                 'target' => '#customer-list-results',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'results', 'keyword' => $keyword],
             ]);
     }
@@ -121,7 +122,7 @@ class CustomerLinker extends LinkerComponent
             ->call('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['id' => (string) $args['id']],
                 'fresh' => true,
             ])
@@ -139,7 +140,7 @@ class CustomerLinker extends LinkerComponent
             ->call('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => [],
                 'fresh' => true,
             ]);
@@ -229,13 +230,13 @@ class CustomerLinker extends LinkerComponent
             ->then('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => [],
                 'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#customer-list-results',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
             ]);
     }
@@ -268,7 +269,7 @@ class CustomerLinker extends LinkerComponent
         // 呼叫端用 back 告訴伺服器自己在哪，伺服器決定要回哪一種動作
         if (filter_var($args['back'] ?? false, FILTER_VALIDATE_BOOL)) {
             return $response->then('render.page', [
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'list'],
                 'url' => route('customer.index'),
             ]);
@@ -276,7 +277,7 @@ class CustomerLinker extends LinkerComponent
 
         return $response->then('render.fragment', [
             'target' => '#customer-list-results',
-            'name' => \App\Http\Controllers\CustomerController::class,
+            'name' => CustomerController::class,
             'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
         ]);
     }

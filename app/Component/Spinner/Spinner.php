@@ -5,6 +5,7 @@ namespace App\Component\Spinner;
 use App\Component\Component;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Spinner extends Component
 {
     public const COLORS = ['current', 'primary', 'success', 'warning', 'danger', 'info'];

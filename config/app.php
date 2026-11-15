@@ -123,7 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-
     'auth_route_name' => 'customer.index',
     'render_blade' => env('APP_RENDER_BLADE', true),
 

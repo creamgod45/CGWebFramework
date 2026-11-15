@@ -10,7 +10,7 @@ class TicketSeeder extends Seeder
     public function run(): void
     {
         Ticket::factory()->count(100)->create([
-            'user_id' => '1'
+            'user_id' => '1',
         ]);
     }
 }

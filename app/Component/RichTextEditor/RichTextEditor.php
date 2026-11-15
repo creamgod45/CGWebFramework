@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class RichTextEditor extends Field
 {
     public const TOOLS = [
@@ -133,6 +134,7 @@ class RichTextEditor extends Field
             'undo' => '復原',
             'redo' => '重做',
             'clear' => '清除格式',
+            default => throw new InvalidArgumentException('RichTextEditor tool 不受支援。'),
         };
     }
 }

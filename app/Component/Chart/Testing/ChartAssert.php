@@ -21,9 +21,7 @@ use PHPUnit\Framework\Assert;
 final class ChartAssert
 {
     /** @param  array<string, mixed>  $spec */
-    private function __construct(private readonly array $spec, private readonly ?Chart $chart, private readonly ?string $html)
-    {
-    }
+    private function __construct(private readonly array $spec, private readonly ?Chart $chart, private readonly ?string $html) {}
 
     public static function for(Chart|string $subject): self
     {

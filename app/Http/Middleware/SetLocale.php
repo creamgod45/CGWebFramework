@@ -13,9 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SetLocale
 {
-    public function __construct(protected TranslationExporter $exporter)
-    {
-    }
+    public function __construct(protected TranslationExporter $exporter) {}
 
     public function handle(Request $request, Closure $next): Response
     {

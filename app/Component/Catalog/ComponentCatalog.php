@@ -18,7 +18,7 @@ final class ComponentCatalog
     }
 
     /**
-     * @param  iterable<string, ComponentDefinition|array<string, mixed>>  $definitions
+     * @param  iterable<array-key, mixed>  $definitions
      */
     public function registerMany(iterable $definitions, bool $replace = false): self
     {

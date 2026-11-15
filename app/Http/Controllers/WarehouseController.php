@@ -123,8 +123,8 @@ class WarehouseController extends Controller
         return [
             'warehouseCount' => Warehouse::query()->where('active', true)->count(),
             'skuCount' => $products->count(),
-            'availableQuantity' => $products->sum(fn (InventoryProduct $product): int => (int) $product->stocks_sum_quantity - (int) $product->stocks_sum_reserved_quantity),
-            'lowStockCount' => $products->filter(fn (InventoryProduct $product): bool => $product->minimum_stock > 0 && (int) $product->stocks_sum_quantity < $product->minimum_stock)->count(),
+            'availableQuantity' => $products->sum(fn (InventoryProduct $product): int => (int) $product->getAttribute('stocks_sum_quantity') - (int) $product->getAttribute('stocks_sum_reserved_quantity')),
+            'lowStockCount' => $products->filter(fn (InventoryProduct $product): bool => $product->minimum_stock > 0 && (int) $product->getAttribute('stocks_sum_quantity') < $product->minimum_stock)->count(),
             'pendingRequestCount' => MaterialRequest::query()->whereIn('status', ['submitted', 'approved'])->count(),
             'activeProductionCount' => ProductionOrder::query()->whereIn('status', ['released', 'in_progress'])->count(),
             'recentMovements' => StockMovement::query()->with(['warehouse', 'product', 'creator'])->latest('occurred_at')->limit(8)->get(),

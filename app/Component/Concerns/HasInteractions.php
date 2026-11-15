@@ -88,7 +88,7 @@ trait HasInteractions
 
             if ($actualMode !== $expectedMode) {
                 throw new InvalidArgumentException(
-                    "Linker [{$alias}] 是 ".($actualMode?->value ?? '未註冊')
+                    "Linker [{$alias}] 是 ".($actualMode->value ?? '未註冊')
                     ."，不能用 {$expectedMode->value} helper 掛載。"
                 );
             }

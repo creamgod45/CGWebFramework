@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class Issue extends Model
 {
@@ -70,6 +71,7 @@ class Issue extends Model
      *
      * 排序帶 id 的理由跟編輯紀錄一樣：同一秒內兩則訊息的順序要穩定。
      */
+    /** @return HasMany<IssueComment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(IssueComment::class)
@@ -174,7 +176,7 @@ class Issue extends Model
 
     public function excerpt(int $length = 120): string
     {
-        return \Illuminate\Support\Str::limit(
+        return Str::limit(
             preg_replace('/\s+/u', ' ', (string) $this->description),
             $length
         );

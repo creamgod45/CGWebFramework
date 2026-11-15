@@ -36,7 +36,7 @@ final class NodeCollection implements Countable, Htmlable, IteratorAggregate
             return $this;
         }
 
-        if (is_iterable($items) && ! is_string($items) && ! $items instanceof Htmlable) {
+        if (is_iterable($items) && ! $items instanceof Htmlable) {
             foreach ($items as $item) {
                 $this->add($item);
             }
@@ -110,7 +110,7 @@ final class NodeCollection implements Countable, Htmlable, IteratorAggregate
             return;
         }
 
-        if (is_iterable($item) && ! is_string($item) && ! $item instanceof Htmlable) {
+        if (is_iterable($item) && ! $item instanceof Htmlable) {
             foreach ($item as $child) {
                 $this->resolveInto($resolved, $child);
             }

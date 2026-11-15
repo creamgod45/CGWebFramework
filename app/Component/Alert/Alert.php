@@ -11,6 +11,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Alert extends Component
 {
     protected string $view = 'cg-component::Alert.AlertView';

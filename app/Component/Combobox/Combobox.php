@@ -8,6 +8,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Combobox extends Field
 {
     protected string $view = 'cg-component::Combobox.ComboboxView';

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class DatePicker extends Field
 {
     public const DISPLAY_FORMATS = ['Y-m-d', 'Y/m/d', 'd/m/Y', 'm/d/Y'];

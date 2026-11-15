@@ -46,10 +46,6 @@ final class ChartDriverContract
             $violations[] = 'capabilities 有重複項目。';
         }
 
-        if (! is_array($driver->defaults())) {
-            $violations[] = 'defaults() 必須回傳陣列。';
-        }
-
         $manager = app(ChartDriverManager::class);
 
         if (! $manager->has($name)) {
