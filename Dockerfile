@@ -28,7 +28,7 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 
-FROM php:8.4-apache-bookworm AS runtime
+FROM php:8.5-apache-bookworm AS runtime
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
