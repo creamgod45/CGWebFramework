@@ -498,12 +498,21 @@ class Chart extends Component
     }
 
     /**
-     * 【amCharts 專屬】顯示內建的藍色圓形還原縮放按鈕。預設隱藏，用工具列的 Reset zoom 還原。
-     * 等同 driverOptions('amcharts', ['zoomOutButton' => true])。
+     * 【amCharts 專屬】藍色圓形還原縮放按鈕。全站預設見
+     * config('cg-components.chart.driver_options.amcharts.zoomOutButton')；這裡覆寫單張圖。
      */
     public function zoomOutButton(bool $show = true): static
     {
         return $this->driverOptions('amcharts', ['zoomOutButton' => $show]);
+    }
+
+    /**
+     * 【amCharts 專屬】游標在水平軸（x）／垂直軸（y）上的值標籤，各自獨立。
+     * 全站預設見 config('cg-components.chart.driver_options.amcharts')。
+     */
+    public function axisTooltips(bool $x = true, bool $y = true): static
+    {
+        return $this->driverOptions('amcharts', ['xAxisTooltip' => $x, 'yAxisTooltip' => $y]);
     }
 
     /**

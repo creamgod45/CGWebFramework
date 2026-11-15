@@ -144,9 +144,13 @@ test('emptyCursor is off by default and can be switched on by attribute or spec'
     assert.equal(parseSpec({ chart: JSON.stringify({ emptyCursor: true }), chartEmptyCursor: 'false' }).emptyCursor, false);
 });
 
-test('zoomOutButton is an amCharts-only option kept under driverOptions', () => {
-    assert.equal(normalizeSpec({}).driverOptions.amcharts?.zoomOutButton, undefined);
-    assert.equal(normalizeSpec({ driverOptions: { amcharts: { zoomOutButton: true } } }).driverOptions.amcharts.zoomOutButton, true);
-    assert.equal(parseSpec({ chartZoomOutButton: 'true' }).driverOptions.amcharts.zoomOutButton, true);
-    assert.equal(parseSpec({ chartZoomOutButton: 'false' }).driverOptions.amcharts.zoomOutButton, false);
+test('native amCharts UI attributes are separate switches under driverOptions.amcharts', () => {
+    assert.equal(normalizeSpec({}).driverOptions.amcharts, undefined);
+    assert.deepEqual(parseSpec({ chartZoomOutButton: 'false' }).driverOptions.amcharts, { zoomOutButton: false });
+    assert.deepEqual(parseSpec({ chartAxisTooltips: 'x' }).driverOptions.amcharts, { xAxisTooltip: true, yAxisTooltip: false });
+    assert.deepEqual(parseSpec({ chartAxisTooltips: 'none' }).driverOptions.amcharts, { xAxisTooltip: false, yAxisTooltip: false });
+    assert.deepEqual(
+        parseSpec({ chart: JSON.stringify({ driverOptions: { amcharts: { raw: 1 } } }), chartZoomOutButton: 'true', chartAxisTooltips: 'xy' }).driverOptions.amcharts,
+        { raw: 1, zoomOutButton: true, xAxisTooltip: true, yAxisTooltip: true },
+    );
 });

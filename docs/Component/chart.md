@@ -53,8 +53,15 @@ Chart::make('sales')
 沒有資料時**游標預設隱藏**（否則 Y 軸會出現 NaN、X 軸出現空的指標）。想保留就加 `->cursorWhenEmpty()`，
 純 HTML 用 `data-chart-empty-cursor="true"`；資料進來後游標會自動恢復。
 
-**還原縮放**：amCharts 內建的藍色圓形小按鈕預設隱藏，請用工具列的「Reset zoom」。
-想要小按鈕就加 `->zoomOutButton()`（純 HTML：`data-chart-zoom-out-button="true"`）。
+**amCharts 原生 UI**：每個元件各自開關，預設與 amCharts 相同（顯示）。全站預設在 `config/cg-components.php` 的 `chart.driver_options.amcharts`，單張圖可覆寫：
+
+| 元件 | config 鍵（環境變數） | 單張圖 | 純 HTML |
+| --- | --- | --- | --- |
+| 藍色還原縮放按鈕 | `zoomOutButton`（`CG_CHART_AMCHARTS_ZOOM_OUT_BUTTON`） | `->zoomOutButton(false)` | `data-chart-zoom-out-button="false"` |
+| 水平軸游標值標籤 | `xAxisTooltip`（`CG_CHART_AMCHARTS_X_AXIS_TOOLTIP`） | `->axisTooltips(x: false)` | `data-chart-axis-tooltips="y"` |
+| 垂直軸游標值標籤 | `yAxisTooltip`（`CG_CHART_AMCHARTS_Y_AXIS_TOOLTIP`） | `->axisTooltips(y: false)` | `data-chart-axis-tooltips="x"` |
+
+`data-chart-axis-tooltips` 接受 `x`／`y`／`xy`／`none`。工具列的「Reset zoom」不受影響。
 
 ## 能力對照
 
@@ -111,7 +118,7 @@ Chart::make('sales')->driver('chartjs')->line()->dateField('date')->series([...]
 - 伺服器：`$chart->unsupported()` 列出缺少的能力；`->requireSupport()` 直接丟例外。
 
 **中立語法**：數字格式用 `#,###.##`／`#.#%`／`$#,###`；tooltip 用 `{name} {category} {date} {value}`；各驅動自行轉譯。
-驅動專屬的東西放 `driverOptions('<driver>', [...])`（`amcharts`：`raw`／`merge`／`zoomOutButton`；`chartjs`：`merge`），不會污染通用規格，也不會被套到別的驅動。`native([...])` 是「目前驅動的原生設定」捷徑。
+驅動專屬的東西放 `driverOptions('<driver>', [...])`（`amcharts`：`raw`／`merge`／`zoomOutButton`／`xAxisTooltip`／`yAxisTooltip`；`chartjs`：`merge`）。各驅動的全站預設放在 config `chart.driver_options.<driver>`，自訂驅動繼承 `ManifestDriver` 就自動讀取，不會污染通用規格，也不會被套到別的驅動。`native([...])` 是「目前驅動的原生設定」捷徑。
 
 ### 寫自己的驅動（以 ECharts 為例）
 

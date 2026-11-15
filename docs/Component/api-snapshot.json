@@ -1658,6 +1658,7 @@
                 "attributes",
                 "attributesHtml",
                 "axis",
+                "axisTooltips",
                 "bar",
                 "categoryField",
                 "class",
@@ -4806,6 +4807,29 @@
                         "variadic": false,
                         "byReference": false,
                         "default": false
+                    }
+                ]
+            },
+            {
+                "name": "axisTooltips",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "x",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    },
+                    {
+                        "name": "y",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
                     }
                 ]
             },
@@ -11722,5 +11746,5 @@
             }
         ]
     },
-    "checksum": "e24564428a6c9aed00f73c06bd918cd1fdd475cd631af4da6f47d6f0bd6a2b1e"
+    "checksum": "00b6d800cf41f2257b3acbcc5adc3099f2a84388ca4de1f8d0d45f810516ed46"
 }

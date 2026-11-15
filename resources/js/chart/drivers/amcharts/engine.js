@@ -227,7 +227,7 @@ function valueAxis(ctx, axisNumber, floorZero = false) {
         logarithmic: config.logarithmic || undefined,
         numberFormat: config.format,
         extraMax: 0.05,
-        tooltip: am5.Tooltip.new(root, {}),
+        tooltip: axisTooltip(ctx, horizontal ? 'x' : 'y'),
     });
 
     if (axisNumber === 2) {
@@ -331,7 +331,7 @@ function buildXY(ctx, rows) {
         axes.category = chart.yAxes.push(am5xy.CategoryAxis.new(root, {
             categoryField: spec.categoryField,
             renderer: am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 24 }),
-            tooltip: am5.Tooltip.new(root, {}),
+            tooltip: axisTooltip(ctx, 'y'),
         }));
         axes.category.data.setAll(rows);
         axes.value = chart.xAxes.push(valueAxis(ctx, 1, floorZero(1)));
@@ -342,13 +342,13 @@ function buildXY(ctx, rows) {
             axes.x = chart.xAxes.push(am5xy.DateAxis.new(root, {
                 baseInterval: { timeUnit: spec.time.unit, count: spec.time.count },
                 renderer,
-                tooltip: am5.Tooltip.new(root, {}),
+                tooltip: axisTooltip(ctx, 'x'),
             }));
         } else {
             axes.x = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
                 categoryField: spec.categoryField,
                 renderer,
-                tooltip: am5.Tooltip.new(root, {}),
+                tooltip: axisTooltip(ctx, 'x'),
             }));
             axes.x.data.setAll(rows);
         }
@@ -396,11 +396,19 @@ function buildXY(ctx, rows) {
 
 /* 游標與比對面板 ------------------------------------------------------ */
 
-/**
- * amCharts 內建的藍色圓形「還原縮放」按鈕預設隱藏：工具列已有 Reset zoom，
- * 小按鈕畫在 canvas 內、會和游標提示重疊，而且不是每個瀏覽器都點得到。
- * spec.zoomOutButton 為 true 時保留。
+/*
+ * amCharts 原生 UI 元件，各自獨立開關（預設與 amCharts 相同＝顯示）。
+ * 全站預設在 config('cg-components.chart.driver_options.amcharts')，單張圖用 driverOptions() 覆寫。
+ *   zoomOutButton  藍色圓形還原縮放按鈕
+ *   xAxisTooltip   游標在水平軸上的值標籤
+ *   yAxisTooltip   游標在垂直軸上的值標籤
  */
+function axisTooltip(ctx, orientation) {
+    const show = orientation === 'x' ? ctx.spec.xAxisTooltip : ctx.spec.yAxisTooltip;
+
+    return show ? am5.Tooltip.new(ctx.root, {}) : undefined;
+}
+
 function hideZoomOutButton(ctx) {
     if (!ctx.spec.zoomOutButton) {
         ctx.chart?.zoomOutButton?.set('forceHidden', true);
@@ -759,13 +767,15 @@ let warnedNoise = false;
  * @returns 控制器：dispose / setRows / appendRows / getRange / applyRange / preset / granularity / exportAs
  */
 export async function mount(element, inputSpec, rows, options = {}) {
-    // 通用規格 → amCharts 專屬設定：只有這個驅動認識 raw／merge／zoomOutButton
+    // 通用規格 → amCharts 專屬設定：只有這個驅動認識 raw／merge 與原生 UI 開關
     const own = (inputSpec.driverOptions && inputSpec.driverOptions.amcharts) || {};
     const spec = {
         ...inputSpec,
         raw: own.raw ?? inputSpec.raw,
         merge: own.merge ?? inputSpec.merge,
-        zoomOutButton: own.zoomOutButton === true,
+        zoomOutButton: own.zoomOutButton !== false,
+        xAxisTooltip: own.xAxisTooltip !== false,
+        yAxisTooltip: own.yAxisTooltip !== false,
         series: (inputSpec.series || []).map((item) => (item.tooltip
             ? { ...item, tooltip: neutralTooltip(item.tooltip, inputSpec.type) }
             : item)),

@@ -31,9 +31,10 @@ abstract class ManifestDriver implements ChartDriver
         return $this->manifest()['capabilities'];
     }
 
+    /** 預設選項來自 config('cg-components.chart.driver_options.{name}')。 */
     public function defaults(): array
     {
-        return [];
+        return (array) config('cg-components.chart.driver_options.'.$this->name(), []);
     }
 
     public function validate(array $spec): array

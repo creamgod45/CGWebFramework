@@ -221,9 +221,16 @@ it('hides the cursor on an empty chart unless asked to keep it', function () {
         ->and($spec($base()->cursorWhenEmpty(false))['emptyCursor'])->toBeFalse();
 });
 
-it('hides the built-in zoom-out button unless asked to show it', function () {
+it('configures each native amCharts UI element separately, globally and per chart', function () {
     $base = fn () => Chart::make('z')->categoryField('l')->series(['v']);
+    $options = fn (Chart $chart) => chartSpecFrom($chart->toHtml())['driverOptions']['amcharts'];
 
-    expect(chartSpecFrom($base()->toHtml())['driverOptions']['amcharts']['zoomOutButton'] ?? false)->toBeFalse()
-        ->and(chartSpecFrom($base()->zoomOutButton()->toHtml())['driverOptions']['amcharts']['zoomOutButton'])->toBeTrue();
+    expect($options($base()))->toBe(['zoomOutButton' => true, 'xAxisTooltip' => true, 'yAxisTooltip' => true]);
+
+    config(['cg-components.chart.driver_options.amcharts.zoomOutButton' => false]);
+
+    expect($options($base()))->toBe(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => true])
+        ->and($options($base()->zoomOutButton()))->toMatchArray(['zoomOutButton' => true])
+        ->and($options($base()->axisTooltips(y: false)))->toBe(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => false])
+        ->and(chartSpecFrom($base()->driver('chartjs')->toHtml())['driverOptions'] ?? null)->toBeNull();
 });
