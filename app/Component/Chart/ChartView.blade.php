@@ -78,16 +78,6 @@
         @endif
     </div>
 
-    @if(($spec['scrollbar']['x'] ?? false) && in_array($spec['type'], ['line', 'area', 'step', 'column', 'scatter'], true))
-        {{-- 範圍滑桿：HTML 元件，由綁定層控制，不依賴圖表庫的 canvas 互動，任何驅動都能用 --}}
-        <div class="cg-chart__scroll" data-chart-scroll data-full="true" role="group" aria-label="{{ __('Zoom range') }}" hidden>
-            <div class="cg-chart__scroll-thumb" data-chart-scroll-thumb tabindex="0" role="slider" aria-label="{{ __('Zoom range') }}">
-                <span class="cg-chart__scroll-grip" data-chart-scroll-grip="start"></span>
-                <span class="cg-chart__scroll-grip" data-chart-scroll-grip="end"></span>
-            </div>
-        </div>
-    @endif
-
     @if($hasReadout)
         <div class="cg-chart__readout" data-chart-readout aria-live="polite"></div>
     @endif

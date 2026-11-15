@@ -1,198 +1,25 @@
 [
-  {
-    "name": "plain line",
-    "spec": {
-      "type": "line",
-      "series": [
-        {
-          "key": "v",
-          "name": "V"
-        }
-      ],
-      "cursor": "cross",
-      "zoom": {
-        "x": true,
-        "y": false,
-        "mode": "select",
-        "wheel": false
-      },
-      "legend": true
-    },
+  { "name": "plain line",
+    "spec": { "type": "line", "series": [{"key":"v","name":"V"}], "cursor": "cross", "zoom": {"x": true, "y": false, "mode": "select", "wheel": false}, "legend": true },
     "driver": "amcharts",
-    "required": [
-      "cursor",
-      "legend",
-      "type:line",
-      "zoom"
-    ]
-  },
-  {
-    "name": "dual axis dated with exports",
-    "spec": {
-      "type": "column",
-      "dateField": "d",
-      "series": [
-        {
-          "key": "v",
-          "name": "V"
-        },
-        {
-          "key": "w",
-          "name": "W",
-          "axis": 2,
-          "stacked": true,
-          "labels": {
-            "angle": 0
-          }
-        }
-      ],
-      "cursor": "multi",
-      "zoom": {
-        "x": true,
-        "y": false,
-        "mode": "pan",
-        "wheel": false
-      },
-      "sync": "g",
-      "scrollbar": {
-        "x": true,
-        "y": false
-      },
-      "time": {
-        "granularity": [
-          "week"
-        ]
-      },
-      "marks": [
-        {
-          "kind": "line"
-        }
-      ],
-      "legend": false,
-      "export": {
-        "formats": [
-          "png",
-          "csv"
-        ]
-      },
-      "hook": "h",
-      "palette": [
-        "#fff"
-      ]
-    },
+    "required": ["cursor", "legend", "type:line", "zoom"] },
+  { "name": "dual axis dated with exports",
+    "spec": { "type": "column", "dateField": "d", "series": [{"key":"v","name":"V"},{"key":"w","name":"W","axis":2,"stacked":true,"labels":{"angle":0}}],
+              "cursor": "multi", "zoom": {"x": true, "y": false, "mode": "pan", "wheel": false}, "sync": "g", "scrollbar": {"x": true, "y": false},
+              "time": {"granularity": ["week"]}, "marks": [{"kind":"line"}], "legend": false,
+              "export": {"formats": ["png","csv"]}, "hook": "h", "palette": ["#fff"] },
     "driver": "amcharts",
-    "required": [
-      "axes:y2",
-      "cursor",
-      "cursor:multi",
-      "date-axis",
-      "export:csv",
-      "export:png",
-      "granularity",
-      "hook",
-      "labels",
-      "marks",
-      "palette",
-      "pan",
-      "stacked",
-      "sync",
-      "type:column",
-      "zoom"
-    ]
-  },
-  {
-    "name": "pie ignores xy-only traits",
-    "spec": {
-      "type": "pie",
-      "series": [
-        {
-          "key": "v",
-          "name": "V",
-          "axis": 2
-        }
-      ],
-      "cursor": "multi",
-      "zoom": {
-        "x": true,
-        "y": true,
-        "mode": "pan"
-      },
-      "legend": true
-    },
+    "required": ["axes:y2", "cursor", "cursor:multi", "date-axis", "export:csv", "export:png", "granularity", "hook", "labels", "marks", "palette", "pan", "scrollbar", "stacked", "sync", "type:column", "zoom"] },
+  { "name": "pie ignores xy-only traits",
+    "spec": { "type": "pie", "series": [{"key":"v","name":"V","axis":2}], "cursor": "multi", "zoom": {"x": true, "y": true, "mode": "pan"}, "legend": true },
     "driver": "amcharts",
-    "required": [
-      "legend",
-      "type:pie"
-    ]
-  },
-  {
-    "name": "raw type needs native",
-    "spec": {
-      "type": "raw",
-      "series": [],
-      "legend": true
-    },
+    "required": ["legend", "type:pie"] },
+  { "name": "raw type needs native",
+    "spec": { "type": "raw", "series": [], "legend": true },
     "driver": "amcharts",
-    "required": [
-      "native",
-      "type:raw"
-    ]
-  },
-  {
-    "name": "driver merge needs native",
-    "spec": {
-      "type": "line",
-      "series": [
-        {
-          "key": "v",
-          "name": "V"
-        }
-      ],
-      "cursor": "none",
-      "zoom": {
-        "x": false,
-        "y": false
-      },
-      "legend": false,
-      "driverOptions": {
-        "chartjs": {
-          "merge": {
-            "options": {}
-          }
-        }
-      }
-    },
+    "required": ["native", "type:raw"] },
+  { "name": "driver merge needs native",
+    "spec": { "type": "line", "series": [{"key":"v","name":"V"}], "cursor": "none", "zoom": {"x": false, "y": false}, "legend": false, "driverOptions": {"chartjs": {"merge": {"options": {}}}} },
     "driver": "chartjs",
-    "required": [
-      "native",
-      "type:line"
-    ]
-  },
-  {
-    "name": "native y scrollbar still needs the capability",
-    "spec": {
-      "type": "line",
-      "series": [
-        {
-          "key": "v",
-          "name": "V"
-        }
-      ],
-      "cursor": "none",
-      "zoom": {
-        "x": false,
-        "y": false
-      },
-      "legend": false,
-      "scrollbar": {
-        "x": true,
-        "y": true
-      }
-    },
-    "driver": "amcharts",
-    "required": [
-      "scrollbar",
-      "type:line"
-    ]
-  }
+    "required": ["native", "type:line"] }
 ]

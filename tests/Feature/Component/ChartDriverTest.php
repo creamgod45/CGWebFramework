@@ -156,14 +156,3 @@ it('asserts directly on rendered HTML as well', function () {
 
     expect(fn () => ChartAssert::for($html)->type('pie'))->toThrow(PHPUnit\Framework\AssertionFailedError::class);
 });
-
-it('renders the range scrollbar as an HTML control owned by the binding layer', function () {
-    $chart = fn (string $type) => Chart::make('s-'.$type)->type($type)->categoryField('m')->series([ChartSeries::make('v', 'V')])->data([['m' => 'a', 'v' => 1]]);
-
-    expect($chart('line')->scrollbar()->toHtml())->toContain('data-chart-scroll', 'data-chart-scroll-grip="start"', 'role="slider"')
-        ->and($chart('line')->toHtml())->not->toContain('data-chart-scroll')
-        ->and($chart('pie')->scrollbar()->toHtml())->not->toContain('data-chart-scroll');
-
-    ChartAssert::for($chart('line')->driver('chartjs')->scrollbar())->supportedByDriver();
-    ChartAssert::for($chart('line')->driver('chartjs')->scrollbar(y: true))->unsupportedByDriver('scrollbar');
-});

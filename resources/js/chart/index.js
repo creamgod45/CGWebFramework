@@ -4,7 +4,6 @@ import {
     resolveDriver, setDefaultChartDriver, unregisterChartDriver,
 } from './driver.js';
 import { registerBuiltinDrivers } from './drivers/index.js';
-import { bindScrollbar } from './scrollbar.js';
 import {
     appendRows, clampRange, extractPayload, parseSpec, sameRange,
 } from './spec.js';
@@ -196,31 +195,6 @@ function wireToolbar(entry) {
     });
 }
 
-/** 範圍滑桿：HTML 元件，任何驅動只要有 range()／applyRange() 就能用。 */
-function wireScrollbar(entry) {
-    const track = entry.element.querySelector('[data-chart-scroll]');
-    const controller = entry.controller;
-
-    if (!track || !controller) return;
-
-    const apply = controller.applyRange.bind(controller);
-
-    // 其他同步成員或 Linker 回傳的範圍也要反映到把手上
-    controller.applyRange = (next) => {
-        apply(next);
-        entry.scrollbar?.sync(controller.range());
-    };
-
-    entry.scrollbar = bindScrollbar(track, {
-        getRange: () => controller.range(),
-        onChange: (range) => {
-            apply(range);
-            publish(entry, range);
-        },
-    });
-    track.hidden = !controller.range() && !(entry.spec.zoom && (entry.spec.zoom.x || entry.spec.zoom.y));
-}
-
 function startRefresh(entry) {
     const seconds = entry.spec.refresh;
 
@@ -245,7 +219,6 @@ function dispose(entry) {
     clearInterval(entry.timer);
     clearTimeout(entry.syncTimer);
     entry.observer?.disconnect();
-    entry.scrollbar?.dispose();
     entry.controller?.dispose();
 
     if (entry.spec.sync) groups.get(entry.spec.sync)?.members.delete(entry);
@@ -294,16 +267,12 @@ async function start(entry) {
 
         const raw = await mount(element, plan.spec, entry.rows, {
             hook: spec.hook ? hooks.get(spec.hook) : null,
-            onRange: (range) => {
-                entry.scrollbar?.sync(range);
-                publish(entry, range);
-            },
+            onRange: (range) => publish(entry, range),
             options: (plan.spec.driverOptions && plan.spec.driverOptions[driver.name]) || {},
             warn: (message) => console.warn('chart[' + driver.name + ']：' + message, element),
         });
 
         entry.controller = adaptController(raw, driver.name, entry.rows);
-        wireScrollbar(entry);
         element.dataset.chartDriver = driver.name;
         element.dataset.chartReady = 'true';
         syncEmpty(entry);

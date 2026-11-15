@@ -375,8 +375,7 @@ function buildXY(ctx, rows) {
     wireCursor(ctx);
     hideZoomOutButton(ctx);
 
-    // 預設的範圍滑桿是綁定層的 HTML 元件（data-chart-scroll）；原生 canvas 滑桿需明確開啟
-    if (spec.scrollbar?.x && !horizontal && spec.nativeScrollbar) {
+    if (spec.scrollbar?.x && !horizontal) {
         chart.set('scrollbarX', am5.Scrollbar.new(root, { orientation: 'horizontal', height: 14 }));
     }
 
@@ -764,7 +763,6 @@ export async function mount(element, inputSpec, rows, options = {}) {
         raw: own.raw ?? inputSpec.raw,
         merge: own.merge ?? inputSpec.merge,
         zoomOutButton: own.zoomOutButton === true,
-        nativeScrollbar: own.nativeScrollbar === true,
         series: (inputSpec.series || []).map((item) => (item.tooltip
             ? { ...item, tooltip: neutralTooltip(item.tooltip, inputSpec.type) }
             : item)),
