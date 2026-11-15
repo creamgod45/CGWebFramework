@@ -107,8 +107,7 @@ class RenderAttributes
      * 伺服器端就地渲染，不發第二趟請求。
      *
      *   <div id="detail">
-     *
-     *       renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
+     *       @renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
      *   </div>
      *
      * 與 renderAuto 的差別只在時機：controller 與 params 在渲染這一層
