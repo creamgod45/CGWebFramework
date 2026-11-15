@@ -50,6 +50,9 @@ Chart::make('sales')
 之後 `refresh()`／`setRows`／`append` 讓資料變多或變空，提示會自動切換。純 HTML 要自己放一個
 `<div data-chart-empty hidden>…</div>` 即可，甘特圖與 `rawConfig` 不套用。
 
+沒有資料時**游標預設隱藏**（否則 Y 軸會出現 NaN、X 軸出現空的指標）。想保留就加 `->cursorWhenEmpty()`，
+純 HTML 用 `data-chart-empty-cursor="true"`；資料進來後游標會自動恢復。
+
 ## 能力對照
 
 | 需求 | API | 屬性 |
@@ -63,7 +66,7 @@ Chart::make('sales')
 | 匯出 | `exportable()` | `data-chart-export` 按鈕 |
 | 動態／定時更新 | `source()` `refresh()` `window()` | `data-chart-source` `data-chart-refresh` |
 | 原生 amCharts | `rawConfig()` `amchart()` `hook()` | spec.raw／merge／`data-chart-hook` |
-| 無資料／標題 | `emptyText()` `title()` | `[data-chart-empty]` |
+| 無資料／標題 | `emptyText()` `title()` `cursorWhenEmpty()` | `[data-chart-empty]` `data-chart-empty-cursor` |
 | 參考線／區間 | `markLine()` `markBand()` `markDate()` `markPeriod()` | spec.marks |
 | 樣式與字型 | `theme()` `palette()` `style()` `font()` | `data-chart-theme` |
 | 甘特圖 | `Chart::gantt()->tasks()` | spec.gantt |

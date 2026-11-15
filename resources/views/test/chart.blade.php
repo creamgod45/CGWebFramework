@@ -99,6 +99,7 @@
     {{-- 沒資料：預設顯示「無資料」，也可自訂文字 --}}
     <div class="grid gap-6 md:grid-cols-2">
         {{ Chart::make('empty-default')->title('預設無資料')->column()->categoryField('m')->series(['v' => '訂單'])->height('220px') }}
+        {{ Chart::make('empty-cursor-on')->title('無資料仍顯示游標')->column()->categoryField('m')->series(['v' => '訂單'])->cursorWhenEmpty()->height('220px') }}
         {{ Chart::make('empty-custom')->title('自訂無資料')->donut()->categoryField('m')->series(['v' => '訂單'])->data([])->emptyText('本月沒有訂單', '換個日期範圍試試')->height('220px') }}
     </div>
 

@@ -762,6 +762,32 @@ export async function mount(element, spec, rows, options = {}) {
 
     exporting = await createExporting(ctx, rows);
 
+    // 沒有資料時游標只會顯示 NaN 與空白指標；預設關掉，spec.emptyCursor 可選擇保留。
+    const dataPresent = () => ['gantt', 'raw'].includes(spec.type) || hasData(current, spec);
+    // XYCursor 每次移動都會自己把 forceHidden 設回 false，所以改攔截 handleMove。
+    let cursorBlocked = false;
+
+    if (ctx.cursor) {
+        const move = ctx.cursor.handleMove.bind(ctx.cursor);
+
+        ctx.cursor.handleMove = (point, skipEvent, originalEvent) => {
+            if (cursorBlocked) {
+                ctx.cursor.hide(0);
+                return;
+            }
+
+            move(point, skipEvent, originalEvent);
+        };
+    }
+
+    const syncCursor = () => {
+        cursorBlocked = !spec.emptyCursor && !dataPresent();
+
+        if (cursorBlocked) ctx.cursor?.hide(0);
+    };
+
+    syncCursor();
+
     const xAxis = ctx.axes.x;
 
     const range = () => {
@@ -872,6 +898,8 @@ export async function mount(element, spec, rows, options = {}) {
                 ctx.seriesList.forEach(({ series }) => series.data.setAll(next));
                 exporting?.set('dataSource', next);
             }
+
+            syncCursor();
         },
 
         appendRows(extra, limit = 0) {
@@ -884,7 +912,7 @@ export async function mount(element, spec, rows, options = {}) {
 
         /** 目前是否有可畫的資料（甘特圖／原生設定不由資料列決定，永遠視為有）。 */
         hasData() {
-            return ['gantt', 'raw'].includes(spec.type) || hasData(current, spec);
+            return dataPresent();
         },
 
         async exportAs(format) {

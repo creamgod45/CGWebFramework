@@ -11,6 +11,7 @@
  *   data-chart-source="loadSeries"
  *   data-chart-theme="dark"
  *   data-chart-legend="false"
+ *   data-chart-empty-cursor="true"  沒有資料時仍顯示游標（預設隱藏）
  *   data-chart-hook="name"
  */
 
@@ -65,6 +66,10 @@ export function parseSpec(dataset) {
         spec.refresh = Number.parseFloat(dataset.chartRefresh) || 0;
     }
 
+    if (dataset.chartEmptyCursor !== undefined) {
+        spec.emptyCursor = truthy(dataset.chartEmptyCursor, false);
+    }
+
     if (dataset.chartLegend !== undefined) {
         spec.legend = truthy(dataset.chartLegend, true);
     }
@@ -92,6 +97,7 @@ export function normalizeSpec(input) {
     spec.series = Array.isArray(spec.series) ? spec.series : [];
     spec.zoom = { x: true, y: false, mode: 'select', wheel: false, ...(spec.zoom || {}) };
     spec.legend = spec.legend !== false;
+    spec.emptyCursor = spec.emptyCursor === true;
     spec.refresh = Number.isFinite(spec.refresh) && spec.refresh > 0 ? spec.refresh : 0;
     spec.theme = spec.theme || 'animated';
     spec.export = spec.export && typeof spec.export === 'object' ? spec.export : null;

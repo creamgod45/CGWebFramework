@@ -211,3 +211,12 @@ it('rejects inconsistent marks', function (callable $make) {
     'bad number format' => [fn () => Chart::make('x')->numberFormat('<script>')],
     'empty text blank' => [fn () => Chart::make('x')->emptyText('  ')],
 ]);
+
+it('hides the cursor on an empty chart unless asked to keep it', function () {
+    $spec = fn (Chart $chart): array => chartSpecFrom($chart->toHtml());
+    $base = fn () => Chart::make('c')->categoryField('l')->series(['v']);
+
+    expect($spec($base())['emptyCursor'])->toBeFalse()
+        ->and($spec($base()->cursorWhenEmpty())['emptyCursor'])->toBeTrue()
+        ->and($spec($base()->cursorWhenEmpty(false))['emptyCursor'])->toBeFalse();
+});

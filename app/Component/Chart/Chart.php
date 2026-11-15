@@ -85,6 +85,8 @@ class Chart extends Component
 
     protected string $cursor = 'cross';
 
+    protected bool $emptyCursor = false;
+
     /** @var array<string, mixed> */
     protected array $zoom = ['x' => true, 'y' => false, 'mode' => 'select', 'wheel' => false];
 
@@ -472,6 +474,16 @@ class Chart extends Component
     }
 
     /**
+     * 沒有資料時是否仍顯示游標。預設 false：沒資料的圖游標只會出現 NaN 與空白指標，所以隱藏。
+     */
+    public function cursorWhenEmpty(bool $show = true): static
+    {
+        $this->emptyCursor = $show;
+
+        return $this;
+    }
+
+    /**
      * 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避免捲動頁面時
      * 被圖表劫持），要開請傳 wheel: true。
      */
@@ -781,6 +793,7 @@ class Chart extends Component
             'axes' => $this->axes === [] ? null : ['y1' => $this->axes[1] ?? null, 'y2' => $this->axes[2] ?? null],
             'time' => $this->dateField === null ? null : $time,
             'cursor' => $this->cursor,
+            'emptyCursor' => $this->emptyCursor,
             'zoom' => $this->zoom,
             'sync' => $this->sync,
             'syncCall' => $this->syncCall,

@@ -136,3 +136,10 @@ test('normalizeSpec keeps only known mark kinds', () => {
     assert.deepEqual(spec.marks.map((mark) => mark.kind), ['line', 'period']);
     assert.deepEqual(normalizeSpec({}).marks, []);
 });
+
+test('emptyCursor is off by default and can be switched on by attribute or spec', () => {
+    assert.equal(normalizeSpec({}).emptyCursor, false);
+    assert.equal(normalizeSpec({ emptyCursor: true }).emptyCursor, true);
+    assert.equal(parseSpec({ chartEmptyCursor: 'true' }).emptyCursor, true);
+    assert.equal(parseSpec({ chart: JSON.stringify({ emptyCursor: true }), chartEmptyCursor: 'false' }).emptyCursor, false);
+});

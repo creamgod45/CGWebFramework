@@ -1663,6 +1663,7 @@
                 "class",
                 "column",
                 "cursor",
+                "cursorWhenEmpty",
                 "data",
                 "dateField",
                 "donut",
@@ -4827,6 +4828,21 @@
                         "optional": false,
                         "variadic": false,
                         "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "cursorWhenEmpty",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "show",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
                     }
                 ]
             },
@@ -11420,5 +11436,5 @@
             }
         ]
     },
-    "checksum": "29b63633c393efd01172d81608103b4dcbd03852223d38904898699ae06e470d"
+    "checksum": "1b6222fefef30d6c1c467592ce0557f306c1b7660814d5cecf1b4918404d775b"
 }
