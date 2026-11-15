@@ -15,7 +15,7 @@
  *   data-chart-driver="amcharts"   指定繪圖驅動（預設由 config／setDefaultChartDriver 決定）
  *   data-chart-zoom-out-button="false" amCharts 專屬：隱藏內建還原縮放按鈕（寫入 driverOptions.amcharts）
  *   data-chart-axis-tooltips="x"   amCharts 專屬：只顯示 X 軸游標值標籤（x／y／xy／none）
- *   data-chart-renderer="svg"      amCharts 專屬：用 SVG 繪製（預設 canvas）
+ *   data-chart-renderer="canvas"   amCharts 專屬：改用 canvas 繪製（預設 svg）
  *   data-chart-hook="name"
  */
 
@@ -86,7 +86,7 @@ export function parseSpec(dataset) {
     }
 
     if (dataset.chartRenderer !== undefined) {
-        amcharts.renderer = String(dataset.chartRenderer).toLowerCase() === 'svg' ? 'svg' : 'canvas';
+        amcharts.renderer = String(dataset.chartRenderer).toLowerCase() === 'canvas' ? 'canvas' : 'svg';
     }
 
     if (Object.keys(amcharts).length) {

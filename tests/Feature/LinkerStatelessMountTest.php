@@ -1,12 +1,12 @@
 <?php
 
-use App\Support\SiteEndpoints;
 use App\Http\LinkerComponents\LinkerComponent;
 use App\Models\User;
 use App\Support\Linker\LinkerAttributes;
 use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerRegistry;
 use App\Support\Linker\StatelessLinkerToken;
+use App\Support\SiteEndpoints;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;

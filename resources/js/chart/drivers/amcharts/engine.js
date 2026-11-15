@@ -786,8 +786,8 @@ export async function mount(element, inputSpec, rows, options = {}) {
         throw new Error('chart：找不到 [data-chart-canvas]');
     }
 
-    // SVG 用幾何計算判斷點擊，不讀像素；canvas（預設）在大量資料時較快
-    const root = am5.Root.new(canvas, own.renderer === 'svg' && am5.SVGRenderer ? { renderer: am5.SVGRenderer } : {});
+    // SVG（預設）用幾何計算判斷點擊，不讀像素；canvas 在大量資料時較快
+    const root = am5.Root.new(canvas, own.renderer !== 'canvas' && am5.SVGRenderer ? { renderer: am5.SVGRenderer } : {});
 
     // 瀏覽器在 canvas 讀取加雜訊時，amCharts 的按鈕／滑桿／圖例會點不到；只在偵測到雜訊時容錯
     // （SVG renderer 沒有 ghost canvas，tolerateCanvasNoise 會自動略過）

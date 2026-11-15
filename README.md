@@ -222,6 +222,14 @@ php artisan test --compact
 php artisan test tests/Feature/Regression
 ```
 
+### 靜態分析
+
+```bash
+composer analyse
+```
+
+PHPStan level 5 搭配 Larastan，掃描 `app/`、`routes/` 與 `database/`。Pest 測試目前不納入 PHPStan，測試仍以 Pest 執行。
+
 ---
 
 ## 部署：網站專屬端點前綴

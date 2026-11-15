@@ -13,6 +13,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Modal extends Component
 {
     protected string $view = 'cg-component::Modal.ModalView';

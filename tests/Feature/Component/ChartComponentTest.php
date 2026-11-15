@@ -70,7 +70,7 @@ it('converts dates to millisecond timestamps and escapes embedded data safely', 
 });
 
 it('mounts on a linker host and exposes the source as attributes', function () {
-    $this->actingAs(User::factory()->make(["id" => 1]));
+    $this->actingAs(User::factory()->make(['id' => 1]));
 
     $html = Chart::make('live')
         ->categoryField('label')
@@ -169,7 +169,9 @@ it('accepts series shorthand and collections without ChartSeries boilerplate', f
         ->and($spec['series'][0]['name'])->toBe('營收');
 
     $html = Chart::make('g')->categoryField('l')->series(['v'])
-        ->data((function () { yield ['l' => 'a', 'v' => 1]; })())->toHtml();
+        ->data((function () {
+            yield ['l' => 'a', 'v' => 1];
+        })())->toHtml();
 
     expect($html)->toContain('"l":"a"');
 });
@@ -225,7 +227,7 @@ it('configures each native amCharts UI element separately, globally and per char
     $base = fn () => Chart::make('z')->categoryField('l')->series(['v']);
     $options = fn (Chart $chart) => chartSpecFrom($chart->toHtml())['driverOptions']['amcharts'];
 
-    expect($options($base()))->toBe(['zoomOutButton' => true, 'xAxisTooltip' => true, 'yAxisTooltip' => true, 'renderer' => 'canvas']);
+    expect($options($base()))->toBe(['zoomOutButton' => true, 'xAxisTooltip' => true, 'yAxisTooltip' => true, 'renderer' => 'svg']);
 
     config(['cg-components.chart.driver_options.amcharts.zoomOutButton' => false]);
 
@@ -239,13 +241,13 @@ it('chooses the amCharts renderer from config or per chart and rejects anything 
     $base = fn () => Chart::make('r')->categoryField('l')->series(['v']);
     $renderer = fn (Chart $chart) => chartSpecFrom($chart->toHtml())['driverOptions']['amcharts']['renderer'];
 
-    expect($renderer($base()))->toBe('canvas')
-        ->and($renderer($base()->renderer('svg')))->toBe('svg');
-
-    config(['cg-components.chart.driver_options.amcharts.renderer' => 'svg']);
-
     expect($renderer($base()))->toBe('svg')
-        ->and($renderer($base()->renderer('canvas')))->toBe('canvas')
+        ->and($renderer($base()->renderer('canvas')))->toBe('canvas');
+
+    config(['cg-components.chart.driver_options.amcharts.renderer' => 'canvas']);
+
+    expect($renderer($base()))->toBe('canvas')
+        ->and($renderer($base()->renderer('svg')))->toBe('svg')
         ->and(fn () => $base()->renderer('webgl'))->toThrow(InvalidArgumentException::class, 'canvas 或 svg');
 
     config(['cg-components.chart.driver_options.amcharts.renderer' => 'webgl']);

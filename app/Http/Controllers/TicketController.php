@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 class TicketController extends Controller
 {
     use CanRenderCallSafely;
+
     public function index(): View
     {
         return view('pages.ticket.index');
@@ -34,7 +35,6 @@ class TicketController extends Controller
             'product' => (string) ($params['product'] ?? ''),
         ]);
     }
-
 
     public function renderCallSafely(array $params = [], string $method = 'components'): View
     {

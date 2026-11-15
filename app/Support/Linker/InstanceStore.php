@@ -3,8 +3,8 @@
 namespace App\Support\Linker;
 
 use Closure;
-use Illuminate\Cache\Repository;
 use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -91,14 +91,15 @@ class InstanceStore
     public static function synchronized(int $userId, string $instance, Closure $callback): mixed
     {
         $repository = self::repository();
+        $store = $repository->getStore();
 
-        if (! $repository->getStore() instanceof LockProvider) {
+        if (! $store instanceof LockProvider) {
             $configuredStore = config('linker.store') ?: config('cache.default');
 
             throw new RuntimeException("Linker cache store [{$configuredStore}] does not support atomic locks.");
         }
 
-        return $repository
+        return $store
             ->lock(self::lockName($userId, $instance), self::lockLeaseSeconds())
             ->block(self::lockWaitSeconds(), $callback);
     }

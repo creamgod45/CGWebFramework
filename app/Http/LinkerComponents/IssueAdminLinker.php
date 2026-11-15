@@ -147,7 +147,7 @@ class IssueAdminLinker extends LinkerComponent
         return $this->table()
             ->call('ui.toast', [
                 'level' => 'success',
-                'message' => __('issue.assigned', ['code' => $issue->code, 'name' => $handler?->name ?? '—']),
+                'message' => __('issue.assigned', ['code' => $issue->code, 'name' => $handler->name ?? '—']),
             ]);
     }
 

@@ -63,9 +63,9 @@ Chart::make('sales')
 
 `data-chart-axis-tooltips` 接受 `x`／`y`／`xy`／`none`。工具列的「Reset zoom」不受影響。
 
-**繪圖方式（renderer）**：`renderer` 鍵（`CG_CHART_AMCHARTS_RENDERER`）、單張圖 `->renderer('svg')`、純 HTML `data-chart-renderer="svg"`。
+**繪圖方式（renderer）**：`renderer` 鍵（`CG_CHART_AMCHARTS_RENDERER`）、單張圖 `->renderer('canvas')`、純 HTML `data-chart-renderer="canvas"`。預設 svg。
 
-| | canvas（預設） | svg |
+| | canvas | svg（預設） |
 | --- | --- | --- |
 | 適合 | 大量資料點、即時更新、柱子很多 | 一般儀表板、需要列印或縮放都銳利 |
 | 點擊判斷 | 讀隱形 canvas 顏色（防指紋雜訊時自動容錯） | 幾何計算，不受防指紋雜訊影響 |

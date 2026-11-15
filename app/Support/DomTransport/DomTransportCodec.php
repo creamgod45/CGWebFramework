@@ -121,7 +121,7 @@ class DomTransportCodec
         return MessagePack::unpack($payload);
     }
 
-    /** @param list<int|string> $flat */
+    /** @param list<mixed> $flat */
     public function isValidFlat(array $flat, bool $allowPointers = false): bool
     {
         if (
@@ -166,7 +166,7 @@ class DomTransportCodec
 
             $tag = $flat[$index++];
             $attributeCount = $flat[$index++];
-            if ((! is_int($tag) && ! is_string($tag)) || ! is_int($attributeCount) || $attributeCount < 0) {
+            if (! self::isEncodedToken($tag) || ! is_int($attributeCount) || $attributeCount < 0) {
                 return false;
             }
 
@@ -271,6 +271,11 @@ class DomTransportCodec
         }
 
         return $flat;
+    }
+
+    private static function isEncodedToken(mixed $value): bool
+    {
+        return is_int($value) || is_string($value);
     }
 
     /** @return list<DOMNode> */

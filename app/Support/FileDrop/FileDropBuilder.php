@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * toArray() 的結果會被 json_encode 進 <script type="application/json">，
  * 前端不從 window 讀任何東西。
  */
+/** @phpstan-consistent-constructor */
 class FileDropBuilder
 {
     protected string $id;
@@ -98,7 +99,7 @@ class FileDropBuilder
     }
 
     /* -------------------------------------------------------------- */
-    /* 基本                                                            */
+    /* 基本 */
     /* -------------------------------------------------------------- */
 
     public function id(string $id): static
@@ -131,6 +132,7 @@ class FileDropBuilder
 
         return $this;
     }
+
     /**
      * 自訂版型的 HTML 樣板；會自動把 layout 切成 custom。
      *
@@ -160,7 +162,7 @@ class FileDropBuilder
     }
 
     /* -------------------------------------------------------------- */
-    /* 驗證                                                            */
+    /* 驗證 */
     /* -------------------------------------------------------------- */
 
     /** accept('image/*', '.pdf', 'video/mp4') */
@@ -196,7 +198,7 @@ class FileDropBuilder
     }
 
     /* -------------------------------------------------------------- */
-    /* 外觀                                                            */
+    /* 外觀 */
     /* -------------------------------------------------------------- */
 
     public function preview(bool $image = true, bool $video = true, bool $audio = true): static
@@ -266,7 +268,7 @@ class FileDropBuilder
     }
 
     /* -------------------------------------------------------------- */
-    /* 行為                                                            */
+    /* 行為 */
     /* -------------------------------------------------------------- */
 
     public function retry(int $times = 3, int $backoff = 600): static

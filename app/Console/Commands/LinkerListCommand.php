@@ -156,7 +156,7 @@ class LinkerListCommand extends Command
             $rows[] = [
                 $alias,
                 $class,
-                LinkerRegistry::mode($alias)?->value ?? '<fg=red>未知</>',
+                LinkerRegistry::mode($alias)->value ?? '<fg=red>未知</>',
                 (string) count($this->computableMethods($class)),
                 $hasCustomRefererPolicy ? '<fg=cyan>執行期自訂</>' : '<fg=yellow>不設限</>',
             ];
@@ -206,6 +206,7 @@ class LinkerListCommand extends Command
             $rule instanceof RequiresAuth => '@auth',
             $rule instanceof RequiresVerified => '@verified',
             $rule instanceof Authorize => '@'.$rule->ability,
+            default => get_debug_type($rule),
         }, $rules)).'</>';
     }
 
@@ -218,7 +219,12 @@ class LinkerListCommand extends Command
         ));
     }
 
-    /** @template T @param class-string<T> $attribute @return T|null */
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $attribute
+     * @return T|null
+     */
     protected function attribute(ReflectionMethod $method, string $attribute): ?object
     {
         $found = $method->getAttributes($attribute);
@@ -250,7 +256,7 @@ class LinkerListCommand extends Command
             $matches
         );
 
-        return array_values(array_unique($matches[1] ?? []));
+        return array_values(array_unique($matches[1]));
     }
 
     /**
@@ -362,7 +368,7 @@ class LinkerListCommand extends Command
             return true;
         }
 
-        if (! is_string($value) || ! ctype_digit($value) || (int) $value < 1) {
+        if (! ctype_digit($value) || (int) $value < 1) {
             $this->healthResult('Stateless signed URL', false, '--health-user 必須是正整數');
 
             return false;
@@ -452,7 +458,7 @@ class LinkerListCommand extends Command
                 $readable = $written && $repository->get($key) === 'ok';
                 $this->healthResult('Cache read/write', $readable);
 
-                $lock = $repository->lock($lockName, 10);
+                $lock = $store->lock($lockName, 10);
                 $locked = (bool) $lock->get();
                 $this->healthResult('Atomic lock', $locked, $locked ? '' : 'lock contention');
 
@@ -463,7 +469,7 @@ class LinkerListCommand extends Command
         } finally {
             try {
                 if ($locked) {
-                    $lock?->release();
+                    $lock->release();
                 }
 
                 if ($written) {

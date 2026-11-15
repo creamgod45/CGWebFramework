@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class Issue extends Model
 {
@@ -43,6 +44,7 @@ class Issue extends Model
     }
 
     /** 處理者：這張單現在歸誰，只有一個 */
+    /** @return BelongsTo<User, $this> */
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handler_id');
@@ -52,6 +54,7 @@ class Issue extends Model
      * 接手者：有誰參與過，會累積。
      * 跟 handler 是兩件事 —— 轉單之後前一個人仍然查得到自己處理過什麼。
      */
+    /** @return BelongsToMany<User, $this> */
     public function assignees(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'pivot_issue_assignee', 'issue_id', 'user_id')
@@ -70,6 +73,7 @@ class Issue extends Model
      *
      * 排序帶 id 的理由跟編輯紀錄一樣：同一秒內兩則訊息的順序要穩定。
      */
+    /** @return HasMany<IssueComment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(IssueComment::class)
@@ -174,7 +178,7 @@ class Issue extends Model
 
     public function excerpt(int $length = 120): string
     {
-        return \Illuminate\Support\Str::limit(
+        return Str::limit(
             preg_replace('/\s+/u', ' ', (string) $this->description),
             $length
         );

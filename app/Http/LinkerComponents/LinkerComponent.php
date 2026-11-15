@@ -522,7 +522,12 @@ abstract class LinkerComponent
         return 'linker:computed:'.static::$alias.":{$method}:{$userId}:".md5(json_encode($args));
     }
 
-    /** @template T @param class-string<T> $attribute @return T|null */
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $attribute
+     * @return T|null
+     */
     protected function attribute(ReflectionMethod $reflection, string $attribute): ?object
     {
         $found = $reflection->getAttributes($attribute);

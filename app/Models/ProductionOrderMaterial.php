@@ -17,6 +17,7 @@ class ProductionOrderMaterial extends Model
         return $this->belongsTo(ProductionOrder::class, 'production_order_id');
     }
 
+    /** @return BelongsTo<InventoryProduct, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(InventoryProduct::class, 'inventory_product_id');

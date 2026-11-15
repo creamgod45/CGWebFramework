@@ -16,7 +16,7 @@ it('serves the endpoints under the site prefix only', function () {
         ->and(route('renderBlade.token', absolute: false))->toBe("/{$prefix}/render/token")
         ->and(route('linker.call', absolute: false))->toBe("/{$prefix}/linker");
 
-    foreach (['/render-blade', '/render-blade/token', '/linker/call', '/deadbeefdeadbeef/render', "/deadbeefdeadbeef/linker"] as $path) {
+    foreach (['/render-blade', '/render-blade/token', '/linker/call', '/deadbeefdeadbeef/render', '/deadbeefdeadbeef/linker'] as $path) {
         $this->postJson($path)->assertNotFound();
     }
 });

@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class TextArea extends Field
 {
     protected string $view = 'cg-component::TextArea.TextAreaView';

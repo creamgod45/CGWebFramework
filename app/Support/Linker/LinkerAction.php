@@ -28,8 +28,8 @@ class LinkerAction
     public const TYPES = ['string', 'int', 'number', 'bool', 'array', 'mixed'];
 
     /**
-     * @param  array<string, string>  $args  參數名 => 型別（string|int|number|bool|array|mixed）
-     *                                       型別後面加 ? 代表可省略
+     * @param  array<array-key, mixed>  $args  參數名 => 型別（string|int|number|bool|array|mixed）
+     *                                         型別後面加 ? 代表可省略
      */
     public static function define(string $name, array $args = []): void
     {

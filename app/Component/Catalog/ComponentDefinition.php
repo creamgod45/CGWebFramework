@@ -13,8 +13,7 @@ final class ComponentDefinition
     private array $tags;
 
     /**
-     * @param  class-string<Component>  $componentClass
-     * @param  iterable<int, string>  $tags
+     * @param  iterable<array-key, mixed>  $tags
      */
     public function __construct(
         private readonly string $id,
@@ -142,7 +141,7 @@ final class ComponentDefinition
         ];
     }
 
-    /** @param iterable<int, string> $tags
+    /** @param iterable<array-key, mixed> $tags
      * @return list<string>
      */
     private function normalizeTags(iterable $tags): array

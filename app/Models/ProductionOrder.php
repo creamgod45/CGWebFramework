@@ -12,15 +12,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'completed_quantity', 'planned_start_date', 'due_date', 'released_at', 'started_at',
     'completed_at', 'notes',
 ])]
+/**
+ * @property int $planned_quantity
+ * @property int $completed_quantity
+ */
 class ProductionOrder extends Model
 {
     public const STATUSES = ['draft', 'released', 'in_progress', 'completed', 'cancelled'];
 
+    /** @return BelongsTo<InventoryProduct, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(InventoryProduct::class, 'product_id');
     }
 
+    /** @return BelongsTo<Warehouse, $this> */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
@@ -31,6 +37,7 @@ class ProductionOrder extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasMany<ProductionOrderMaterial, $this> */
     public function materials(): HasMany
     {
         return $this->hasMany(ProductionOrderMaterial::class);

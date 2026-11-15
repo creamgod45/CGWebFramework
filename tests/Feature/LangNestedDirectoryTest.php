@@ -151,4 +151,4 @@ it('renders a directory group from Blade', function () {
     $rendered = Blade::render("@lang('admin/customer.title')");
 
     expect($rendered)->toBe('Customer (from admin/customer.php)');
-})->skip(fn () => ! class_exists(\Illuminate\Support\Facades\Blade::class));
+})->skip(fn () => ! class_exists(Blade::class));

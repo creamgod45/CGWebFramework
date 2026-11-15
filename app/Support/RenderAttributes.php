@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /**
  * CGEvent / renderBlade 的屬性產生器，供 Blade directive 使用。
@@ -106,10 +107,11 @@ class RenderAttributes
      * 伺服器端就地渲染，不發第二趟請求。
      *
      *   <div id="detail">
-     *       @renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
+     *
+     *       renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
      *   </div>
      *
-     * 與 @renderAuto 的差別只在時機：controller 與 params 在渲染這一層
+     * 與 renderAuto 的差別只在時機：controller 與 params 在渲染這一層
      * 就已經知道了，沒有理由讓瀏覽器先收到佔位符、再回頭問一次。
      * 省下的是一趟 RTT，不是位元組。
      *
@@ -203,7 +205,7 @@ class RenderAttributes
 
     protected static function kebab(string $key): string
     {
-        return str_replace('_', '-', \Illuminate\Support\Str::kebab($key));
+        return str_replace('_', '-', Str::kebab($key));
     }
 
     /**

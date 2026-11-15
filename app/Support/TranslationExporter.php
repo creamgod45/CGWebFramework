@@ -20,8 +20,7 @@ class TranslationExporter
     public function __construct(
         protected Application $app,
         protected Filesystem $files,
-    ) {
-    }
+    ) {}
 
     public function path(): string
     {

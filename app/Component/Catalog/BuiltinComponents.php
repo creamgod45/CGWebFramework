@@ -84,8 +84,6 @@ final class BuiltinComponents
     /**
      * Every public top-level component is explicit here. Adding a PHP file does not
      * silently publish a new framework API; registration remains visible in review.
-     *
-     * @var list<array{string, class-string<\App\Component\Component>, string, ComponentCategory, list<string>?}>
      */
     private const COMPONENTS = [
         ['icon', Icon::class, 'Icon', ComponentCategory::Primitive, ['svg', 'symbol']],

@@ -9,6 +9,7 @@ use App\Models\IssueComment;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * 問題單的業務規則。
@@ -153,8 +154,8 @@ class IssueService
 
             $this->revise($issue, $actor, [
                 'handler' => [
-                    'from' => $previous?->name ?? '',
-                    'to' => $handler?->name ?? '',
+                    'from' => $previous->name ?? '',
+                    'to' => $handler->name ?? '',
                 ],
             ]);
         });
@@ -288,6 +289,6 @@ class IssueService
             return method_exists($value, 'label') ? $value->label() : (string) $value->value;
         }
 
-        return \Illuminate\Support\Str::limit((string) $value, 120);
+        return Str::limit((string) $value, 120);
     }
 }

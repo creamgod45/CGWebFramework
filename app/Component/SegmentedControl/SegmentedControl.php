@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class SegmentedControl extends Field
 {
     public const SIZES = ['sm', 'md', 'lg'];

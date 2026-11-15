@@ -217,7 +217,7 @@ class MenuViewComposer
                     'name' => __('profile.title'),
                     'isActive' => MenuContext::is('profile.*'),
                     'children' => [],
-                    'render' => self::RENDERABLE['profile.show'] ?? null,
+                    'render' => self::RENDERABLE['profile.show'],
                 ],
                 'logout' => [
                     'url' => route('logout'),

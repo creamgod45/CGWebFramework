@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\RenderBladeController;
-use App\Support\SiteEndpoints;
 use App\Http\Controllers\WarehouseController;
 use App\Models\User;
+use App\Support\SiteEndpoints;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 

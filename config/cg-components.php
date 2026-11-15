@@ -42,7 +42,7 @@ return [
                 'zoomOutButton' => (bool) env('CG_CHART_AMCHARTS_ZOOM_OUT_BUTTON', true),
                 'xAxisTooltip' => (bool) env('CG_CHART_AMCHARTS_X_AXIS_TOOLTIP', true),
                 'yAxisTooltip' => (bool) env('CG_CHART_AMCHARTS_Y_AXIS_TOOLTIP', true),
-                'renderer' => env('CG_CHART_AMCHARTS_RENDERER', 'canvas'),
+                'renderer' => env('CG_CHART_AMCHARTS_RENDERER', 'svg'),
             ],
         ],
     ],

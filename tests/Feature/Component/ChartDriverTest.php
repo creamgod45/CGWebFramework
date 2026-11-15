@@ -5,10 +5,12 @@ use App\Component\Chart\ChartCapabilities;
 use App\Component\Chart\ChartDriverManager;
 use App\Component\Chart\ChartSeries;
 use App\Component\Chart\Contracts\ChartDriver;
+use App\Component\Chart\Drivers\ChartJsDriver;
 use App\Component\Chart\Drivers\ManifestDriver;
 use App\Component\Chart\Facades\ChartDrivers;
 use App\Component\Chart\Testing\ChartAssert;
 use App\Component\Chart\Testing\ChartDriverContract;
+use PHPUnit\Framework\AssertionFailedError;
 
 /** 最小第三方驅動：只需要一份 manifest。 */
 function demoDriver(array $capabilities = ['type:line', 'type:column', 'legend', 'cursor', 'zoom', 'export:png']): ChartDriver
@@ -160,7 +162,7 @@ it('asserts directly on rendered HTML as well', function () {
 
     ChartAssert::for($html)->type('column')->hasSeries('v', axis: 2)->seriesCount(1)->requires('axes:y2')->supportedByDriver();
 
-    expect(fn () => ChartAssert::for($html)->type('pie'))->toThrow(PHPUnit\Framework\AssertionFailedError::class);
+    expect(fn () => ChartAssert::for($html)->type('pie'))->toThrow(AssertionFailedError::class);
 });
 
 it('registers drivers through the ChartDrivers facade from anywhere, applied lazily', function () {
@@ -205,7 +207,7 @@ it('replaces a driver only when asked explicitly', function () {
 });
 
 it('accepts a class name, an instance or a factory, and checks what it builds', function () {
-    config(['cg-components.chart.drivers' => ['chartjs-copy' => App\Component\Chart\Drivers\ChartJsDriver::class]]);
+    config(['cg-components.chart.drivers' => ['chartjs-copy' => ChartJsDriver::class]]);
 
     expect(fn () => ChartDrivers::get('chartjs-copy'))->toThrow(InvalidArgumentException::class, 'name() [chartjs]')
         ->and(fn () => ChartDrivers::register('Bad Name', fn () => demoDriver()))->toThrow(InvalidArgumentException::class, '小寫');
