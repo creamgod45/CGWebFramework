@@ -156,6 +156,16 @@ Chart::make('sales')->driver('chartjs')->line()->dateField('date')->series([...]
 
 amCharts 5 預設為免費授權（圖表左下角顯示 amCharts 標誌）。商業授權請依 amCharts 條款處理。
 
+## 疑難排解：原生按鈕／滑桿／圖例點不到
+
+amCharts 用一張看不見的 canvas 判斷點到哪個物件（每個物件一個顏色，讀回像素查表）。
+部分瀏覽器設定或隱私外掛會在 canvas 讀取時加入防指紋雜訊，顏色差 1 就查不到，
+結果是拖曳縮放與游標正常、但滑桿把手、還原縮放按鈕、圖例全部點不到。
+
+amCharts 驅動會在掛載時偵測這種雜訊，偵測到才改用「誤差 3 階以內最接近的顏色」查表
+（`resources/js/chart/drivers/amcharts/hitTesting.js`；amCharts 的命中顏色彼此至少差 16 階，不會點錯），
+並在 console 顯示一次 `已啟用命中判斷容錯`。沒有雜訊的瀏覽器完全不改 amCharts 的行為。
+
 ## 已知限制
 
 - 橫向 `bar` 不支援時間軸與 Y2。

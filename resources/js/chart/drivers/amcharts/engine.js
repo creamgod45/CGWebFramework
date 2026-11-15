@@ -10,6 +10,7 @@ import * as am5percent from '@amcharts/amcharts5/percent';
 import {
     clampRange, declutter, hasData, mergeSettings, presetBounds, revive, safeKeys, sameRange,
 } from '../../spec.js';
+import { tolerateCanvasNoise } from './hitTesting.js';
 
 const THEMES = {
     animated: () => import('@amcharts/amcharts5/themes/Animated'),
@@ -750,6 +751,8 @@ export function neutralTooltip(template, type) {
         .replaceAll('{date}', '{dateX}');
 }
 
+let warnedNoise = false;
+
 /* 對外介面 ------------------------------------------------------------ */
 
 /**
@@ -774,6 +777,12 @@ export async function mount(element, inputSpec, rows, options = {}) {
     }
 
     const root = am5.Root.new(canvas);
+
+    // 瀏覽器在 canvas 讀取加雜訊時，amCharts 的按鈕／滑桿／圖例會點不到；只在偵測到雜訊時容錯
+    if (tolerateCanvasNoise(root._renderer) && !warnedNoise) {
+        warnedNoise = true;
+        console.info('chart[amcharts]：偵測到瀏覽器對 canvas 讀取加入雜訊（防指紋保護），已啟用命中判斷容錯。');
+    }
     const ctx = { root, spec, element, chart: null, axes: {}, seriesList: [], labelGroups: [], cursor: null };
     let current = rows;
     let exporting = null;
