@@ -26,7 +26,7 @@ final class ChartDriverManager
     /** @var list<array{name: string, driver: ChartDriver|Closure|string, replace: bool, origin: string}> */
     private static array $pending = [];
 
-    /** @var array<string, array{factory: Closure(): ChartDriver, origin: string}> */
+    /** @var array<string, array{factory: Closure(): mixed, origin: string}> */
     private array $definitions = [];
 
     /** @var array<string, ChartDriver> */
@@ -136,7 +136,7 @@ final class ChartDriverManager
         return $this;
     }
 
-    /** @return array<string, array{factory: Closure(): ChartDriver, origin: string}> */
+    /** @return array<string, array{factory: Closure(): mixed, origin: string}> */
     private function definitions(): array
     {
         if ($this->collected === count(self::$pending)) {
@@ -171,7 +171,7 @@ final class ChartDriverManager
         return $definitions;
     }
 
-    /** @return Closure(): ChartDriver */
+    /** @return Closure(): mixed */
     private static function factory(ChartDriver|Closure|string $driver): Closure
     {
         return match (true) {

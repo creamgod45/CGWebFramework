@@ -272,25 +272,25 @@ class Chart extends Component
      *   ->series(['revenue', 'orders'])                        只給欄位（名稱同欄位）
      * 要設定顏色、Y2、標籤等再用 ChartSeries::make()。
      *
-     * @param  array<int|string, ChartSeries|string>  $series
+     * @param  array<int|string, mixed>  $series
      */
     public function series(array $series): static
     {
-        $series = array_map(static function (mixed $item, int|string $key): mixed {
+        $series = array_map(static function (mixed $item, int|string $key): ChartSeries {
+            if ($item instanceof ChartSeries) {
+                return $item;
+            }
+
             if (is_string($item)) {
                 return is_string($key) ? ChartSeries::make($key, $item) : ChartSeries::make($item);
             }
 
-            return $item;
+            throw new InvalidArgumentException('Chart series 只接受 ChartSeries 或字串。');
         }, $series, array_keys($series));
 
         $keys = [];
 
         foreach ($series as $item) {
-            if (! $item instanceof ChartSeries) {
-                throw new InvalidArgumentException('Chart series 只接受 ChartSeries。');
-            }
-
             if (in_array($item->key(), $keys, true)) {
                 throw new InvalidArgumentException("Chart series key 重複 [{$item->key()}]。");
             }
@@ -298,7 +298,7 @@ class Chart extends Component
             $keys[] = $item->key();
         }
 
-        $this->series = array_values($series);
+        $this->series = $series;
 
         return $this;
     }
@@ -465,8 +465,8 @@ class Chart extends Component
         }
 
         $this->time = ($this->time ?? ['unit' => 'day', 'count' => 1]) + [];
-        $this->time['ranges'] = array_values($ranges);
-        $this->time['granularity'] = array_values($granularity);
+        $this->time['ranges'] = $ranges;
+        $this->time['granularity'] = $granularity;
 
         return $this;
     }
@@ -593,7 +593,7 @@ class Chart extends Component
         }
 
         $this->export = [
-            'formats' => array_values($formats),
+            'formats' => $formats,
             'filename' => preg_replace('/[^A-Za-z0-9_.-]+/', '-', $filename ?? ($this->key() ?? 'chart')),
         ];
 
@@ -656,10 +656,10 @@ class Chart extends Component
     /** @param  list<string>  $colors  十六進位色碼，依序套用到序列／切片。 */
     public function palette(array $colors): static
     {
-        $this->palette = array_values(array_map(
+        $this->palette = array_map(
             fn (string $color): string => self::assertColor($color, 'Chart palette'),
             $colors,
-        ));
+        );
 
         return $this;
     }
@@ -920,7 +920,7 @@ class Chart extends Component
             }
         }
 
-        $this->tasks = array_values($tasks);
+        $this->tasks = $tasks;
 
         return $this;
     }
@@ -1204,12 +1204,12 @@ class Chart extends Component
             return (int) $value;
         }
 
-        if ($value instanceof DateTimeInterface) {
-            return (int) Carbon::instance($value)->valueOf();
-        }
-
         if ($value instanceof CarbonInterface) {
             return (int) $value->valueOf();
+        }
+
+        if ($value instanceof DateTimeInterface) {
+            return (int) Carbon::instance($value)->valueOf();
         }
 
         if (is_string($value) && trim($value) !== '') {
