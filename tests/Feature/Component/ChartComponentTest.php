@@ -49,7 +49,7 @@ it('renders every trait as an attribute-addressable spec', function () {
         ->and($spec['axes']['y2']['format'])->toBe('#.#%')
         ->and($spec['time']['granularity'])->toBe(['week', 'month'])
         ->and($spec['export']['font'])->toBe('notosans-tc')
-        ->and($spec['merge']['chart']['paddingTop'])->toBe(12)
+        ->and($spec['driverOptions']['amcharts']['merge']['chart']['paddingTop'])->toBe(12)
         ->and($spec['hook'])->toBe('salesTweaks')
         ->and($html)->toContain('data-chart-range="1M"')
         ->toContain('data-chart-granularity')
@@ -108,7 +108,7 @@ it('keeps rawConfig as a first-class native amCharts escape hatch', function () 
         Chart::make('raw')->rawConfig(['type' => 'XYChart', 'settings' => ['panX' => true]])->exportable(['png'])->toHtml(),
     );
 
-    expect($spec['type'])->toBe('raw')->and($spec['raw']['type'])->toBe('XYChart');
+    expect($spec['type'])->toBe('raw')->and($spec['driverOptions']['amcharts']['raw']['type'])->toBe('XYChart');
 });
 
 it('fails loudly on inconsistent configuration', function (callable $make) {
@@ -224,6 +224,6 @@ it('hides the cursor on an empty chart unless asked to keep it', function () {
 it('hides the built-in zoom-out button unless asked to show it', function () {
     $base = fn () => Chart::make('z')->categoryField('l')->series(['v']);
 
-    expect(chartSpecFrom($base()->toHtml())['zoomOutButton'])->toBeFalse()
-        ->and(chartSpecFrom($base()->zoomOutButton()->toHtml())['zoomOutButton'])->toBeTrue();
+    expect(chartSpecFrom($base()->toHtml())['driverOptions']['amcharts']['zoomOutButton'] ?? false)->toBeFalse()
+        ->and(chartSpecFrom($base()->zoomOutButton()->toHtml())['driverOptions']['amcharts']['zoomOutButton'])->toBeTrue();
 });

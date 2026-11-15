@@ -2,6 +2,7 @@
 
 namespace App\Component\Chart;
 
+use Illuminate\Support\Traits\Macroable;
 use InvalidArgumentException;
 
 /**
@@ -10,6 +11,8 @@ use InvalidArgumentException;
  */
 final class ChartSeries
 {
+    use Macroable;
+
     public const TYPES = ['line', 'area', 'step', 'column', 'scatter'];
 
     public const LABEL_STYLES = ['plain', 'badge', 'pill'];
@@ -129,7 +132,7 @@ final class ChartSeries
         return $this;
     }
 
-    /** 自訂 tooltip 範本；amCharts 佔位語法，例如 "{name}: {valueY}"。 */
+    /** 自訂 tooltip 範本；中立佔位 {name} {category} {date} {value}，各驅動自行轉成原生語法。 */
     public function tooltip(string $template): self
     {
         $this->tooltip = $template;

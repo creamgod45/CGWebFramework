@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Component\Catalog\BuiltinComponents;
 use App\Component\Catalog\ComponentCatalog;
+use App\Component\Chart\ChartDriverManager;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,6 +15,7 @@ class ComponentServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ComponentCatalog::class);
         $this->app->alias(ComponentCatalog::class, 'cg.component-catalog');
+        $this->app->singleton(ChartDriverManager::class);
     }
 
     public function boot(): void

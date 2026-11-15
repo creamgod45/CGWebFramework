@@ -1,5 +1,10 @@
 import { callLinker } from '../linker.js';
 import {
+    adaptController, chartDriver, chartDrivers, defaultChartDriver, negotiate, registerChartDriver,
+    resolveDriver, setDefaultChartDriver, unregisterChartDriver,
+} from './driver.js';
+import { registerBuiltinDrivers } from './drivers/index.js';
+import {
     appendRows, clampRange, extractPayload, parseSpec, sameRange,
 } from './spec.js';
 
@@ -11,8 +16,16 @@ import {
  *   - @linker 掛載（Stateful／Stateless）：資料與同步都走 callLinker()
  *   - 不需要全域變數；擴充用 registerChartHook(name, fn)
  *
- * amCharts 本體（約 1MB）在圖表第一次進入視窗時才動態載入。
+ * 繪圖由「驅動」負責（見 ./driver.js 的標準介面）：預設 amCharts，
+ * data-chart-driver／PHP ->driver() 可換成 chartjs 或任何用 registerChartDriver()
+ * 註冊的驅動。驅動本體在圖表第一次進入視窗時才動態載入。
  */
+
+registerBuiltinDrivers();
+
+export {
+    chartDriver, chartDrivers, defaultChartDriver, registerChartDriver, setDefaultChartDriver, unregisterChartDriver,
+};
 
 const instances = new Map();
 const hooks = new Map();
@@ -220,10 +233,31 @@ function sweep() {
 }
 
 async function start(entry) {
-    const { element, spec } = entry;
+    const { element } = entry;
 
     try {
-        const { mount } = await import('./engine.js');
+        const driver = resolveDriver(entry.spec);
+        const plan = negotiate(entry.spec, driver.capabilities, driver.name);
+        const spec = plan.spec;
+
+        // 不支援的圖表類型降級沒有意義：顯示訊息，不畫一張錯的圖
+        if (plan.fatal) {
+            const message = 'Driver "' + driver.name + '" does not support ' + plan.fatal.replace('type:', 'chart type ');
+
+            console.warn('chart：' + message, element);
+            status(element, message);
+
+            return;
+        }
+
+        if (plan.missing.length) {
+            console.warn('chart：驅動 [' + driver.name + '] 不支援 ' + plan.missing.join('、') + '，已降級', element);
+        }
+
+        entry.spec = plan.spec;
+        entry.driver = driver.name;
+
+        const { mount } = await driver.load();
 
         if (!element.isConnected) {
             instances.delete(element);
@@ -231,11 +265,15 @@ async function start(entry) {
             return;
         }
 
-        entry.controller = await mount(element, spec, entry.rows, {
+        const raw = await mount(element, plan.spec, entry.rows, {
             hook: spec.hook ? hooks.get(spec.hook) : null,
             onRange: (range) => publish(entry, range),
+            options: (plan.spec.driverOptions && plan.spec.driverOptions[driver.name]) || {},
+            warn: (message) => console.warn('chart[' + driver.name + ']：' + message, element),
         });
 
+        entry.controller = adaptController(raw, driver.name, entry.rows);
+        element.dataset.chartDriver = driver.name;
         element.dataset.chartReady = 'true';
         syncEmpty(entry);
 

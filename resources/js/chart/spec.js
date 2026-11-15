@@ -12,7 +12,8 @@
  *   data-chart-theme="dark"
  *   data-chart-legend="false"
  *   data-chart-empty-cursor="true"  沒有資料時仍顯示游標（預設隱藏）
- *   data-chart-zoom-out-button="true"  顯示 amCharts 內建的還原縮放小按鈕（預設隱藏）
+ *   data-chart-driver="amcharts"   指定繪圖驅動（預設由 config／setDefaultChartDriver 決定）
+ *   data-chart-zoom-out-button="true"  amCharts 專屬：顯示內建還原縮放小按鈕（寫入 driverOptions.amcharts）
  *   data-chart-hook="name"
  */
 
@@ -59,6 +60,7 @@ export function parseSpec(dataset) {
     if (dataset.chartCursor) spec.cursor = dataset.chartCursor;
     if (dataset.chartTheme) spec.theme = dataset.chartTheme;
     if (dataset.chartHook) spec.hook = dataset.chartHook;
+    if (dataset.chartDriver) spec.driver = dataset.chartDriver;
     if (dataset.chartSync) spec.sync = dataset.chartSync;
     if (dataset.chartSource) spec.source = dataset.chartSource;
     if (dataset.chartLocale) spec.locale = dataset.chartLocale;
@@ -67,8 +69,13 @@ export function parseSpec(dataset) {
         spec.refresh = Number.parseFloat(dataset.chartRefresh) || 0;
     }
 
+    // amCharts 專屬的離散屬性：寫進 driverOptions.amcharts，不污染通用規格
     if (dataset.chartZoomOutButton !== undefined) {
-        spec.zoomOutButton = truthy(dataset.chartZoomOutButton, false);
+        spec.driverOptions = { ...(spec.driverOptions || {}) };
+        spec.driverOptions.amcharts = {
+            ...(spec.driverOptions.amcharts || {}),
+            zoomOutButton: truthy(dataset.chartZoomOutButton, false),
+        };
     }
 
     if (dataset.chartEmptyCursor !== undefined) {
@@ -103,7 +110,9 @@ export function normalizeSpec(input) {
     spec.zoom = { x: true, y: false, mode: 'select', wheel: false, ...(spec.zoom || {}) };
     spec.legend = spec.legend !== false;
     spec.emptyCursor = spec.emptyCursor === true;
-    spec.zoomOutButton = spec.zoomOutButton === true;
+    spec.driver = typeof spec.driver === 'string' && spec.driver ? spec.driver : '';
+    spec.driverOptions = spec.driverOptions && typeof spec.driverOptions === 'object' && !Array.isArray(spec.driverOptions)
+        ? spec.driverOptions : {};
     spec.refresh = Number.isFinite(spec.refresh) && spec.refresh > 0 ? spec.refresh : 0;
     spec.theme = spec.theme || 'animated';
     spec.export = spec.export && typeof spec.export === 'object' ? spec.export : null;

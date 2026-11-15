@@ -1666,14 +1666,21 @@
                 "cursorWhenEmpty",
                 "data",
                 "dateField",
+                "definePreset",
                 "donut",
+                "driver",
+                "driverName",
+                "driverOptions",
                 "emptyText",
                 "exportable",
+                "flushMacros",
+                "flushPresets",
                 "font",
                 "gantt",
                 "ganttOptions",
                 "getAttribute",
                 "getView",
+                "hasMacro",
                 "height",
                 "hidden",
                 "hook",
@@ -1684,20 +1691,26 @@
                 "legend",
                 "line",
                 "linker",
+                "macro",
                 "make",
                 "markBand",
                 "markDate",
                 "markLine",
                 "markPeriod",
+                "mixin",
+                "native",
                 "nodeType",
                 "numberFormat",
                 "palette",
                 "pie",
+                "preset",
                 "rawConfig",
                 "refresh",
                 "render",
                 "renderBlade",
                 "renderObject",
+                "requireSupport",
+                "resolvedDriver",
                 "resolvedRows",
                 "scatter",
                 "scrollbar",
@@ -1708,6 +1721,7 @@
                 "step",
                 "style",
                 "syncZoom",
+                "tapSpec",
                 "tasks",
                 "theme",
                 "time",
@@ -1715,8 +1729,11 @@
                 "toHtml",
                 "toView",
                 "type",
+                "unless",
+                "unsupported",
                 "view",
                 "visible",
+                "when",
                 "window",
                 "withViewData",
                 "withoutZoom",
@@ -4892,10 +4909,72 @@
                 ]
             },
             {
+                "name": "definePreset",
+                "static": true,
+                "return": "void",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "configure",
+                        "type": "Closure",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "donut",
                 "static": false,
                 "return": "static",
                 "parameters": []
+            },
+            {
+                "name": "driver",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "driverName",
+                "static": false,
+                "return": "string",
+                "parameters": []
+            },
+            {
+                "name": "driverOptions",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "driver",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "options",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
             },
             {
                 "name": "emptyText",
@@ -4943,6 +5022,18 @@
                 ]
             },
             {
+                "name": "flushMacros",
+                "static": true,
+                "return": null,
+                "parameters": []
+            },
+            {
+                "name": "flushPresets",
+                "static": true,
+                "return": "void",
+                "parameters": []
+            },
+            {
                 "name": "font",
                 "static": false,
                 "return": "static",
@@ -4986,6 +5077,20 @@
                     {
                         "name": "options",
                         "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "hasMacro",
+                "static": true,
+                "return": null,
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": null,
                         "optional": false,
                         "variadic": false,
                         "byReference": false
@@ -5054,6 +5159,27 @@
                 "static": false,
                 "return": "static",
                 "parameters": []
+            },
+            {
+                "name": "macro",
+                "static": true,
+                "return": null,
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "macro",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
             },
             {
                 "name": "make",
@@ -5236,6 +5362,42 @@
                 ]
             },
             {
+                "name": "mixin",
+                "static": true,
+                "return": null,
+                "parameters": [
+                    {
+                        "name": "mixin",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "replace",
+                        "type": null,
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "native",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "settings",
+                        "type": "array",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "numberFormat",
                 "static": false,
                 "return": "static",
@@ -5270,6 +5432,20 @@
                 "parameters": []
             },
             {
+                "name": "preset",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "rawConfig",
                 "static": false,
                 "return": "static",
@@ -5296,6 +5472,18 @@
                         "byReference": false
                     }
                 ]
+            },
+            {
+                "name": "requireSupport",
+                "static": false,
+                "return": "static",
+                "parameters": []
+            },
+            {
+                "name": "resolvedDriver",
+                "static": false,
+                "return": "App\\Component\\Chart\\Contracts\\ChartDriver",
+                "parameters": []
             },
             {
                 "name": "resolvedRows",
@@ -5417,6 +5605,20 @@
                 ]
             },
             {
+                "name": "tapSpec",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "tap",
+                        "type": "Closure",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "tasks",
                 "static": false,
                 "return": "static",
@@ -5506,6 +5708,74 @@
                         "optional": false,
                         "variadic": false,
                         "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "unless",
+                "static": false,
+                "return": null,
+                "parameters": [
+                    {
+                        "name": "value",
+                        "type": null,
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "callback",
+                        "type": "?callable",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "default",
+                        "type": "?callable",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
+                "name": "unsupported",
+                "static": false,
+                "return": "array",
+                "parameters": []
+            },
+            {
+                "name": "when",
+                "static": false,
+                "return": null,
+                "parameters": [
+                    {
+                        "name": "value",
+                        "type": null,
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "callback",
+                        "type": "?callable",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "default",
+                        "type": "?callable",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
                     }
                 ]
             },
@@ -11452,5 +11722,5 @@
             }
         ]
     },
-    "checksum": "706888cedddfdcf835652410ce3dc827202945b2e98d53fae4e331f7e8ea938d"
+    "checksum": "e24564428a6c9aed00f73c06bd918cd1fdd475cd631af4da6f47d6f0bd6a2b1e"
 }

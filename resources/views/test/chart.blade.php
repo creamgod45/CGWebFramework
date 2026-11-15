@@ -115,6 +115,24 @@
         ->markDate(now()->subDays(100), '改版', '#7c3aed')
         ->markPeriod(now()->subDays(60), now()->subDays(45), '促銷', '#f59e0b')
         ->height('360px') }}
+
+    {{-- 換驅動：同一份規格用 Chart.js 畫；驅動沒有的能力（Y2、同步、匯出 pdf）會降級而不是壞掉 --}}
+    <div class="grid gap-6 md:grid-cols-2">
+        {{ Chart::make('driver-chartjs')
+            ->driver('chartjs')->title('Chart.js 驅動', '同一份規格')
+            ->line()->dateField('date')
+            ->series(['revenue' => '營收'])
+            ->data($rows)->numberFormat('#,###')
+            ->exportable(['png', 'csv'], 'chartjs-demo')
+            ->height('320px') }}
+        {{ Chart::make('driver-chartjs-degrade')
+            ->driver('chartjs')->title('降級示範', 'Y2／pdf／scrollbar 不支援')
+            ->column()->categoryField('m')
+            ->series([ChartSeries::make('v', '訂單'), ChartSeries::make('w', '退貨')->y2()->type('line')])
+            ->data([['m' => '1月', 'v' => 12, 'w' => 2], ['m' => '2月', 'v' => 18, 'w' => 4], ['m' => '3月', 'v' => 9, 'w' => 1]])
+            ->exportable(['png', 'pdf'])->scrollbar()
+            ->height('320px') }}
+    </div>
 </main>
 </body>
 </html>

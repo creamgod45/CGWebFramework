@@ -17,6 +17,18 @@ return [
      */
     'extensions' => [],
 
+    /*
+     * Chart drivers. 'driver' is the default for every Chart that does not call
+     * ->driver(); 'drivers' registers extra ChartDriver classes by name
+     * (the matching frontend driver is registered with registerChartDriver()).
+     *
+     * 'drivers' => ['echarts' => App\Chart\EChartsDriver::class],
+     */
+    'chart' => [
+        'driver' => env('CG_CHART_DRIVER', 'amcharts'),
+        'drivers' => [],
+    ],
+
     /* The integrated catalog is a developer surface and returns 404 when off. */
     'showcase' => [
         'enabled' => (bool) env('CG_COMPONENT_SHOWCASE', env('APP_DEBUG', false)),

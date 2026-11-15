@@ -1,4 +1,4 @@
-# Chart 元件（amCharts 5）
+# Chart 元件（驅動式：預設 amCharts 5，內建 Chart.js，可自行擴充）
 
 `App\Component\Chart\Chart` 把 amCharts 5 包成 CG Component。核心原則：**每個能力都是屬性**。
 fluent API 只是在組一份規格，輸出成根節點的 `data-chart`（JSON）與離散 `data-chart-*` 屬性；
@@ -68,7 +68,8 @@ Chart::make('sales')
 | 日期／週期／粒度 | `dateField()` `time()` | `data-chart-range` 按鈕 |
 | 匯出 | `exportable()` | `data-chart-export` 按鈕 |
 | 動態／定時更新 | `source()` `refresh()` `window()` | `data-chart-source` `data-chart-refresh` |
-| 原生 amCharts | `rawConfig()` `amchart()` `hook()` | spec.raw／merge／`data-chart-hook` |
+| 驅動 | `driver()` `driverOptions()` `native()` `requireSupport()` | `data-chart-driver` `spec.driverOptions` |
+| 原生 amCharts | `rawConfig()` `amchart()` `hook()` | `driverOptions.amcharts.raw／merge`、`data-chart-hook` |
 | 無資料／標題 | `emptyText()` `title()` `cursorWhenEmpty()` | `[data-chart-empty]` `data-chart-empty-cursor` |
 | 參考線／區間 | `markLine()` `markBand()` `markDate()` `markPeriod()` | spec.marks |
 | 樣式與字型 | `theme()` `palette()` `style()` `font()` | `data-chart-theme` |
@@ -91,9 +92,55 @@ public function load(array $args): LinkerResponse
 
 `refresh()` 在分頁隱藏時暫停；元件移出 DOM 時自動 dispose。
 
+## 驅動與擴充（框架標準介面）
+
+規格是中立的，畫圖由「驅動」負責。同一份規格換一行就能換圖表庫：
+
+```php
+Chart::make('sales')->driver('chartjs')->line()->dateField('date')->series([...]);
+```
+
+預設驅動在 `config/cg-components.php` 的 `chart.driver`（`CG_CHART_DRIVER`）。純 HTML 用 `data-chart-driver="chartjs"`。
+
+**分層**：規格（`spec.js`／`Chart::spec()`）→ 綁定（`index.js`：Linker、同步、工具列）→ 驅動（`drivers/*`）。綁定層只認識 controller，不認識任何圖表庫。
+
+**能力（capabilities）**：驅動宣告自己支援什麼（`type:line`、`zoom`、`axes:y2`、`export:png`…，完整詞彙見 `ChartCapabilities::KNOWN`）。
+規格需要的能力由 `ChartCapabilities::required()` 推導（JS 的 `requiredCapabilities()` 同一套規則，兩邊用 `tests/Fixtures/chart-capabilities.json` 驗證）。驅動沒有的能力：
+
+- 前端：安全降級（拿掉 Y2、改 `cursor: cross`、移除不支援的匯出格式…）並在 console 警告；圖表**類型**不支援則顯示訊息而不畫錯圖。
+- 伺服器：`$chart->unsupported()` 列出缺少的能力；`->requireSupport()` 直接丟例外。
+
+**中立語法**：數字格式用 `#,###.##`／`#.#%`／`$#,###`；tooltip 用 `{name} {category} {date} {value}`；各驅動自行轉譯。
+驅動專屬的東西放 `driverOptions('<driver>', [...])`（`amcharts`：`raw`／`merge`／`zoomOutButton`；`chartjs`：`merge`），不會污染通用規格，也不會被套到別的驅動。`native([...])` 是「目前驅動的原生設定」捷徑。
+
+### 寫自己的驅動（以 ECharts 為例）
+
+1. `resources/js/chart/drivers/echarts/driver.json`：`{ "name": "echarts", "capabilities": ["type:line", "zoom", "export:png"] }`（前後端共用的單一事實來源）。
+2. 前端 `engine.js` 輸出 `mount(element, spec, rows, ctx)`，回傳 controller（必要：`range` `applyRange` `setRows` `hasData` `dispose`；選用：`appendRows` `preset` `resetZoom` `granularity` `exportAs`，缺的由 `adaptController()` 補安全預設）。
+   `ctx` 有 `hook`、`onRange(range)`、`options`（`driverOptions.echarts`）、`warn()`。複製 `drivers/chartjs/engine.js` 當起點。
+3. 註冊：`registerChartDriver({ ...manifest, load: () => import('./engine.js') })`。
+4. PHP：繼承 `ManifestDriver` 回傳 manifest 路徑，再 `app(ChartDriverManager::class)->extend('echarts', fn () => new EChartsDriver)`（或填 `config('cg-components.chart.drivers')`）。
+
+### 擴充點
+
+| 想做的事 | 用 |
+| --- | --- |
+| 加一個自己的 fluent 方法 | `Chart::macro('revenue', fn () => $this->line()->…)`、`ChartSeries::macro()` |
+| 一組設定重複使用 | `Chart::definePreset('dashboard', fn (Chart $c) => …)` → `->preset('dashboard')` |
+| 條件式設定 | `->when($cond, fn …)`／`->unless()` |
+| 改最終規格 | `->tapSpec(fn (array $spec) => …)` |
+| 新驅動 | `ChartDriverManager::extend()` + `registerChartDriver()` |
+| 前端逃生口 | `registerChartHook()`／`->hook()` |
+
+### 測試
+
+- PHP：`ChartAssert::for($chartOrHtml)->driver('chartjs')->type('column')->hasSeries('v', axis: 2)->requires('axes:y2')->supportedByDriver()`；`ChartDriverContract::violations($driver)` 為空代表符合標準介面。
+- JS（沒有測試框架相依，瀏覽器 console 也能跑）：`runDriverContract(descriptor, { makeElement })` 對任何驅動跑同一套契約；`drivers/memory` 是不畫圖的測試替身，搭配 `assertChart(controller).type('line').rows(3).called('applyRange')`。
+- 內建 amCharts 與 Chart.js 都在真實瀏覽器（Chrome）通過契約。
+
 ## 原生 amCharts（零學習成本）
 
-- `rawConfig([...])`：JsonParser 格式（見 `node_modules/@amcharts/amcharts5/docs/references/json.md`）。
+- `rawConfig([...])`（等同 `driverOptions('amcharts', ['raw' => …])`）：JsonParser 格式（見 `node_modules/@amcharts/amcharts5/docs/references/json.md`）。
   config 的 `refs` 中名為 `data` 的那組由元件資料列取代；工具列、匯出、縮放同步仍由元件負責。
 - `amchart(['chart' => [...], 'xAxis' => [...], 'yAxis' => [...], 'yAxis2' => [...], 'cursor' => [...], 'series' => ['revenue' => [...]]])`：
   把原生 settings 合併進元件產生的物件。`{"type":"Color","value":"#f00"}` / `{"type":"Percent","value":50}` 會還原成 amCharts 物件。
@@ -112,5 +159,6 @@ amCharts 5 預設為免費授權（圖表左下角顯示 amCharts 標誌）。�
 ## 已知限制
 
 - 橫向 `bar` 不支援時間軸與 Y2。
+- Chart.js 驅動目前不支援：gantt／raw、scrollbar、marks、granularity、labels、svg／pdf／xlsx／print 匯出（會降級並警告，見上方「驅動與擴充」）。
 - 甘特圖的編輯結果目前只在前端；要回存請用 `hook()` 監聽 `chart.series.data` 後呼叫 Linker。
 - `segment`／`multi` 比對面板需要 `dateField` 或 `categoryField` 的 XY 圖。

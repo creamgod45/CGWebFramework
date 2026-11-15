@@ -25,6 +25,9 @@ export default defineConfig({
     // 才重新打包依賴而讓第一張圖載入失敗（504 Outdated Optimize Dep）。
     optimizeDeps: {
         include: [
+            'chart.js',
+            'chartjs-adapter-date-fns',
+            'chartjs-plugin-zoom',
             '@amcharts/amcharts5',
             '@amcharts/amcharts5/xy',
             '@amcharts/amcharts5/percent',

@@ -9,7 +9,7 @@ import * as am5xy from '@amcharts/amcharts5/xy';
 import * as am5percent from '@amcharts/amcharts5/percent';
 import {
     clampRange, declutter, hasData, mergeSettings, presetBounds, revive, safeKeys, sameRange,
-} from './spec.js';
+} from '../../spec.js';
 
 const THEMES = {
     animated: () => import('@amcharts/amcharts5/themes/Animated'),
@@ -738,12 +738,35 @@ async function createExporting(ctx, rows) {
     return exporting.Exporting.new(root, settings);
 }
 
+/**
+ * 中立 tooltip 範本 → amCharts 佔位語法。
+ * 中立：{name} {category} {date} {value}；舊的 amCharts 寫法（{valueY}…）原樣放行。
+ */
+export function neutralTooltip(template, type) {
+    const field = type === 'bar' ? 'valueX' : 'valueY';
+
+    return String(template)
+        .replaceAll('{value}', '{' + field + '}')
+        .replaceAll('{date}', '{dateX}');
+}
+
 /* 對外介面 ------------------------------------------------------------ */
 
 /**
  * @returns 控制器：dispose / setRows / appendRows / getRange / applyRange / preset / granularity / exportAs
  */
-export async function mount(element, spec, rows, options = {}) {
+export async function mount(element, inputSpec, rows, options = {}) {
+    // 通用規格 → amCharts 專屬設定：只有這個驅動認識 raw／merge／zoomOutButton
+    const own = (inputSpec.driverOptions && inputSpec.driverOptions.amcharts) || {};
+    const spec = {
+        ...inputSpec,
+        raw: own.raw ?? inputSpec.raw,
+        merge: own.merge ?? inputSpec.merge,
+        zoomOutButton: own.zoomOutButton === true,
+        series: (inputSpec.series || []).map((item) => (item.tooltip
+            ? { ...item, tooltip: neutralTooltip(item.tooltip, inputSpec.type) }
+            : item)),
+    };
     const canvas = element.querySelector('[data-chart-canvas]');
 
     if (!canvas) {
@@ -930,7 +953,7 @@ export async function mount(element, spec, rows, options = {}) {
         },
 
         async exportAs(format) {
-            if (!exporting) return;
+            if (!exporting) throw new Error('Export is not enabled for this chart');
 
             await withoutChrome(ctx, () => (format === 'print' ? exporting.print() : exporting.download(format)));
         },

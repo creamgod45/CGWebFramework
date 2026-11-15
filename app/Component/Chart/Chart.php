@@ -4,15 +4,21 @@ namespace App\Component\Chart;
 
 use App\Component\Component;
 use Carbon\CarbonInterface;
+use App\Component\Chart\Contracts\ChartDriver;
 use Closure;
 use DateTimeInterface;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Support\Traits\Conditionable;
+use Illuminate\Support\Traits\Macroable;
 use InvalidArgumentException;
 
 /**
- * 圖表元件（amCharts 5）。
+ * 圖表元件。繪圖由「驅動」負責（預設 amCharts 5，內建 Chart.js，可自行擴充；見 ChartDriver）。
+ *
+ * 擴充：Macroable（Chart::macro()）、Conditionable（when／unless）、命名預設（Chart::preset()）、
+ * 單一實例的 tapSpec()，以及 ChartDriverManager::extend() 註冊整個新驅動。
  *
  * 設計原則：每個能力都是「屬性」。fluent API 只是在組一份規格，最後輸出成
  * 根節點的 data-chart（JSON）與離散 data-chart-* 屬性；前端只讀屬性，
@@ -32,6 +38,9 @@ use InvalidArgumentException;
  */
 class Chart extends Component
 {
+    use Conditionable;
+    use Macroable;
+
     public const TYPES = ['line', 'area', 'step', 'column', 'bar', 'scatter', 'pie', 'donut', 'gantt', 'raw'];
 
     public const CURSORS = ['none', 'cross', 'horizontal', 'vertical', 'segment', 'multi'];
@@ -87,8 +96,6 @@ class Chart extends Component
 
     protected bool $emptyCursor = false;
 
-    protected bool $zoomOutButton = false;
-
     /** @var array<string, mixed> */
     protected array $zoom = ['x' => true, 'y' => false, 'mode' => 'select', 'wheel' => false];
 
@@ -123,11 +130,16 @@ class Chart extends Component
 
     protected ?string $hook = null;
 
-    /** @var array<string, mixed>|null */
-    protected ?array $raw = null;
+    protected ?string $driver = null;
 
-    /** @var array<string, mixed> */
-    protected array $merge = [];
+    /** @var array<string, array<string, mixed>> 以驅動名稱分組：['amcharts' => ['raw' => …], 'chartjs' => […]] */
+    protected array $driverOptions = [];
+
+    /** @var list<Closure(array<string, mixed>): array<string, mixed>> */
+    protected array $specTaps = [];
+
+    /** @var array<string, Closure(static): mixed> */
+    protected static array $presets = [];
 
     /** @var array<string, mixed> */
     protected array $gantt = [];
@@ -338,7 +350,7 @@ class Chart extends Component
         return $this;
     }
 
-    /** 全圖數字格式（amCharts 格式字串，例如 "#,###.##"）；個別軸用 axis(format:) 覆寫。 */
+    /** 全圖數字格式（中立語法，例如 "#,###.##"、"#.#%"、"$#,###"；各驅動自行轉譯）；個別軸用 axis(format:) 覆寫。 */
     public function numberFormat(string $format): static
     {
         if (! preg_match('/^[#0,.\s%$¥€£a-zA-Z\x{4e00}-\x{9fff}\[\]\/-]{1,40}$/u', $format)) {
@@ -486,13 +498,12 @@ class Chart extends Component
     }
 
     /**
-     * 顯示 amCharts 內建的藍色圓形還原縮放按鈕。預設隱藏，用工具列的 Reset zoom 還原。
+     * 【amCharts 專屬】顯示內建的藍色圓形還原縮放按鈕。預設隱藏，用工具列的 Reset zoom 還原。
+     * 等同 driverOptions('amcharts', ['zoomOutButton' => true])。
      */
     public function zoomOutButton(bool $show = true): static
     {
-        $this->zoomOutButton = $show;
-
-        return $this;
+        return $this->driverOptions('amcharts', ['zoomOutButton' => $show]);
     }
 
     /**
@@ -682,10 +693,113 @@ class Chart extends Component
         return $this;
     }
 
-    /* 原生 amCharts ------------------------------------------------------ */
+    /* 驅動 ------------------------------------------------------------- */
 
     /**
-     * 直接使用 amCharts 5 JSON config（JsonParser 格式），免學習／免遷移。
+     * 選擇繪圖驅動（預設見 config cg-components.chart.driver）。
+     * 規格裡不支援的能力會在前端安全降級；要在伺服器端就擋下請用 requireSupport()。
+     */
+    public function driver(string $name): static
+    {
+        $this->driver = $this->token($name, 'Chart driver');
+
+        return $this;
+    }
+
+    public function driverName(): string
+    {
+        return $this->driver ?? app(ChartDriverManager::class)->default();
+    }
+
+    public function resolvedDriver(): ChartDriver
+    {
+        return app(ChartDriverManager::class)->get($this->driverName());
+    }
+
+    /**
+     * 驅動專屬選項（遞迴合併）。通用規格以外的東西都放這裡，例如
+     * driverOptions('chartjs', ['merge' => ['options' => […]]])。
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function driverOptions(string $driver, array $options): static
+    {
+        $this->driverOptions[$driver] = array_replace_recursive($this->driverOptions[$driver] ?? [], $options);
+
+        return $this;
+    }
+
+    /**
+     * 目前驅動的原生設定合併（amCharts：chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}；
+     * Chart.js：直接深度合併進 config）。換驅動時這些設定不會跟著套用到別的驅動。
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function native(array $settings): static
+    {
+        return $this->driverOptions($this->driverName(), ['merge' => $settings]);
+    }
+
+    /** 規格需要、但目前驅動沒有的能力（空陣列＝完整支援）。 */
+    public function unsupported(): array
+    {
+        return ChartCapabilities::missing($this->spec(), $this->resolvedDriver()->capabilities(), $this->driverName());
+    }
+
+    /** 嚴格模式：驅動缺任何一項能力就丟例外，而不是讓前端靜默降級。 */
+    public function requireSupport(): static
+    {
+        $missing = $this->unsupported();
+
+        if ($missing !== []) {
+            throw new InvalidArgumentException(
+                "Chart driver [{$this->driverName()}] 不支援：".implode('、', $missing).'。'
+            );
+        }
+
+        return $this;
+    }
+
+    /**
+     * 對最終規格做最後修改（單一實例的擴充點）。Closure 收到規格陣列、回傳規格陣列。
+     *
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $tap
+     */
+    public function tapSpec(Closure $tap): static
+    {
+        $this->specTaps[] = $tap;
+
+        return $this;
+    }
+
+    /**
+     * 註冊命名預設，之後 ->preset('dashboard') 一行套用整組設定。
+     *
+     * @param  Closure(static): mixed  $configure
+     */
+    public static function definePreset(string $name, Closure $configure): void
+    {
+        static::$presets[$name] = $configure;
+    }
+
+    public function preset(string $name): static
+    {
+        if (! isset(static::$presets[$name])) {
+            throw new InvalidArgumentException("Chart preset [{$name}] 未定義（Chart::definePreset）。");
+        }
+
+        (static::$presets[$name])($this);
+
+        return $this;
+    }
+
+    public static function flushPresets(): void
+    {
+        static::$presets = [];
+    }
+
+    /**
+     * 【amCharts 專屬】直接使用 amCharts 5 JSON config（JsonParser 格式），免學習／免遷移。
      * 元件仍然負責資料載入、工具列、縮放同步、匯出與更新；
      * rows 會自動寫入 config 中 ref 名稱為 "data" 的資料。
      *
@@ -698,22 +812,21 @@ class Chart extends Component
         }
 
         $this->type = 'raw';
-        $this->raw = $config;
+        $this->driver ??= 'amcharts';
 
-        return $this;
+        return $this->driverOptions('amcharts', ['raw' => $config]);
     }
 
     /**
-     * 原生設定合併：key 為 chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}，
+     * 【amCharts 專屬】原生設定合併：key 為 chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}，
      * 值就是 amCharts .new(root, { … }) 的 settings。Color／Percent 用 {"type":"Color","value":"#f00"}。
+     * 等同 driverOptions('amcharts', ['merge' => …])。
      *
      * @param  array<string, array<string, mixed>>  $settings
      */
     public function amchart(array $settings): static
     {
-        $this->merge = array_replace_recursive($this->merge, $settings);
-
-        return $this;
+        return $this->driverOptions('amcharts', ['merge' => $settings]);
     }
 
     /**
@@ -806,7 +919,6 @@ class Chart extends Component
             'time' => $this->dateField === null ? null : $time,
             'cursor' => $this->cursor,
             'emptyCursor' => $this->emptyCursor,
-            'zoomOutButton' => $this->zoomOutButton,
             'zoom' => $this->zoom,
             'sync' => $this->sync,
             'syncCall' => $this->syncCall,
@@ -821,15 +933,35 @@ class Chart extends Component
             'palette' => $this->palette ?: null,
             'style' => $this->style ?: null,
             'hook' => $this->hook,
-            'raw' => $this->raw,
-            'merge' => $this->merge ?: null,
+            'driver' => $this->driverName(),
+            'driverOptions' => $this->driverOptionsForSpec(),
             'marks' => $this->marks ?: null,
             'numberFormat' => $this->numberFormat,
             'gantt' => $this->type === 'gantt' ? $this->ganttSpec() : null,
             'locale' => $this->chartLocale(),
         ];
 
-        return array_filter($spec, static fn (mixed $value): bool => $value !== null);
+        $spec = array_filter($spec, static fn (mixed $value): bool => $value !== null);
+
+        foreach ($this->specTaps as $tap) {
+            $spec = $tap($spec);
+        }
+
+        return $spec;
+    }
+
+    /** @return array<string, array<string, mixed>>|null */
+    private function driverOptionsForSpec(): ?array
+    {
+        $options = $this->driverOptions;
+        $name = $this->driverName();
+        $defaults = $this->resolvedDriver()->defaults();
+
+        if ($defaults !== []) {
+            $options[$name] = array_replace_recursive($defaults, $options[$name] ?? []);
+        }
+
+        return $options === [] ? null : $options;
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -895,6 +1027,12 @@ class Chart extends Component
 
     private function assertConsistent(): void
     {
+        $problems = $this->resolvedDriver()->validate($this->spec());
+
+        if ($problems !== []) {
+            throw new InvalidArgumentException(implode(' ', $problems));
+        }
+
         $pie = in_array($this->type, ['pie', 'donut'], true);
 
         if ($this->type === 'gantt') {
