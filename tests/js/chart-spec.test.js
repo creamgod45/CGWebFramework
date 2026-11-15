@@ -143,3 +143,9 @@ test('emptyCursor is off by default and can be switched on by attribute or spec'
     assert.equal(parseSpec({ chartEmptyCursor: 'true' }).emptyCursor, true);
     assert.equal(parseSpec({ chart: JSON.stringify({ emptyCursor: true }), chartEmptyCursor: 'false' }).emptyCursor, false);
 });
+
+test('zoomOutButton is hidden by default and opt-in by attribute or spec', () => {
+    assert.equal(normalizeSpec({}).zoomOutButton, false);
+    assert.equal(normalizeSpec({ zoomOutButton: true }).zoomOutButton, true);
+    assert.equal(parseSpec({ chartZoomOutButton: 'true' }).zoomOutButton, true);
+});

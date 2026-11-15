@@ -87,6 +87,8 @@ class Chart extends Component
 
     protected bool $emptyCursor = false;
 
+    protected bool $zoomOutButton = false;
+
     /** @var array<string, mixed> */
     protected array $zoom = ['x' => true, 'y' => false, 'mode' => 'select', 'wheel' => false];
 
@@ -484,6 +486,16 @@ class Chart extends Component
     }
 
     /**
+     * 顯示 amCharts 內建的藍色圓形還原縮放按鈕。預設隱藏，用工具列的 Reset zoom 還原。
+     */
+    public function zoomOutButton(bool $show = true): static
+    {
+        $this->zoomOutButton = $show;
+
+        return $this;
+    }
+
+    /**
      * 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避免捲動頁面時
      * 被圖表劫持），要開請傳 wheel: true。
      */
@@ -794,6 +806,7 @@ class Chart extends Component
             'time' => $this->dateField === null ? null : $time,
             'cursor' => $this->cursor,
             'emptyCursor' => $this->emptyCursor,
+            'zoomOutButton' => $this->zoomOutButton,
             'zoom' => $this->zoom,
             'sync' => $this->sync,
             'syncCall' => $this->syncCall,

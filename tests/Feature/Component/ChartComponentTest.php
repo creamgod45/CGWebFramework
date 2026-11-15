@@ -220,3 +220,10 @@ it('hides the cursor on an empty chart unless asked to keep it', function () {
         ->and($spec($base()->cursorWhenEmpty())['emptyCursor'])->toBeTrue()
         ->and($spec($base()->cursorWhenEmpty(false))['emptyCursor'])->toBeFalse();
 });
+
+it('hides the built-in zoom-out button unless asked to show it', function () {
+    $base = fn () => Chart::make('z')->categoryField('l')->series(['v']);
+
+    expect(chartSpecFrom($base()->toHtml())['zoomOutButton'])->toBeFalse()
+        ->and(chartSpecFrom($base()->zoomOutButton()->toHtml())['zoomOutButton'])->toBeTrue();
+});

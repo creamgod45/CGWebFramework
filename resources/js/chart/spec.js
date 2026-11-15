@@ -12,6 +12,7 @@
  *   data-chart-theme="dark"
  *   data-chart-legend="false"
  *   data-chart-empty-cursor="true"  沒有資料時仍顯示游標（預設隱藏）
+ *   data-chart-zoom-out-button="true"  顯示 amCharts 內建的還原縮放小按鈕（預設隱藏）
  *   data-chart-hook="name"
  */
 
@@ -66,6 +67,10 @@ export function parseSpec(dataset) {
         spec.refresh = Number.parseFloat(dataset.chartRefresh) || 0;
     }
 
+    if (dataset.chartZoomOutButton !== undefined) {
+        spec.zoomOutButton = truthy(dataset.chartZoomOutButton, false);
+    }
+
     if (dataset.chartEmptyCursor !== undefined) {
         spec.emptyCursor = truthy(dataset.chartEmptyCursor, false);
     }
@@ -98,6 +103,7 @@ export function normalizeSpec(input) {
     spec.zoom = { x: true, y: false, mode: 'select', wheel: false, ...(spec.zoom || {}) };
     spec.legend = spec.legend !== false;
     spec.emptyCursor = spec.emptyCursor === true;
+    spec.zoomOutButton = spec.zoomOutButton === true;
     spec.refresh = Number.isFinite(spec.refresh) && spec.refresh > 0 ? spec.refresh : 0;
     spec.theme = spec.theme || 'animated';
     spec.export = spec.export && typeof spec.export === 'object' ? spec.export : null;

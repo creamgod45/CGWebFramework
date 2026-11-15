@@ -1720,7 +1720,8 @@
                 "window",
                 "withViewData",
                 "withoutZoom",
-                "zoom"
+                "zoom",
+                "zoomOutButton"
             ]
         },
         "item-list": {
@@ -5564,6 +5565,21 @@
                         "variadic": false,
                         "byReference": false,
                         "default": false
+                    }
+                ]
+            },
+            {
+                "name": "zoomOutButton",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "show",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
                     }
                 ]
             }
@@ -11436,5 +11452,5 @@
             }
         ]
     },
-    "checksum": "1b6222fefef30d6c1c467592ce0557f306c1b7660814d5cecf1b4918404d775b"
+    "checksum": "706888cedddfdcf835652410ce3dc827202945b2e98d53fae4e331f7e8ea938d"
 }

@@ -373,6 +373,7 @@ function buildXY(ctx, rows) {
 
     applyMarks(ctx);
     wireCursor(ctx);
+    hideZoomOutButton(ctx);
 
     if (spec.scrollbar?.x && !horizontal) {
         chart.set('scrollbarX', am5.Scrollbar.new(root, { orientation: 'horizontal', height: 14 }));
@@ -393,6 +394,17 @@ function buildXY(ctx, rows) {
 }
 
 /* 游標與比對面板 ------------------------------------------------------ */
+
+/**
+ * amCharts 內建的藍色圓形「還原縮放」按鈕預設隱藏：工具列已有 Reset zoom，
+ * 小按鈕畫在 canvas 內、會和游標提示重疊，而且不是每個瀏覽器都點得到。
+ * spec.zoomOutButton 為 true 時保留。
+ */
+function hideZoomOutButton(ctx) {
+    if (!ctx.spec.zoomOutButton) {
+        ctx.chart?.zoomOutButton?.set('forceHidden', true);
+    }
+}
 
 function wireCursor(ctx) {
     const { root, chart, spec, element } = ctx;
@@ -682,13 +694,15 @@ async function withoutChrome(ctx, task) {
     const { chart } = ctx;
     const items = [chart?.zoomOutButton, chart?.get?.('scrollbarX'), chart?.get?.('scrollbarY')].filter(Boolean);
 
+    const before = items.map((item) => item.get('forceHidden', false));
+
     items.forEach((item) => item.set('forceHidden', true));
     await new Promise((resolve) => setTimeout(resolve, 120));
 
     try {
         return await task();
     } finally {
-        items.forEach((item) => item.set('forceHidden', false));
+        items.forEach((item, index) => item.set('forceHidden', before[index]));
     }
 }
 

@@ -53,6 +53,9 @@ Chart::make('sales')
 沒有資料時**游標預設隱藏**（否則 Y 軸會出現 NaN、X 軸出現空的指標）。想保留就加 `->cursorWhenEmpty()`，
 純 HTML 用 `data-chart-empty-cursor="true"`；資料進來後游標會自動恢復。
 
+**還原縮放**：amCharts 內建的藍色圓形小按鈕預設隱藏，請用工具列的「Reset zoom」。
+想要小按鈕就加 `->zoomOutButton()`（純 HTML：`data-chart-zoom-out-button="true"`）。
+
 ## 能力對照
 
 | 需求 | API | 屬性 |
