@@ -95,6 +95,25 @@
         ->exportable(['png'])
         ->data([['city' => '台北', 'sales' => 120], ['city' => '台中', 'sales' => 86], ['city' => '高雄', 'sales' => 64]])
         ->height('280px') }}
+
+    {{-- 沒資料：預設顯示「無資料」，也可自訂文字 --}}
+    <div class="grid gap-6 md:grid-cols-2">
+        {{ Chart::make('empty-default')->title('預設無資料')->column()->categoryField('m')->series(['v' => '訂單'])->height('220px') }}
+        {{ Chart::make('empty-custom')->title('自訂無資料')->donut()->categoryField('m')->series(['v' => '訂單'])->data([])->emptyText('本月沒有訂單', '換個日期範圍試試')->height('220px') }}
+    </div>
+
+    {{-- 參考線／區間／時間標記：不用寫 amCharts JSON --}}
+    {{ Chart::make('marks')
+        ->title('標記範例', '目標線、正常區間、事件日期、活動期間')
+        ->line()->dateField('date')
+        ->series(['revenue' => '營收'])
+        ->data($rows)
+        ->numberFormat('#,###')
+        ->markBand(1000, 1400, '正常範圍', '#16a34a')
+        ->markLine(1600, '目標', '#dc2626')
+        ->markDate(now()->subDays(100), '改版', '#7c3aed')
+        ->markPeriod(now()->subDays(60), now()->subDays(45), '促銷', '#f59e0b')
+        ->height('360px') }}
 </main>
 </body>
 </html>

@@ -12,6 +12,15 @@
          style="--cg-chart-height: {{ $height }};{{ $cssVars }}"
          {!! $component->interactionAttributes() !!}>
 
+    @if($title)
+        <header class="cg-chart__header">
+            <h3 class="cg-chart__title">{{ $title }}</h3>
+            @if($subtitle)
+                <p class="cg-chart__subtitle">{{ $subtitle }}</p>
+            @endif
+        </header>
+    @endif
+
     @if(count($ranges) || count($granularity) || count($exportFormats) || $canRefresh)
         <div class="cg-chart__toolbar" role="toolbar" aria-label="{{ __('Chart tools') }}">
             @if(count($ranges))
@@ -55,7 +64,19 @@
         </div>
     @endif
 
-    <div class="cg-chart__canvas" data-chart-canvas></div>
+    <div class="cg-chart__stage">
+        <div class="cg-chart__canvas" data-chart-canvas></div>
+
+        @if($showsEmpty)
+            {{-- 沒有可畫資料時由 JS 顯示；純 HTML 也可以自己放一個 [data-chart-empty] --}}
+            <div class="cg-chart__empty" data-chart-empty role="status" @if($emptyHidden) hidden @endif>
+                <strong>{{ $emptyText }}</strong>
+                @if($emptyHint)
+                    <span>{{ $emptyHint }}</span>
+                @endif
+            </div>
+        @endif
+    </div>
 
     @if($hasReadout)
         <div class="cg-chart__readout" data-chart-readout aria-live="polite"></div>

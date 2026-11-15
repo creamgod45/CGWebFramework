@@ -1666,6 +1666,7 @@
                 "data",
                 "dateField",
                 "donut",
+                "emptyText",
                 "exportable",
                 "font",
                 "gantt",
@@ -1683,7 +1684,12 @@
                 "line",
                 "linker",
                 "make",
+                "markBand",
+                "markDate",
+                "markLine",
+                "markPeriod",
                 "nodeType",
+                "numberFormat",
                 "palette",
                 "pie",
                 "rawConfig",
@@ -1704,6 +1710,7 @@
                 "tasks",
                 "theme",
                 "time",
+                "title",
                 "toHtml",
                 "toView",
                 "type",
@@ -4830,7 +4837,7 @@
                 "parameters": [
                     {
                         "name": "rows",
-                        "type": "Closure|array",
+                        "type": "Traversable|Illuminate\\Contracts\\Support\\Arrayable|Closure|array",
                         "optional": false,
                         "variadic": false,
                         "byReference": false
@@ -4872,6 +4879,28 @@
                 "static": false,
                 "return": "static",
                 "parameters": []
+            },
+            {
+                "name": "emptyText",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "text",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "hint",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
             },
             {
                 "name": "exportable",
@@ -5016,6 +5045,186 @@
                 "parameters": [
                     {
                         "name": "name",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "markBand",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "from",
+                        "type": "int|float",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "to",
+                        "type": "int|float",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "color",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "axis",
+                        "type": "int",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": 1
+                    }
+                ]
+            },
+            {
+                "name": "markDate",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "date",
+                        "type": "mixed",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "color",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "dashed",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "markLine",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "value",
+                        "type": "int|float",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "color",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "axis",
+                        "type": "int",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": 1
+                    },
+                    {
+                        "name": "dashed",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "markPeriod",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "from",
+                        "type": "mixed",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "to",
+                        "type": "mixed",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    },
+                    {
+                        "name": "color",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
+                "name": "numberFormat",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "format",
                         "type": "string",
                         "optional": false,
                         "variadic": false,
@@ -5248,6 +5457,28 @@
                 ]
             },
             {
+                "name": "title",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "title",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "subtitle",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": null
+                    }
+                ]
+            },
+            {
                 "name": "type",
                 "static": false,
                 "return": "static",
@@ -5309,6 +5540,14 @@
                         "variadic": false,
                         "byReference": false,
                         "default": "select"
+                    },
+                    {
+                        "name": "wheel",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": false
                     }
                 ]
             }
@@ -11181,5 +11420,5 @@
             }
         ]
     },
-    "checksum": "6134f8e1c04eb74bf5073a0ff0d72c6f984e1f25d0c0f0dafc9d240df0d37b80"
+    "checksum": "29b63633c393efd01172d81608103b4dcbd03852223d38904898699ae06e470d"
 }

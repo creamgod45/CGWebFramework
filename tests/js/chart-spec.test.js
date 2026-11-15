@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    appendRows, clampRange, declutter, extractPayload, mergeSettings, parseSpec, presetBounds, revive, sameRange,
+    appendRows, clampRange, declutter, extractPayload, hasData, mergeSettings, normalizeSpec, parseSpec, presetBounds, revive, sameRange,
 } from '../../resources/js/chart/spec.js';
 
 test('discrete attributes override the JSON spec so plain HTML can use every trait', () => {
@@ -117,4 +117,22 @@ test('extractPayload accepts rows, chart-scoped payloads and bare arrays', () =>
 test('rolling window keeps the newest points', () => {
     assert.deepEqual(appendRows([1, 2, 3], [4, 5], 4), [2, 3, 4, 5]);
     assert.deepEqual(appendRows([1], [2], 0), [1, 2]);
+});
+
+test('hasData treats no rows, empty rows and all-null values as empty', () => {
+    const spec = { series: [{ key: 'a' }, { key: 'b' }] };
+
+    assert.equal(hasData([], spec), false);
+    assert.equal(hasData(undefined, spec), false);
+    assert.equal(hasData([{ a: null, b: '' }, { a: undefined }], spec), false);
+    assert.equal(hasData([{ a: null, b: 0 }], spec), true);
+    assert.equal(hasData([{ a: '12.5' }], spec), true);
+    assert.equal(hasData([{ x: 1 }], { series: [] }), true);
+});
+
+test('normalizeSpec keeps only known mark kinds', () => {
+    const spec = normalizeSpec({ marks: [{ kind: 'line', value: 1 }, { kind: 'evil' }, null, { kind: 'period', from: 1, to: 2 }] });
+
+    assert.deepEqual(spec.marks.map((mark) => mark.kind), ['line', 'period']);
+    assert.deepEqual(normalizeSpec({}).marks, []);
 });

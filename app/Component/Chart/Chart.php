@@ -6,6 +6,7 @@ use App\Component\Component;
 use Carbon\CarbonInterface;
 use Closure;
 use DateTimeInterface;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -65,6 +66,19 @@ class Chart extends Component
 
     /** @var array<int, array<string, mixed>>|Closure */
     protected array|Closure $rows = [];
+
+    protected ?string $title = null;
+
+    protected ?string $subtitle = null;
+
+    protected ?string $emptyText = null;
+
+    protected ?string $emptyHint = null;
+
+    protected ?string $numberFormat = null;
+
+    /** @var list<array<string, mixed>> */
+    protected array $marks = [];
 
     /** @var array<string, mixed>|null */
     protected ?array $time = null;
@@ -236,9 +250,24 @@ class Chart extends Component
         return $this;
     }
 
-    /** @param  list<ChartSeries>  $series */
+    /**
+     * 序列。除了 ChartSeries，也接受簡寫：
+     *   ->series(['revenue' => '營收', 'orders' => '訂單'])   欄位 => 顯示名稱
+     *   ->series(['revenue', 'orders'])                        只給欄位（名稱同欄位）
+     * 要設定顏色、Y2、標籤等再用 ChartSeries::make()。
+     *
+     * @param  array<int|string, ChartSeries|string>  $series
+     */
     public function series(array $series): static
     {
+        $series = array_map(static function (mixed $item, int|string $key): mixed {
+            if (is_string($item)) {
+                return is_string($key) ? ChartSeries::make($key, $item) : ChartSeries::make($item);
+            }
+
+            return $item;
+        }, $series, array_keys($series));
+
         $keys = [];
 
         foreach ($series as $item) {
@@ -258,12 +287,126 @@ class Chart extends Component
         return $this;
     }
 
-    /** @param  array<int, array<string, mixed>>|Closure  $rows */
-    public function data(array|Closure $rows): static
+    /**
+     * 資料列。接受陣列、Collection／Arrayable（含 Eloquent 集合）、任何 iterable，
+     * 或 Closure（渲染時才呼叫）。每列可以是陣列或物件／Model。
+     *
+     * @param  iterable<int, mixed>|Arrayable<int, mixed>|Closure  $rows
+     */
+    public function data(iterable|Arrayable|Closure $rows): static
     {
-        $this->rows = $rows;
+        $this->rows = match (true) {
+            $rows instanceof Closure => $rows,
+            $rows instanceof Arrayable => $rows->toArray(),
+            is_array($rows) => $rows,
+            default => iterator_to_array($rows, false),
+        };
 
         return $this;
+    }
+
+    /** 圖表上方的可見標題（accessible label 另用 label()）。 */
+    public function title(string $title, ?string $subtitle = null): static
+    {
+        if (trim($title) === '') {
+            throw new InvalidArgumentException('Chart title 不可為空。');
+        }
+
+        $this->title = $title;
+        $this->subtitle = $subtitle;
+
+        return $this;
+    }
+
+    /**
+     * 沒有可畫資料時顯示的文字（預設「無資料」）。
+     * 資料來自 source() 時，第一次載入完成前不會顯示。
+     */
+    public function emptyText(string $text, ?string $hint = null): static
+    {
+        if (trim($text) === '') {
+            throw new InvalidArgumentException('Chart emptyText 不可為空。');
+        }
+
+        $this->emptyText = $text;
+        $this->emptyHint = $hint;
+
+        return $this;
+    }
+
+    /** 全圖數字格式（amCharts 格式字串，例如 "#,###.##"）；個別軸用 axis(format:) 覆寫。 */
+    public function numberFormat(string $format): static
+    {
+        if (! preg_match('/^[#0,.\s%$¥€£a-zA-Z\x{4e00}-\x{9fff}\[\]\/-]{1,40}$/u', $format)) {
+            throw new InvalidArgumentException('Chart numberFormat 含有不合法字元。');
+        }
+
+        $this->numberFormat = $format;
+
+        return $this;
+    }
+
+    /* 標記（參考線／區間） ------------------------------------------------ */
+
+    /** 水平參考線（目標值、警戒線）。橫向 bar 時是垂直線。 */
+    public function markLine(int|float $value, ?string $label = null, ?string $color = null, int $axis = 1, bool $dashed = true): static
+    {
+        return $this->mark('line', ['value' => $value, 'axis' => $this->markAxis($axis)], $label, $color, $dashed);
+    }
+
+    /** 數值區間底色（正常範圍、目標帶）。 */
+    public function markBand(int|float $from, int|float $to, ?string $label = null, ?string $color = null, int $axis = 1): static
+    {
+        if ($from >= $to) {
+            throw new InvalidArgumentException('Chart markBand from 必須小於 to。');
+        }
+
+        return $this->mark('band', ['from' => $from, 'to' => $to, 'axis' => $this->markAxis($axis)], $label, $color);
+    }
+
+    /** 時間軸上的垂直標記線（發佈日、事件）。需要 dateField()。 */
+    public function markDate(mixed $date, ?string $label = null, ?string $color = null, bool $dashed = true): static
+    {
+        return $this->mark('date', ['value' => $this->timestamp($date)], $label, $color, $dashed);
+    }
+
+    /** 時間區間底色（活動期間、維護時段）。需要 dateField()。 */
+    public function markPeriod(mixed $from, mixed $to, ?string $label = null, ?string $color = null): static
+    {
+        $start = $this->timestamp($from);
+        $end = $this->timestamp($to);
+
+        if ($start >= $end) {
+            throw new InvalidArgumentException('Chart markPeriod from 必須早於 to。');
+        }
+
+        return $this->mark('period', ['from' => $start, 'to' => $end], $label, $color);
+    }
+
+    /** @param  array<string, mixed>  $target */
+    private function mark(string $kind, array $target, ?string $label, ?string $color, ?bool $dashed = null): static
+    {
+        if ($label !== null && (trim($label) === '' || mb_strlen($label) > 60)) {
+            throw new InvalidArgumentException('Chart mark label 需為 1–60 字。');
+        }
+
+        $this->marks[] = array_filter([
+            'kind' => $kind,
+            'label' => $label,
+            'color' => $color === null ? null : self::assertColor($color, 'Chart mark color'),
+            'dashed' => $dashed === false ? false : null,
+        ] + $target, static fn (mixed $value): bool => $value !== null);
+
+        return $this;
+    }
+
+    private function markAxis(int $axis): int
+    {
+        if (! in_array($axis, [1, 2], true)) {
+            throw new InvalidArgumentException('Chart mark axis 只能是 1 或 2。');
+        }
+
+        return $axis;
     }
 
     /** Y1／Y2 軸：標題、範圍、數字格式（amCharts 格式字串，例如 "#,###.0"）。 */
@@ -654,6 +797,8 @@ class Chart extends Component
             'hook' => $this->hook,
             'raw' => $this->raw,
             'merge' => $this->merge ?: null,
+            'marks' => $this->marks ?: null,
+            'numberFormat' => $this->numberFormat,
             'gantt' => $this->type === 'gantt' ? $this->ganttSpec() : null,
             'locale' => $this->chartLocale(),
         ];
@@ -665,6 +810,10 @@ class Chart extends Component
     public function resolvedRows(): array
     {
         $rows = $this->evaluate($this->rows);
+
+        if ($rows instanceof Arrayable) {
+            $rows = $rows->toArray();
+        }
 
         if (! is_array($rows)) {
             throw new InvalidArgumentException('Chart data 必須回傳陣列。');
@@ -692,12 +841,22 @@ class Chart extends Component
                 : json_encode($this->sourceArgs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
         ];
 
+        $rows = $this->type === 'gantt' ? [] : $this->resolvedRows();
+        $showsEmpty = ! in_array($this->type, ['gantt', 'raw'], true);
+
         return [
             'spec' => $spec,
+            'title' => $this->title,
+            'subtitle' => $this->subtitle,
+            'emptyText' => $this->emptyText ?? __('No data'),
+            'emptyHint' => $this->emptyHint,
+            'showsEmpty' => $showsEmpty,
+            // 有 source 時先隱藏，等第一次載入完成再由前端決定
+            'emptyHidden' => ! $showsEmpty || $this->source !== null || $this->rowsHaveData($rows),
             'domId' => 'cg-chart-'.Str::lower(substr(hash('xxh128', $this->key() ?? 'instance-'.spl_object_id($this)), 0, 12)),
             'height' => $this->height,
             'label' => $this->label,
-            'rows' => $this->type === 'gantt' ? [] : $this->resolvedRows(),
+            'rows' => $rows,
             'chartAttributes' => $attributes,
             'hasReadout' => in_array($this->cursor, ['segment', 'multi'], true),
             'ranges' => $this->time['ranges'] ?? [],
@@ -744,6 +903,20 @@ class Chart extends Component
             throw new InvalidArgumentException('橫向 bar 不支援 Y2 軸。');
         }
 
+        foreach ($this->marks as $mark) {
+            if (in_array($mark['kind'], ['date', 'period'], true) && $this->dateField === null) {
+                throw new InvalidArgumentException('markDate／markPeriod 需要先設定 dateField()。');
+            }
+
+            if (($mark['axis'] ?? 1) === 2 && ! collect($this->series)->contains(fn (ChartSeries $series): bool => ($series->toArray()['axis'] ?? 1) === 2)) {
+                throw new InvalidArgumentException('mark 指定 Y2 軸，但沒有任何序列使用 Y2。');
+            }
+
+            if ($pie) {
+                throw new InvalidArgumentException('Pie／Donut 不支援 mark。');
+            }
+        }
+
         if ($this->refreshSeconds > 0 && $this->source === null) {
             throw new InvalidArgumentException('Chart refresh() 需要 source()。');
         }
@@ -755,6 +928,36 @@ class Chart extends Component
         if ($this->source !== null && $this->linkerConfiguration === null) {
             throw new InvalidArgumentException('Chart source() 需要先呼叫 linker() 或 stateless() 掛載 Linker。');
         }
+    }
+
+    /**
+     * 與前端 hasData() 同一套規則：至少一列、且至少一個序列有數值。
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function rowsHaveData(array $rows): bool
+    {
+        if ($rows === []) {
+            return false;
+        }
+
+        $keys = array_map(static fn (ChartSeries $series): string => $series->key(), $this->series);
+
+        if ($keys === []) {
+            return true;
+        }
+
+        foreach ($rows as $row) {
+            foreach ($keys as $key) {
+                $value = $row[$key] ?? null;
+
+                if ($value !== null && $value !== '' && is_numeric($value)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string, mixed> */
@@ -815,11 +1018,11 @@ class Chart extends Component
         }
 
         if ($value instanceof DateTimeInterface) {
-            return Carbon::instance($value)->valueOf();
+            return (int) Carbon::instance($value)->valueOf();
         }
 
         if ($value instanceof CarbonInterface) {
-            return $value->valueOf();
+            return (int) $value->valueOf();
         }
 
         if (is_string($value) && trim($value) !== '') {
@@ -828,7 +1031,7 @@ class Chart extends Component
             }
 
             try {
-                return Carbon::parse($value)->valueOf();
+                return (int) Carbon::parse($value)->valueOf();
             } catch (\Throwable) {
                 // 落到下面統一錯誤。
             }

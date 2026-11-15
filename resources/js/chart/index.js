@@ -101,6 +101,20 @@ function status(element, message) {
     node.hidden = !message;
 }
 
+/**
+ * 「無資料」提示：[data-chart-empty] 在沒有可畫資料時顯示。
+ * 有 source 的圖表在第一次載入完成前不顯示，避免先閃一下「無資料」。
+ */
+function syncEmpty(entry) {
+    const node = entry.element.querySelector('[data-chart-empty]');
+
+    if (!node || !entry.controller) return;
+
+    const waiting = entry.spec.source && !entry.pulled;
+
+    node.hidden = waiting || entry.controller.hasData();
+}
+
 async function pull(entry) {
     const { element, spec } = entry;
 
@@ -108,7 +122,11 @@ async function pull(entry) {
 
     const payload = await callLinker(element, spec.source, sourceArgs(element));
 
+    entry.pulled = true;
+
     if (!payload || payload.ok === false) {
+        syncEmpty(entry);
+
         return;
     }
 
@@ -125,6 +143,8 @@ async function pull(entry) {
 
         if (next && !sameRange(next, controller.range())) controller.applyRange(next);
     }
+
+    syncEmpty(entry);
 }
 
 /* 工具列 --------------------------------------------------------------- */
@@ -143,9 +163,8 @@ function wireToolbar(entry) {
         const download = target.closest('[data-chart-export]');
 
         if (range && entry.controller) {
-            const next = entry.controller.preset(range.dataset.chartRange);
-
-            if (next) publish(entry, next);
+            // 最終範圍由 engine 的 start/end 事件發佈，不在這裡先發一次舊值
+            entry.controller.preset(range.dataset.chartRange);
         } else if (reset && entry.controller) {
             entry.controller.resetZoom();
         } else if (reload) {
@@ -218,6 +237,7 @@ async function start(entry) {
         });
 
         element.dataset.chartReady = 'true';
+        syncEmpty(entry);
 
         if (spec.hook && !hooks.has(spec.hook)) {
             console.warn('chart：找不到 hook [' + spec.hook + ']，請先 registerChartHook()', element);

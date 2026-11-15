@@ -3513,6 +3513,13 @@ a.cg-file__content {
     color: var(--cg-chart-text, inherit);
 }
 .cg-chart__canvas { @apply w-full; height: var(--cg-chart-height, 420px); }
+.cg-chart__stage { @apply relative; }
+.cg-chart__empty { @apply pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-md bg-white/70 text-sm text-slate-500 dark:bg-slate-900/60 dark:text-slate-400; }
+.cg-chart__empty[hidden] { display: none; }
+.cg-chart__empty strong { @apply text-base font-medium text-slate-600 dark:text-slate-300; }
+.cg-chart__header { @apply mb-2; }
+.cg-chart__title { @apply text-base font-semibold; }
+.cg-chart__subtitle { @apply text-xs text-slate-500; }
 .cg-chart__toolbar { @apply mb-2 flex flex-wrap items-center gap-2 text-sm; }
 .cg-chart__group { @apply flex items-center gap-1; }
 .cg-chart__group--end { @apply ml-auto; }

@@ -19,6 +19,7 @@ export const CURSORS = ['none', 'cross', 'horizontal', 'vertical', 'segment', 'm
 export const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
 export const RANGE_PRESETS = ['1D', '1W', '1M', '3M', '6M', '1Y', 'YTD', 'all'];
 export const TIME_UNITS = ['millisecond', 'second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
+export const MARK_KINDS = ['line', 'band', 'date', 'period'];
 
 const FALSE_WORDS = new Set(['false', '0', 'off', 'no']);
 
@@ -102,6 +103,9 @@ export function normalizeSpec(input) {
         };
     }
 
+    spec.marks = (Array.isArray(spec.marks) ? spec.marks : []).filter((mark) => mark
+        && MARK_KINDS.includes(mark.kind));
+
     if (spec.time) {
         spec.time = {
             unit: TIME_UNITS.includes(spec.time.unit) ? spec.time.unit : 'day',
@@ -112,6 +116,30 @@ export function normalizeSpec(input) {
     }
 
     return spec;
+}
+
+/* 空資料 --------------------------------------------------------------- */
+
+/**
+ * 是否有「可畫的資料」：至少一列、而且至少一個序列有有限數值。
+ * 全是 null／空字串的列也算沒有資料，避免畫出一張空白座標軸。
+ */
+export function hasData(rows, spec) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+        return false;
+    }
+
+    const keys = (spec?.series || []).map((series) => series.key);
+
+    if (keys.length === 0) {
+        return true;
+    }
+
+    return rows.some((row) => row && keys.some((key) => {
+        const value = row[key];
+
+        return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+    }));
 }
 
 /* 時間範圍 ------------------------------------------------------------- */

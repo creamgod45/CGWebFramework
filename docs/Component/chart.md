@@ -29,6 +29,27 @@ Chart::make('sales')
     ->data($rows);
 ```
 
+## 常用情境（不用記 amCharts JSON）
+
+```php
+Chart::make('sales')
+    ->title('營收', '近 90 天')                       // 可見標題＋副標
+    ->line()->dateField('date')
+    ->series(['revenue' => '營收', 'orders' => '訂單']) // 欄位 => 名稱；要顏色／Y2／標籤再用 ChartSeries
+    ->data($orders->get())                            // 陣列、Collection、Eloquent 集合、iterable、Closure
+    ->numberFormat('#,###')                           // 全圖數字格式
+    ->markLine(1600, '目標', '#dc2626')               // 水平參考線（橫向 bar 為垂直線）
+    ->markBand(1000, 1400, '正常範圍', '#16a34a')     // 數值區間底色
+    ->markDate('2026-03-01', '改版')                  // 時間軸垂直標記（需 dateField）
+    ->markPeriod('2026-04-01', '2026-04-07', '促銷')  // 時間區間底色
+    ->emptyText('本月沒有訂單', '換個日期範圍試試');   // 沒資料時的文字（可省略）
+```
+
+**無資料**：沒有任何可畫的資料（沒有列，或所有序列的值都是 null／空字串）時，圖上會顯示「無資料」
+（`__('No data')`，zh_TW 已翻譯）。有 `source()` 的圖表在第一次載入完成前不顯示，避免閃一下；
+之後 `refresh()`／`setRows`／`append` 讓資料變多或變空，提示會自動切換。純 HTML 要自己放一個
+`<div data-chart-empty hidden>…</div>` 即可，甘特圖與 `rawConfig` 不套用。
+
 ## 能力對照
 
 | 需求 | API | 屬性 |
@@ -42,6 +63,8 @@ Chart::make('sales')
 | 匯出 | `exportable()` | `data-chart-export` 按鈕 |
 | 動態／定時更新 | `source()` `refresh()` `window()` | `data-chart-source` `data-chart-refresh` |
 | 原生 amCharts | `rawConfig()` `amchart()` `hook()` | spec.raw／merge／`data-chart-hook` |
+| 無資料／標題 | `emptyText()` `title()` | `[data-chart-empty]` |
+| 參考線／區間 | `markLine()` `markBand()` `markDate()` `markPeriod()` | spec.marks |
 | 樣式與字型 | `theme()` `palette()` `style()` `font()` | `data-chart-theme` |
 | 甘特圖 | `Chart::gantt()->tasks()` | spec.gantt |
 

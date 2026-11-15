@@ -8,7 +8,7 @@ import * as am5 from '@amcharts/amcharts5';
 import * as am5xy from '@amcharts/amcharts5/xy';
 import * as am5percent from '@amcharts/amcharts5/percent';
 import {
-    clampRange, declutter, mergeSettings, presetBounds, revive, safeKeys, sameRange,
+    clampRange, declutter, hasData, mergeSettings, presetBounds, revive, safeKeys, sameRange,
 } from './spec.js';
 
 const THEMES = {
@@ -246,6 +246,59 @@ function valueAxis(ctx, axisNumber, floorZero = false) {
     return axis;
 }
 
+/**
+ * 標記線／標記區間（對應 PHP markLine／markBand／markDate／markPeriod）。
+ * 這就是 amCharts 的 axis range，只是不用自己組 dataItem。
+ */
+function applyMarks(ctx) {
+    const { root, spec, axes } = ctx;
+
+    (spec.marks || []).forEach((mark) => {
+        const dateMark = mark.kind === 'date' || mark.kind === 'period';
+        const axis = dateMark
+            ? axes.x
+            : (spec.type === 'bar' ? axes.value : (mark.axis === 2 ? axes.y2 : axes.y1));
+
+        if (!axis) return;
+
+        const band = mark.kind === 'band' || mark.kind === 'period';
+        const tint = mark.color ? color(mark.color) : root.interfaceColors.get('negative');
+        const item = axis.makeDataItem(band ? { value: mark.from, endValue: mark.to } : { value: mark.value });
+        const range = axis.createAxisRange(item);
+
+        range.get('grid')?.setAll({
+            visible: !band,
+            stroke: tint,
+            strokeOpacity: 0.9,
+            strokeWidth: 1.5,
+            strokeDasharray: mark.dashed === false ? undefined : [5, 4],
+            location: 0,
+        });
+
+        if (band) {
+            range.get('axisFill')?.setAll({ visible: true, fill: tint, fillOpacity: 0.12 });
+        }
+
+        if (mark.label) {
+            // 文字放在繪圖區內（貼著線／區間的起點），不要壓到座標軸刻度
+            const placement = dateMark
+                ? { rotation: -90, centerX: am5.p0, centerY: am5.p0, dx: 4, dy: 0 }
+                : { centerX: am5.p0, centerY: am5.p100, dx: 6, dy: -2 };
+
+            range.get('label')?.setAll({
+                text: mark.label,
+                fill: tint,
+                fontWeight: '600',
+                fontSize: 12,
+                inside: true,
+                location: 0,
+                background: undefined,
+                ...placement,
+            });
+        }
+    });
+}
+
 function usesY2(spec) {
     return spec.series.some((series) => series.axis === 2);
 }
@@ -318,6 +371,7 @@ function buildXY(ctx, rows) {
         if (seriesSpec.visible === false) series.hide(0);
     });
 
+    applyMarks(ctx);
     wireCursor(ctx);
 
     if (spec.scrollbar?.x && !horizontal) {
@@ -663,8 +717,16 @@ export async function mount(element, spec, rows, options = {}) {
     let exporting = null;
     let applying = false;
     let rangeTimer = null;
+    // 最後一次「已知」的範圍（自己發佈或遠端套用）。amCharts 初始化時也會觸發
+    // start/end 事件；沒有這個比對，每次載入都會多送一次 0..1，
+    // 還會把其他分頁已經縮放好的範圍洗掉。
+    let known = { start: 0, end: 1 };
 
     await applyThemes(root, spec);
+
+    if (spec.numberFormat) {
+        root.numberFormatter.set('numberFormat', spec.numberFormat);
+    }
 
     if (spec.type === 'gantt') await buildGantt(ctx);
     else if (spec.type === 'raw') await buildRaw(ctx, rows);
@@ -691,7 +753,10 @@ export async function mount(element, spec, rows, options = {}) {
             rangeTimer = setTimeout(() => {
                 const value = range();
 
-                if (value) options.onRange(value);
+                if (value && !sameRange(value, known)) {
+                    known = value;
+                    options.onRange(value);
+                }
             }, 150);
         };
 
@@ -724,28 +789,35 @@ export async function mount(element, spec, rows, options = {}) {
 
             if (!xAxis || !next || sameRange(next, range())) return;
 
+            known = next;
             applying = true;
             xAxis.zoom(next.start, next.end, 0);
             setTimeout(() => { applying = false; }, 200);
         },
 
-        /** 預設範圍；回傳實際 0..1 範圍以便同步。 */
+        /**
+         * 套用預設範圍。縮放是動畫，這裡讀到的 range() 還是舊值，
+         * 所以不回傳範圍；動畫結束後 start/end 事件會發佈最終範圍
+         * （同步與 syncCall 都只看那一次）。回傳是否有套用。
+         */
         preset(name) {
             const bounds = timeBounds();
 
-            if (!xAxis || !bounds || !spec.dateField) return null;
+            if (!xAxis || !bounds || !spec.dateField) return false;
 
             if (name === 'all') {
                 xAxis.zoom(0, 1);
 
-                return range();
+                return true;
             }
 
             const picked = presetBounds(name, bounds[0], bounds[1]);
 
-            if (picked) xAxis.zoomToValues(picked[0], picked[1]);
+            if (!picked) return false;
 
-            return range();
+            xAxis.zoomToValues(picked[0], picked[1]);
+
+            return true;
         },
 
         resetZoom() {
@@ -783,6 +855,11 @@ export async function mount(element, spec, rows, options = {}) {
                 : current.concat(extra);
 
             this.setRows(merged);
+        },
+
+        /** 目前是否有可畫的資料（甘特圖／原生設定不由資料列決定，永遠視為有）。 */
+        hasData() {
+            return ['gantt', 'raw'].includes(spec.type) || hasData(current, spec);
         },
 
         async exportAs(format) {
