@@ -30,7 +30,7 @@
 ```
 app/Http/LinkerComponents/CustomerLinker.php     業務方法（search / checkEmail / edit / reset / save / remove）
 resources/views/partials/customer/results.blade.php   從 list 抽出來的結果清單
-scripts/linker-check.php                          回歸檢查（不需要瀏覽器）
+tests/Feature/Regression/LinkerRegressionTest.php  回歸檢查（不需要瀏覽器）
 ```
 
 **修改**
@@ -125,7 +125,7 @@ sequenceDiagram
 ## 驗證
 
 ```bash
-docker exec filament-test-case php scripts/linker-check.php
+php artisan test tests/Feature/Regression/LinkerRegressionTest.php
 ```
 
 二十八項，涵蓋：別名表白名單、實例隔離（別的使用者讀不到）、`#[Computable]` 閘門、驗證契約、pipeline 只含註冊過的動作、LIKE 萬用字元逃逸、`#[Authorize]`、動作參數規格，以及**完整的建立 → 更新 → 刪除一輪**（含 email 重複、別人的 file id 被擋、不存在的 file id）。目前全部通過。

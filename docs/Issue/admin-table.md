@@ -214,7 +214,7 @@ partials/admin/issue/rows.blade.php    只有資料列 + 分頁 ← 只重畫這
 
 ## 7. 這一頁驗了什麼
 
-`scripts/issue-check.php` 的管理端段落：
+`tests/Feature/Regression/IssueRegressionTest.php` 的管理端段落：
 
 | 檢查 | 意義 |
 |---|---|

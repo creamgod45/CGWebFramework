@@ -4,7 +4,7 @@
 
 - [design.md](design.md) — 設計決策：為什麼是這些表、這些邊界、這些狀態
 - [admin-table.md](admin-table.md) — 管理端表格：三種狀態怎麼分工、bulk / record action 怎麼做
-- 回歸檢查：`docker exec filament-test-case php scripts/issue-check.php`
+- 回歸檢查：`php artisan test tests/Feature/Regression/IssueRegressionTest.php`
 
 先看這裡的全貌，再看那兩份。
 
@@ -208,7 +208,7 @@ ISSUE_ADMIN_IDS=1,7
 ## 8. 驗證
 
 ```bash
-docker exec filament-test-case php scripts/issue-check.php
+php artisan test tests/Feature/Regression/IssueRegressionTest.php
 ```
 
 二十六項，**全部通過**。驗的是設計承諾而不是實作細節：狀態機在伺服器、暴露面不重疊、批次動作逐張過 policy、IDOR、編輯紀錄只記有變的、排序白名單、模板的觸發都在邊界內。

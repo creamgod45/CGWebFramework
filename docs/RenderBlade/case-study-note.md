@@ -210,11 +210,11 @@ Blade 的 `@lang` 直接 `echo` 翻譯結果，不過 `e()`。標題存一段 `<
 - `php artisan view:cache`：所有 Blade 編譯通過
 - `php artisan lang:cache`：`note` group 進了 en 與 zh_TW
 
-打資料庫的檢查（[`scripts/note-check.php`](../../scripts/note-check.php)，
-建測試資料 → 驗 → 自己清掉）：
+打資料庫的檢查（[`tests/Feature/Regression/NoteRegressionTest.php`](../../tests/Feature/Regression/NoteRegressionTest.php)，
+跑在測試資料庫）：
 
 ```
-php scripts/note-check.php
+php artisan test tests/Feature/Regression/NoteRegressionTest.php
 ```
 
 涵蓋 syncTags 的擁有權與去重、`LIKE` 萬用字元逃逸、封存範圍、五種片段模式

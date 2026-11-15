@@ -216,10 +216,10 @@ docker run -d --name cgwebframework \
 php artisan test --compact
 ```
 
-`scripts/` 底下是實機跑的回歸檢查（HTML 壓縮、render-blade 的安全性與大小、linker 的 wire format、FileDrop 的目錄與標籤等）：
+回歸檢查（HTML 壓縮、render-blade 的安全性／inline／分頁／大小、Linker 契約、問題單、筆記、FileDrop、翻譯 key 等）在 `tests/Feature/Regression/`，跑在測試資料庫，不碰實際資料：
 
 ```bash
-php scripts/linker-check.php
+php artisan test tests/Feature/Regression
 ```
 
 ---
