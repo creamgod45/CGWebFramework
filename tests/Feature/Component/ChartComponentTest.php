@@ -225,12 +225,30 @@ it('configures each native amCharts UI element separately, globally and per char
     $base = fn () => Chart::make('z')->categoryField('l')->series(['v']);
     $options = fn (Chart $chart) => chartSpecFrom($chart->toHtml())['driverOptions']['amcharts'];
 
-    expect($options($base()))->toBe(['zoomOutButton' => true, 'xAxisTooltip' => true, 'yAxisTooltip' => true]);
+    expect($options($base()))->toBe(['zoomOutButton' => true, 'xAxisTooltip' => true, 'yAxisTooltip' => true, 'renderer' => 'canvas']);
 
     config(['cg-components.chart.driver_options.amcharts.zoomOutButton' => false]);
 
-    expect($options($base()))->toBe(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => true])
+    expect($options($base()))->toMatchArray(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => true])
         ->and($options($base()->zoomOutButton()))->toMatchArray(['zoomOutButton' => true])
-        ->and($options($base()->axisTooltips(y: false)))->toBe(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => false])
+        ->and($options($base()->axisTooltips(y: false)))->toMatchArray(['zoomOutButton' => false, 'xAxisTooltip' => true, 'yAxisTooltip' => false])
         ->and(chartSpecFrom($base()->driver('chartjs')->toHtml())['driverOptions'] ?? null)->toBeNull();
+});
+
+it('chooses the amCharts renderer from config or per chart and rejects anything else', function () {
+    $base = fn () => Chart::make('r')->categoryField('l')->series(['v']);
+    $renderer = fn (Chart $chart) => chartSpecFrom($chart->toHtml())['driverOptions']['amcharts']['renderer'];
+
+    expect($renderer($base()))->toBe('canvas')
+        ->and($renderer($base()->renderer('svg')))->toBe('svg');
+
+    config(['cg-components.chart.driver_options.amcharts.renderer' => 'svg']);
+
+    expect($renderer($base()))->toBe('svg')
+        ->and($renderer($base()->renderer('canvas')))->toBe('canvas')
+        ->and(fn () => $base()->renderer('webgl'))->toThrow(InvalidArgumentException::class, 'canvas 或 svg');
+
+    config(['cg-components.chart.driver_options.amcharts.renderer' => 'webgl']);
+
+    expect(fn () => $base()->toHtml())->toThrow(InvalidArgumentException::class, 'webgl');
 });

@@ -34,12 +34,15 @@ return [
          *   zoomOutButton  藍色圓形還原縮放按鈕            ->zoomOutButton(false)
          *   xAxisTooltip   游標在水平軸上的值標籤          ->axisTooltips(x: false)
          *   yAxisTooltip   游標在垂直軸上的值標籤          ->axisTooltips(y: false)
+         *   renderer       canvas（預設，適合大量資料／即時更新）或 svg
+         *                  （向量、點擊判斷不受瀏覽器防指紋雜訊影響）  ->renderer('svg')
          */
         'driver_options' => [
             'amcharts' => [
                 'zoomOutButton' => (bool) env('CG_CHART_AMCHARTS_ZOOM_OUT_BUTTON', true),
                 'xAxisTooltip' => (bool) env('CG_CHART_AMCHARTS_X_AXIS_TOOLTIP', true),
                 'yAxisTooltip' => (bool) env('CG_CHART_AMCHARTS_Y_AXIS_TOOLTIP', true),
+                'renderer' => env('CG_CHART_AMCHARTS_RENDERER', 'canvas'),
             ],
         ],
     ],

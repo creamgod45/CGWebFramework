@@ -1710,6 +1710,7 @@
                 "render",
                 "renderBlade",
                 "renderObject",
+                "renderer",
                 "requireSupport",
                 "resolvedDriver",
                 "resolvedRows",
@@ -5491,6 +5492,20 @@
                     {
                         "name": "seconds",
                         "type": "int",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "renderer",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "renderer",
+                        "type": "string",
                         "optional": false,
                         "variadic": false,
                         "byReference": false
@@ -11746,5 +11761,5 @@
             }
         ]
     },
-    "checksum": "00b6d800cf41f2257b3acbcc5adc3099f2a84388ca4de1f8d0d45f810516ed46"
+    "checksum": "ebb7e17d3e7c32a4cfb1364f9c04fcf8435faf4ca1006ab33a01b5730356a371"
 }

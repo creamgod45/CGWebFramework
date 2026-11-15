@@ -54,6 +54,7 @@
     <div class="grid gap-6 md:grid-cols-2">
         {{ Chart::make('share')
             ->donut()
+            ->renderer('svg')
             ->categoryField('channel')
             ->series([ChartSeries::make('value', '佔比')])
             ->exportable(['png', 'csv'])

@@ -516,6 +516,20 @@ class Chart extends Component
     }
 
     /**
+     * 【amCharts 專屬】繪圖方式：canvas（預設；大量資料、即時更新較快）或 svg
+     * （向量、列印銳利，點擊判斷不讀像素，不受瀏覽器防指紋雜訊影響）。
+     * 全站預設見 config('cg-components.chart.driver_options.amcharts.renderer')。
+     */
+    public function renderer(string $renderer): static
+    {
+        if (! in_array($renderer, Drivers\AmChartsDriver::RENDERERS, true)) {
+            throw new InvalidArgumentException('Chart renderer 只接受 canvas 或 svg。');
+        }
+
+        return $this->driverOptions('amcharts', ['renderer' => $renderer]);
+    }
+
+    /**
      * 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避免捲動頁面時
      * 被圖表劫持），要開請傳 wheel: true。
      */

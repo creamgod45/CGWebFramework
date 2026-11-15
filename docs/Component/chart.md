@@ -63,6 +63,16 @@ Chart::make('sales')
 
 `data-chart-axis-tooltips` 接受 `x`／`y`／`xy`／`none`。工具列的「Reset zoom」不受影響。
 
+**繪圖方式（renderer）**：`renderer` 鍵（`CG_CHART_AMCHARTS_RENDERER`）、單張圖 `->renderer('svg')`、純 HTML `data-chart-renderer="svg"`。
+
+| | canvas（預設） | svg |
+| --- | --- | --- |
+| 適合 | 大量資料點、即時更新、柱子很多 | 一般儀表板、需要列印或縮放都銳利 |
+| 點擊判斷 | 讀隱形 canvas 顏色（防指紋雜訊時自動容錯） | 幾何計算，不受防指紋雜訊影響 |
+| 效能 | 成本主要看畫面大小，點數多時較穩 | 每個圖形一個 DOM 元素，點數多（數千以上）會變慢 |
+
+外觀、互動、匯出兩者相同；只有 `DST_OVER`／`SRC_ATOP`／`XOR` 混色模式限 canvas。
+
 ## 能力對照
 
 | 需求 | API | 屬性 |

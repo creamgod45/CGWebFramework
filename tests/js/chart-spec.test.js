@@ -149,6 +149,8 @@ test('native amCharts UI attributes are separate switches under driverOptions.am
     assert.deepEqual(parseSpec({ chartZoomOutButton: 'false' }).driverOptions.amcharts, { zoomOutButton: false });
     assert.deepEqual(parseSpec({ chartAxisTooltips: 'x' }).driverOptions.amcharts, { xAxisTooltip: true, yAxisTooltip: false });
     assert.deepEqual(parseSpec({ chartAxisTooltips: 'none' }).driverOptions.amcharts, { xAxisTooltip: false, yAxisTooltip: false });
+    assert.deepEqual(parseSpec({ chartRenderer: 'SVG' }).driverOptions.amcharts, { renderer: 'svg' });
+    assert.deepEqual(parseSpec({ chartRenderer: 'webgl' }).driverOptions.amcharts, { renderer: 'canvas' });
     assert.deepEqual(
         parseSpec({ chart: JSON.stringify({ driverOptions: { amcharts: { raw: 1 } } }), chartZoomOutButton: 'true', chartAxisTooltips: 'xy' }).driverOptions.amcharts,
         { raw: 1, zoomOutButton: true, xAxisTooltip: true, yAxisTooltip: true },
