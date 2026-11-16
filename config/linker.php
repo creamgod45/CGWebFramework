@@ -94,4 +94,31 @@ return [
         'require_referer' => (bool) env('LINKER_REQUIRE_REFERER', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | 互動最低送出間隔
+    |--------------------------------------------------------------------------
+    |
+    | 每個互動元素（data-linker-call / @linkerBind）兩次送出之間至少隔多久，
+    | 用來延緩過快的請求。@linker 會把它寫成掛載點上的 data-linker-min-delay，
+    | linker.js 照著做：
+    |
+    |   掛載後 —— 互動按鈕先 disabled，等滿這段時間才 enable
+    |   送出後 —— 按鈕保持 disabled，直到「回應回來」且「距上次送出已滿這段
+    |             時間」兩者都成立
+    |   期間內 —— 按鈕類（click / submit）的觸發直接丟棄；
+    |             輸入欄位不 disable（打字會掉焦點），期間內只保留最後一次，
+    |             時間到再送 —— 丟掉的話伺服器就不知道欄位最後的值
+    |
+    | 這是前端的節奏控制，不是防濫用：繞過瀏覽器的客戶端不受它限制，
+    | 那一層請用 Laravel 的 RateLimiter / throttle middleware。
+    |
+    | 單位是秒，可以有小數。0 = 關閉。原廠預設 0.8 秒。
+    |
+    */
+
+    'interaction' => [
+        'min_delay_seconds' => (float) env('LINKER_MIN_DELAY_SECONDS', 0.8),
+    ],
+
 ];

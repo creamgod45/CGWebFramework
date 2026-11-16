@@ -10,6 +10,7 @@ import {
     runPipeline as runTransportPipeline,
     withBusy,
 } from './linker/transport.js';
+import { createPacer, minDelayOf } from './linker/pace.js';
 
 /**
  * $linker —— DOM 與伺服器 LinkerComponent 之間的橋。
@@ -57,6 +58,12 @@ import {
  *   2. timer 是 per-binding 的，不同元素、不同綁定互不干擾
  *   3. prevent 預設只對 click 與 submit 為真，其餘事件不擋預設行為
  *
+ * 最低送出間隔：掛載點的 data-linker-min-delay（毫秒，來自
+ * config('linker.interaction.min_delay_seconds'，原廠 0.8 秒)）。掛載後按鈕先
+ * disabled、滿間隔才 enable；每次送出後要「回應回來」且「滿間隔」才再開放，
+ * 期間的按鈕觸發直接丟棄，欄位則只留最後一次、時間到再送。規則在
+ * resources/js/linker/pace.js。debounce 先算，間隔管的是真正送出那一刻。
+ *
  * **純前端的預處理不要走這裡。** 格式化、算字數、顯示預覽是 data-state-*
  * 的工作；第二組綁定留給真的需要伺服器的預查（查重、算金額、算運費）。
  */
@@ -66,6 +73,7 @@ const enqueue = createHostQueue((error, context) => {
     report(error, { scope: 'linker.queue', request: context.host });
 });
 const runtimes = new WeakMap();
+const pacer = createPacer();
 
 function meta(name) {
     const el = document.querySelector('meta[name="' + name + '"]');
@@ -606,6 +614,11 @@ export function bindLinker(root, runtime = {}) {
 
         runtimes.set(host, runtime);
 
+        const minDelay = minDelayOf(host);
+
+        // 掛載後先等一段時間才開放互動
+        pacer.arm(element, minDelay);
+
         // 綁定當下就決定命名空間與授權，同一個元素的每組綁定共用
         const scopeName = grantOf(element);
 
@@ -641,7 +654,7 @@ export function bindLinker(root, runtime = {}) {
                     return call(host, binding.call, args, element, scopeName, runtime);
                 };
 
-                const go = () => {
+                const confirmThenFire = () => {
                     if (!binding.confirm.message) {
                         return fire();
                     }
@@ -649,6 +662,9 @@ export function bindLinker(root, runtime = {}) {
                     return runAction('ui.confirm', binding.confirm, { element })
                         .then((confirmed) => (confirmed ? fire() : null));
                 };
+
+                // 過快的觸發在這裡被丟棄（欄位則延後）；確認對話框也算在鎖定期間內
+                const go = () => pacer.admit(element, minDelay, confirmThenFire);
 
                 if (binding.debounce > 0) {
                     let timers = pending.get(element);

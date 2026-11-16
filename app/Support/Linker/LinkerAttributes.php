@@ -15,8 +15,12 @@ use InvalidArgumentException;
  *   data-linker="customer"
  *   data-linker-instance="9f2c…"
  *   data-linker-rev="0"
+ *   data-linker-min-delay="800"
  *
- * Stateless 產出 alias、mode 與 temporary signed URL，不建立伺服器端實例。
+ * Stateless 產出 alias、mode、temporary signed URL 與 min-delay，不建立伺服器端實例。
+ *
+ * data-linker-min-delay 是互動最低送出間隔（毫秒），來自
+ * config('linker.interaction.min_delay_seconds')，見 config/linker.php。
  *
  * 值一律過 e()，理由與 RenderAttributes::bag() 相同：屬性值常常來自
  * 使用者資料，沒逃逸就是斷屬性注入。
@@ -51,6 +55,7 @@ class LinkerAttributes
                 'data-linker="'.e($alias).'"',
                 'data-linker-mode="'.LinkerMode::Stateless->value.'"',
                 'data-linker-url="'.e(StatelessLinkerToken::issue($alias, $userId)).'"',
+                self::minDelayAttribute(),
             ]));
         }
 
@@ -60,7 +65,25 @@ class LinkerAttributes
             'data-linker="'.e($alias).'"',
             'data-linker-instance="'.e($component->instance).'"',
             'data-linker-rev="'.e((string) $component->rev).'"',
+            self::minDelayAttribute(),
         ]));
+    }
+
+    /** 互動最低送出間隔，毫秒。負數、非數字一律視為 0（關閉） */
+    public static function minDelayMilliseconds(): int
+    {
+        $seconds = config('linker.interaction.min_delay_seconds', 0.8);
+
+        if (! is_numeric($seconds)) {
+            return 0;
+        }
+
+        return max(0, (int) round((float) $seconds * 1000));
+    }
+
+    protected static function minDelayAttribute(): string
+    {
+        return 'data-linker-min-delay="'.self::minDelayMilliseconds().'"';
     }
 
     /** 一組綁定裡認得的 key。多打一個就是打錯字，開發期就該炸 */
