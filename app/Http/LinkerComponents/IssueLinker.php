@@ -135,7 +135,7 @@ class IssueLinker extends LinkerComponent
     {
         $user = Auth::user();
         $editing = $this->get('editing');
-        $issue = $editing ? Issue::find($editing) : null;
+        $issue = $editing ? Issue::find((int) $editing) : null;
 
         if ($editing && $issue === null) {
             return LinkerResponse::expired();
@@ -199,7 +199,7 @@ class IssueLinker extends LinkerComponent
     #[Authorize('transition', Issue::class)]
     public function changeStatus(array $args): LinkerResponse
     {
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
         $target = IssueStatus::tryFrom($args['status']);
 
         if ($issue === null || $target === null) {
@@ -245,7 +245,7 @@ class IssueLinker extends LinkerComponent
     public function reply(array $args): LinkerResponse
     {
         $user = Auth::user();
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
 
         if ($issue === null) {
             return LinkerResponse::service(__('issue.missing'));

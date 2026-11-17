@@ -24,6 +24,11 @@ abstract class Node implements RenderableNode
     /** @var array<string, mixed> */
     protected array $additionalViewData = [];
 
+    /**
+     * 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。
+     *
+     * @phpstan-return ($key is null ? string|null : static)
+     */
     public function key(?string $key = null): static|string|null
     {
         if (func_num_args() === 0) {

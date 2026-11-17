@@ -146,8 +146,10 @@ class RenderBladeController extends Controller
         // 重畫的片段要停在原本那一頁，不能每次都退回第一頁
         $this->rebasePagination($validated['url'] ?? null, $validated['params'] ?? []);
 
-        /** @var object $controller */
         $controller = app($validated['name']);
+
+        // 白名單規則已擋過一次；這裡再確認一次，避免換了 controller 卻沒有這個方法時直接 500
+        abort_unless(is_object($controller) && method_exists($controller, 'renderCallSafely'), 404);
 
         $view = $controller->renderCallSafely(
             $validated['params'] ?? [],

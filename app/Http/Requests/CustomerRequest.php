@@ -27,7 +27,7 @@ class CustomerRequest extends FormRequest
             'email' => [
                 'required', 'string', 'email', 'max:254',
                 // 編輯時要排除自己，否則永遠撞到自己的 email
-                Rule::unique('customer', 'email')->ignore($customer?->id),
+                Rule::unique('customer', 'email')->ignore($customer instanceof Customer ? $customer->id : null),
             ],
             'phone' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],

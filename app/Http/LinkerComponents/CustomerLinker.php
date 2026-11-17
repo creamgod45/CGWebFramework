@@ -178,9 +178,10 @@ class CustomerLinker extends LinkerComponent
     public function save(array $args): LinkerResponse
     {
         $editing = $this->get('editing');
-        $customer = $editing ? Customer::find($editing) : new Customer;
+        $customer = $editing ? Customer::find((int) $editing) : new Customer;
 
-        if ($editing && $customer === null) {
+        // 新增時一定有物件；只有「編輯中的客戶已被刪除」會是 null
+        if ($customer === null) {
             return LinkerResponse::expired();
         }
 
@@ -250,7 +251,7 @@ class CustomerLinker extends LinkerComponent
     #[Authorize('delete', Customer::class)]
     public function remove(array $args): LinkerResponse
     {
-        $customer = Customer::find($args['id']);
+        $customer = Customer::find((int) $args['id']);
 
         if ($customer === null) {
             return $this->service(__('customer.missing'));
@@ -305,7 +306,7 @@ class CustomerLinker extends LinkerComponent
         // 這支會擋掉「別人上傳的 id」與「不是圖片的 mime」，
         // 擋下來是丟 HttpException，由 dispatch() 翻成 policy / validation
         $customer->avatar = $this->claimUploadedFile(
-            $args['avatar_file'],
+            (int) $args['avatar_file'],
             'customers',
             (int) Auth::id(),
             'image/',

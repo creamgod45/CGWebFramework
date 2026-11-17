@@ -202,8 +202,8 @@ class InstanceStore
      */
     protected static function newRecord(string $alias, array $state, int $rev): array
     {
-        $now = now()->timestamp;
-        $absoluteExpiry = now()->addMinutes(self::maxLifetimeMinutes())->timestamp;
+        $now = now()->getTimestamp();
+        $absoluteExpiry = now()->addMinutes(self::maxLifetimeMinutes())->getTimestamp();
 
         return [
             'alias' => $alias,
@@ -211,7 +211,7 @@ class InstanceStore
             'rev' => $rev,
             'created_at' => $now,
             'renewed_at' => $now,
-            'expires_at' => min(now()->addMinutes(self::idleMinutes())->timestamp, $absoluteExpiry),
+            'expires_at' => min(now()->addMinutes(self::idleMinutes())->getTimestamp(), $absoluteExpiry),
             'absolute_expires_at' => $absoluteExpiry,
         ];
     }
@@ -223,11 +223,11 @@ class InstanceStore
     protected static function normalize(array $record): array
     {
         $normalized = $record;
-        $now = now()->timestamp;
+        $now = now()->getTimestamp();
         $createdAt = self::timestamp($record['created_at'] ?? null, $now);
         $absoluteExpiry = self::timestamp(
             $record['absolute_expires_at'] ?? null,
-            Carbon::createFromTimestamp($createdAt)->addMinutes(self::maxLifetimeMinutes())->timestamp,
+            Carbon::createFromTimestamp($createdAt)->addMinutes(self::maxLifetimeMinutes())->getTimestamp(),
         );
 
         $normalized['alias'] = (string) ($record['alias'] ?? '');
@@ -237,7 +237,7 @@ class InstanceStore
         $normalized['renewed_at'] = self::timestamp($record['renewed_at'] ?? null, $createdAt);
         $normalized['expires_at'] = self::timestamp(
             $record['expires_at'] ?? null,
-            min(now()->addMinutes(self::idleMinutes())->timestamp, $absoluteExpiry),
+            min(now()->addMinutes(self::idleMinutes())->getTimestamp(), $absoluteExpiry),
         );
         $normalized['absolute_expires_at'] = $absoluteExpiry;
 
@@ -252,7 +252,7 @@ class InstanceStore
     /** @param array{expires_at: int, absolute_expires_at: int} $record */
     protected static function isExpired(array $record): bool
     {
-        $now = now()->timestamp;
+        $now = now()->getTimestamp();
 
         return $now >= $record['expires_at'] || $now >= $record['absolute_expires_at'];
     }
@@ -265,7 +265,7 @@ class InstanceStore
      */
     protected static function renewRecord(array $record): array
     {
-        $now = now()->timestamp;
+        $now = now()->getTimestamp();
 
         if ($now - $record['renewed_at'] < self::renewIntervalSeconds()) {
             return $record;
@@ -273,7 +273,7 @@ class InstanceStore
 
         $record['renewed_at'] = $now;
         $record['expires_at'] = min(
-            now()->addMinutes(self::idleMinutes())->timestamp,
+            now()->addMinutes(self::idleMinutes())->getTimestamp(),
             $record['absolute_expires_at'],
         );
 

@@ -159,7 +159,7 @@ class CustomerController extends Controller
             $this->deleteAvatar($customer->avatar);
 
             $customer->avatar = $this->claimUploadedFile(
-                $request->validated('avatar_file'),
+                (int) $request->validated('avatar_file'),
                 'customers',
                 $request->user()->id,
                 'image/',

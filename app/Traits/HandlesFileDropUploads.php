@@ -117,6 +117,11 @@ trait HandlesFileDropUploads
             $this->fileDropLeave();
         }
 
+        // filesize() 讀不到時回 false；不能讓 false 被當成 0 寫進進度
+        if ($received === false) {
+            throw new RuntimeException('cannot read uploaded chunk size: '.$path);
+        }
+
         FileDropToken::advance($validated['uploadId'], $received);
 
         return response()->json([
@@ -274,7 +279,7 @@ trait HandlesFileDropUploads
             'id' => ['required', 'integer'],
         ]);
 
-        $file = FileModel::findOrFail($validated['id']);
+        $file = FileModel::findOrFail((int) $validated['id']);
 
         // 只能刪自己的
         abort_unless($file->user_id === $request->user()?->id, 403);

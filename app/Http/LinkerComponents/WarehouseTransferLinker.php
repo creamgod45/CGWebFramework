@@ -154,7 +154,7 @@ class WarehouseTransferLinker extends LinkerComponent
     ])]
     public function quote(array $args): LinkerResponse
     {
-        $stock = WarehouseStock::query()->with('product')->find($args['warehouse_stock_id']);
+        $stock = WarehouseStock::query()->with('product')->find((int) $args['warehouse_stock_id']);
         $quote = $this->buildQuote($stock, $args);
 
         return $quote instanceof LinkerResponse ? $quote : $this->ok($quote);
@@ -181,7 +181,7 @@ class WarehouseTransferLinker extends LinkerComponent
             $stock = WarehouseStock::query()
                 ->with('product')
                 ->lockForUpdate()
-                ->find($args['warehouse_stock_id']);
+                ->find((int) $args['warehouse_stock_id']);
 
             $existing = StockTransfer::query()
                 ->where('request_id', $args['request_id'])
@@ -194,8 +194,11 @@ class WarehouseTransferLinker extends LinkerComponent
 
             $quote = $this->buildQuote($stock, $args);
 
-            if ($quote instanceof LinkerResponse) {
-                return $quote;
+            // buildQuote() 已對 null 回傳驗證錯誤；這裡再寫一次讓不變式在交易內一目了然
+            if ($quote instanceof LinkerResponse || $stock === null) {
+                return $quote instanceof LinkerResponse ? $quote : LinkerResponse::validation([
+                    'warehouse_stock_id' => ['商品庫存不屬於指定來源倉。'],
+                ]);
             }
 
             $stock->increment('reserved_quantity', (int) $args['quantity']);

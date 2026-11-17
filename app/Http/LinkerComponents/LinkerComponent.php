@@ -519,7 +519,7 @@ abstract class LinkerComponent
     {
         ksort($args);
 
-        return 'linker:computed:'.static::$alias.":{$method}:{$userId}:".md5(json_encode($args));
+        return 'linker:computed:'.static::$alias.":{$method}:{$userId}:".md5(json_encode($args, JSON_THROW_ON_ERROR));
     }
 
     /**

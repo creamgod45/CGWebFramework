@@ -106,9 +106,9 @@ class RenderAttributes
     /**
      * 伺服器端就地渲染，不發第二趟請求。
      *
-     *   <div id="detail">
-     *       @renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])
-     *   </div>
+     *   <div id="detail">@renderInline(CustomerController::class, ['id' => 3, 'mode' => 'detail'])</div>
+     *
+     * （範例寫在同一行：行首的 "@renderInline" 會被 PHPDoc 解析器當成標籤。）
      *
      * 與 renderAuto 的差別只在時機：controller 與 params 在渲染這一層
      * 就已經知道了，沒有理由讓瀏覽器先收到佔位符、再回頭問一次。

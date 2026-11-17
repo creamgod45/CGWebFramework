@@ -52,10 +52,13 @@ abstract class ManifestDriver implements ChartDriver
         $path = $this->manifestPath();
         $data = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
 
-        if (! is_array($data) || ! is_string($data['name'] ?? null) || ! is_array($data['capabilities'] ?? null)) {
-            throw new InvalidArgumentException("Chart driver manifest 不合法：{$path}（需要 name 與 capabilities）。");
+        $capabilities = is_array($data) ? ($data['capabilities'] ?? null) : null;
+
+        if (! is_array($data) || ! is_string($data['name'] ?? null) || ! is_array($capabilities)
+            || ! array_is_list($capabilities) || array_filter($capabilities, 'is_string') !== $capabilities) {
+            throw new InvalidArgumentException("Chart driver manifest 不合法：{$path}（需要 name 字串與 capabilities 字串清單）。");
         }
 
-        return $this->manifest = $data;
+        return $this->manifest = ['name' => $data['name'], 'capabilities' => $capabilities] + $data;
     }
 }

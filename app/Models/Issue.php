@@ -179,7 +179,7 @@ class Issue extends Model
     public function excerpt(int $length = 120): string
     {
         return Str::limit(
-            preg_replace('/\s+/u', ' ', (string) $this->description),
+            preg_replace('/\s+/u', ' ', (string) $this->description) ?? '',
             $length
         );
     }

@@ -96,8 +96,8 @@ class WarehouseController extends Controller
         $data = $request->validate(self::RECEIVE_RULES);
 
         $inventory->receive(
-            Warehouse::query()->findOrFail($data['warehouse_id']),
-            InventoryProduct::query()->findOrFail($data['inventory_product_id']),
+            Warehouse::query()->findOrFail((int) $data['warehouse_id']),
+            InventoryProduct::query()->findOrFail((int) $data['inventory_product_id']),
             (int) $data['quantity'], trim($data['batch_number']), $data['expires_at'] ?? null,
             $request->user(), (string) ($data['note'] ?? ''),
         );

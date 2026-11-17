@@ -85,8 +85,8 @@ class WarehouseLinker extends LinkerComponent
     {
         try {
             app(InventoryService::class)->receive(
-                Warehouse::query()->findOrFail($args['warehouse_id']),
-                InventoryProduct::query()->findOrFail($args['inventory_product_id']),
+                Warehouse::query()->findOrFail((int) $args['warehouse_id']),
+                InventoryProduct::query()->findOrFail((int) $args['inventory_product_id']),
                 // 留空的日期欄位送來的是 ""（linker 不經過 ConvertEmptyStringsToNull），
                 // 直接寫進 date 欄位 PostgreSQL 會拒絕
                 (int) $args['quantity'], trim($args['batch_number']), filled($args['expires_at'] ?? null) ? $args['expires_at'] : null,
@@ -109,7 +109,7 @@ class WarehouseLinker extends LinkerComponent
     {
         try {
             app(InventoryService::class)->adjustTo(
-                WarehouseStock::query()->findOrFail($args['stock']),
+                WarehouseStock::query()->findOrFail((int) $args['stock']),
                 (int) $args['new_quantity'], Auth::user(), $args['note'],
             );
         } catch (ValidationException $e) {
