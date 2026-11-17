@@ -28,49 +28,62 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 
-FROM php:8.5-apache-bookworm AS runtime
+# nginx：只服務 public/ 的靜態檔，PHP 請求轉給 app（PHP-FPM）。
+# docker build --target web -t cgwebframework-web .
+FROM nginx:1.29-alpine AS web
+
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY public /var/www/html/public
+COPY --from=frontend /app/public/build /var/www/html/public/build
+
+# 上傳檔走 public/storage → storage/app/public；compose 會把同一份 storage 唯讀掛進來
+RUN ln -sfn ../storage/app/public /var/www/html/public/storage \
+    && mkdir -p /var/www/html/storage/app/public
+
+EXPOSE 80
+
+
+# PHP-FPM（預設建置目標）：Laravel 程式碼與 PHP 執行環境，監聽 9000。
+FROM php:8.5-fpm-alpine AS runtime
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
-    APACHE_DOCUMENT_ROOT=/var/www/html/public \
     COMPOSER_ALLOW_SUPERUSER=1
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        libcurl4-openssl-dev \
-        libfreetype6-dev \
-        libicu-dev \
-        libjpeg62-turbo-dev \
-        libonig-dev \
-        libpng-dev \
-        libpq-dev \
-        libsqlite3-dev \
-        libxml2-dev \
-        libzip-dev \
+# 編譯期套件裝在 .build-deps，裝完擴充後整批移除；只留下執行期需要的函式庫
+RUN apk add --no-cache \
+        freetype \
+        icu-libs \
+        libjpeg-turbo \
+        libpng \
+        libpq \
+        libzip \
+        su-exec \
         unzip \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && apk add --no-cache --virtual .build-deps \
+        $PHPIZE_DEPS \
+        freetype-dev \
+        icu-dev \
+        libjpeg-turbo-dev \
+        libpng-dev \
+        libzip-dev \
+        linux-headers \
+        postgresql-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath \
-        curl \
-        dom \
         exif \
         gd \
         intl \
-        mbstring \
-        opcache \
         pcntl \
         pdo_mysql \
         pdo_pgsql \
-        pdo_sqlite \
-        simplexml \
-        xmlreader \
         zip \
     && pecl install redis \
     && docker-php-ext-enable redis \
-    && a2enmod expires headers rewrite \
-    && rm -rf /tmp/pear
+    && apk del .build-deps \
+    && rm -rf /tmp/pear \
+    && php -m | grep -qi '^Zend OPcache$'
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -79,8 +92,8 @@ WORKDIR /var/www/html
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
-COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/99-cgwebframework.ini
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-cgwebframework.conf
 COPY docker/entrypoint.sh /usr/local/bin/cgwebframework-entrypoint
 
 ENV LOG_CHANNEL=stderr \
@@ -113,7 +126,7 @@ RUN chown root:root /var/www/html \
     && find storage bootstrap/cache -type d -exec chmod 2775 {} + \
     && find storage bootstrap/cache -type f -exec chmod 664 {} +
 
-EXPOSE 80
+EXPOSE 9000
 
 ENTRYPOINT ["cgwebframework-entrypoint"]
-CMD ["apache2-foreground"]
+CMD ["php-fpm"]

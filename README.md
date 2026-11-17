@@ -168,22 +168,22 @@ composer run dev
 
 ### Docker 直接啟動
 
-映像檔內含 Apache、PHP 8.4、正式環境 Composer 套件與編譯後的 Vite 資產。
-預設使用 SQLite，資料庫與上傳檔會保存在 Docker volume。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
+分成兩個容器：`app` 是 PHP 8.5 FPM（Alpine，內含正式環境 Composer 套件），`web` 是 nginx（Alpine，內含編譯後的 Vite 資產），
+靜態檔由 nginx 直接回應，PHP 請求轉給 `app:9000`。設定檔在 `docker/nginx.conf` 與 `docker/php-fpm.conf`。
+預設使用 SQLite，資料庫與上傳檔保存在專案的 `storage/`（bind mount）。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
 
 ```bash
 docker compose up -d --build
 ```
 
-開啟 <http://localhost:8080>。第一次啟動會自動建立資料庫並執行 migration，
+開啟 <http://localhost:8088>。第一次啟動會自動建立資料庫並執行 migration，
 可直接在 `/register` 註冊帳號，再到 `/file/index` 使用分塊上傳。
 
 常用操作：
 
 ```bash
-docker compose logs -f app
+docker compose logs -f app web
 docker compose down
-docker compose down -v # 同時清除資料庫與上傳檔
 ```
 
 自訂連接埠或正式網址：
@@ -195,20 +195,13 @@ DOCKER_APP_PORT=9000 DOCKER_APP_URL=https://file.example.com docker compose up -
 推送到 `main` 後，GitHub Actions 會建置 `linux/amd64` 與 `linux/arm64` 並發布：
 
 ```text
-ghcr.io/creamgod45/cgwebframework:latest
+ghcr.io/creamgod45/cgwebframework:latest          # PHP-FPM（app）
+ghcr.io/creamgod45/cgwebframework-web:latest      # nginx（web）
 ghcr.io/creamgod45/cgwebframework:sha-<完整 commit SHA>
 ```
 
-`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機可以直接啟動：
-
-```bash
-docker run -d --name cgwebframework \
-  -p 8080:80 \
-  -e APP_URL=https://file.example.com \
-  -v cgwebframework_storage:/var/www/html/storage \
-  --restart unless-stopped \
-  ghcr.io/creamgod45/cgwebframework:latest
-```
+`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機用同一份 `compose.yaml`，把兩個服務的 `build` 換成 `image` 指向上面兩個映像即可；
+兩個容器要在同一個網路，nginx 以服務名稱 `app` 連到 PHP-FPM。
 
 ### 測試與回歸腳本
 

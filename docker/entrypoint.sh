@@ -24,7 +24,7 @@ fix_permissions
 
 # artisan 一律用 www-data 執行，產生的檔案（快取、log、sqlite）才不會變成 root 的
 artisan() {
-    runuser -u www-data -- php artisan "$@"
+    su-exec www-data php artisan "$@"
 }
 
 if [ -z "${APP_KEY:-}" ]; then
