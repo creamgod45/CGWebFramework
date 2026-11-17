@@ -82,6 +82,7 @@ Chart::make('sales')
 | 標籤（角度／樣式／過密減少） | `ChartSeries::labels()` | spec.series[].labels |
 | Y1／Y2 | `ChartSeries::y2()` `axis()` | spec.axes |
 | 游標指標 | `cursor()` | `data-chart-cursor` |
+| 圖例顯示游標所在點的數值（能力 `legend:values`，目前 amCharts） | `legendValues()` | `data-chart-legend-values="true"` |
 | 日期／週期／粒度 | `dateField()` `time()` | `data-chart-range` 按鈕 |
 | 匯出 | `exportable()` | `data-chart-export` 按鈕 |
 | 動態／定時更新 | `source()` `refresh()` `window()` | `data-chart-source` `data-chart-refresh` |

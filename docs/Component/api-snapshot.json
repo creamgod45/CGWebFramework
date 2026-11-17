@@ -1690,6 +1690,7 @@
                 "key",
                 "label",
                 "legend",
+                "legendValues",
                 "line",
                 "linker",
                 "macro",
@@ -5171,6 +5172,21 @@
                 "parameters": [
                     {
                         "name": "condition",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "legendValues",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "show",
                         "type": "bool",
                         "optional": true,
                         "variadic": false,
@@ -11761,5 +11777,5 @@
             }
         ]
     },
-    "checksum": "ebb7e17d3e7c32a4cfb1364f9c04fcf8435faf4ca1006ab33a01b5730356a371"
+    "checksum": "88d25030c9e5aaa83bdccb69184ca54fbb1d6f96b808937b7d84550987c263d9"
 }

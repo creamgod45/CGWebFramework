@@ -72,6 +72,18 @@ test('negotiate degrades unsupported traits safely and reports what was missing'
     assert.equal(spec.cursor, 'multi', 'the input spec is never mutated');
 });
 
+test('legend values degrade to a plain legend on drivers without legend:values', () => {
+    const spec = normalizeSpec({ type: 'line', series: [{ key: 'v', name: 'V' }], legendValues: true });
+    const plan = negotiate(spec, ['type:line', 'cursor', 'zoom', 'legend'], 'demo');
+
+    assert.ok(plan.missing.includes('legend:values'));
+    assert.equal(plan.spec.legend, true);
+    assert.equal(plan.spec.legendValues, undefined);
+    assert.equal(negotiate(spec, ['type:line', 'cursor', 'zoom', 'legend', 'legend:values'], 'demo').spec.legendValues, true);
+    assert.equal(parseSpec({ chartLegendValues: 'true' }).legendValues, true);
+    assert.equal(parseSpec({ chartLegendValues: 'true', chartLegend: 'false' }).legendValues, false);
+});
+
 test('negotiate reports an unsupported chart type as fatal instead of drawing a wrong chart', () => {
     const plan = negotiate(normalizeSpec({ type: 'gantt' }), ['type:line'], 'demo');
 

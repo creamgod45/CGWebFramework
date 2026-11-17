@@ -254,3 +254,15 @@ it('chooses the amCharts renderer from config or per chart and rejects anything 
 
     expect(fn () => $base()->toHtml())->toThrow(InvalidArgumentException::class, 'webgl');
 });
+
+it('shows hovered values in the legend only when asked, and turns the legend on for it', function () {
+    $base = fn () => Chart::make('lv')->categoryField('l')->series(['v']);
+    $spec = fn (Chart $chart) => chartSpecFrom($chart->toHtml());
+
+    expect($spec($base()))->not->toHaveKey('legendValues')
+        ->and($spec($base()->legend(false)->legendValues())['legendValues'])->toBeTrue()
+        ->and($spec($base()->legend(false)->legendValues())['legend'])->toBeTrue()
+        ->and($spec($base()->legendValues()->legend(false)))->not->toHaveKey('legendValues')
+        ->and($spec($base()->legendValues()->legendValues(false)))->not->toHaveKey('legendValues')
+        ->and($base()->legendValues()->driver('chartjs')->unsupported())->toContain('legend:values');
+});

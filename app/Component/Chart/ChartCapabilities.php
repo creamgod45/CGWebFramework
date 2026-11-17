@@ -17,7 +17,7 @@ final class ChartCapabilities
         'type:line', 'type:area', 'type:step', 'type:column', 'type:bar', 'type:scatter',
         'type:pie', 'type:donut', 'type:gantt', 'type:raw',
         'zoom', 'pan', 'sync', 'axes:y2', 'cursor', 'cursor:multi', 'scrollbar', 'date-axis', 'granularity',
-        'marks', 'labels', 'stacked', 'legend', 'theme', 'palette', 'native', 'hook',
+        'marks', 'labels', 'stacked', 'legend', 'legend:values', 'theme', 'palette', 'native', 'hook',
         'export:png', 'export:jpg', 'export:svg', 'export:pdf', 'export:csv', 'export:json', 'export:xlsx', 'export:print',
     ];
 
@@ -73,6 +73,10 @@ final class ChartCapabilities
 
             if (collect($series)->contains(fn (array $item): bool => ! empty($item['stacked']))) {
                 $need[] = 'stacked';
+            }
+
+            if (! empty($spec['legendValues']) && ($spec['legend'] ?? true) !== false) {
+                $need[] = 'legend:values';
             }
         }
 

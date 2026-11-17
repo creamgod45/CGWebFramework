@@ -130,6 +130,19 @@ function labelBullet(root, spec, series, seriesSpec, horizontal) {
     };
 }
 
+/** 序列數值的顯示文字（tooltip、圖例共用）：序列標籤格式 → 所在軸格式 → 全圖格式 → amCharts 預設。 */
+export function seriesValueText(spec, seriesSpec, field) {
+    const format = seriesSpec.labels?.format
+        || spec.axes?.[`y${seriesSpec.axis === 2 ? 2 : 1}`]?.format
+        || spec.numberFormat;
+
+    return format ? `{${field}.formatNumber("${format}")}` : `{${field}}`;
+}
+
+export function legendValueText(spec, seriesSpec, field) {
+    return `[bold]${seriesValueText(spec, seriesSpec, field)}[/]`;
+}
+
 function createSeries(ctx, seriesSpec, axes) {
     const { root, spec, chart } = ctx;
     const horizontal = spec.type === 'bar';
@@ -142,9 +155,15 @@ function createSeries(ctx, seriesSpec, axes) {
         yAxis,
         stacked: !!seriesSpec.stacked,
         tooltip: am5.Tooltip.new(root, {
-            labelText: seriesSpec.tooltip || `{name}: {${horizontal ? 'valueX' : 'valueY'}}`,
+            labelText: seriesSpec.tooltip || `{name}: ${seriesValueText(spec, seriesSpec, horizontal ? 'valueX' : 'valueY')}`,
         }),
     };
+
+    if (spec.legendValues) {
+        // 圖例數值：游標停在某點時顯示該點的值；離開圖表時清空
+        settings.legendValueText = legendValueText(spec, seriesSpec, horizontal ? 'valueX' : 'valueY');
+        settings.legendRangeValueText = '';
+    }
 
     if (seriesSpec.color) {
         settings.fill = color(seriesSpec.color);
@@ -386,6 +405,12 @@ function buildXY(ctx, rows) {
 
     if (spec.legend) {
         const legend = chart.children.push(am5.Legend.new(root, { centerX: am5.p50, x: am5.p50, useDefaultMarker: true }));
+
+        if (spec.legendValues) {
+            // 固定數值欄寬，游標移動時圖例不會左右跳動
+            legend.valueLabels.template.setAll({ minWidth: 72, textAlign: 'right' });
+        }
+
         legend.data.setAll(chart.series.values);
     }
 

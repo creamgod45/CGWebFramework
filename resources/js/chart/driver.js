@@ -42,7 +42,7 @@ export const CONTROLLER_OPTIONAL = ['appendRows', 'preset', 'resetZoom', 'granul
 export const KNOWN_CAPABILITIES = new Set([
     ...['line', 'area', 'step', 'column', 'bar', 'scatter', 'pie', 'donut', 'gantt', 'raw'].map((type) => 'type:' + type),
     'zoom', 'pan', 'sync', 'axes:y2', 'cursor', 'cursor:multi', 'scrollbar', 'date-axis', 'granularity',
-    'marks', 'labels', 'stacked', 'legend', 'theme', 'palette', 'native', 'hook',
+    'marks', 'labels', 'stacked', 'legend', 'legend:values', 'theme', 'palette', 'native', 'hook',
     ...['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'].map((format) => 'export:' + format),
 ]);
 
@@ -70,6 +70,7 @@ export function requiredCapabilities(spec, driverName = '') {
         if (spec.time && Array.isArray(spec.time.granularity) && spec.time.granularity.length) need.add('granularity');
         if (Array.isArray(spec.marks) && spec.marks.length) need.add('marks');
         if (series.some((item) => item.stacked)) need.add('stacked');
+        if (spec.legendValues && spec.legend !== false) need.add('legend:values');
     }
 
     if (spec.sync) need.add('sync');
@@ -119,6 +120,7 @@ export function negotiate(spec, capabilities, driverName = '') {
     if (lacks('hook')) delete next.hook;
     if (lacks('palette')) delete next.palette;
     if (lacks('legend')) next.legend = false;
+    if (lacks('legend:values') || !next.legend) delete next.legendValues;
 
     if (next.export) {
         next.export.formats = next.export.formats.filter((format) => !lacks('export:' + format));

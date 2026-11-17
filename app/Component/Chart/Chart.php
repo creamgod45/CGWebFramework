@@ -108,6 +108,8 @@ class Chart extends Component
 
     protected bool $legend = true;
 
+    protected bool $legendValues = false;
+
     /** @var array{formats: list<string>, filename: string, font?: string}|null */
     protected ?array $export = null;
 
@@ -578,6 +580,21 @@ class Chart extends Component
     }
 
     /**
+     * 圖例跟著游標顯示該點每個序列的數值（數字格式依序列所在軸的 format）。
+     * 需要游標（cursor 不是 none）；會一併開啟圖例。驅動不支援時只顯示名稱。
+     */
+    public function legendValues(bool $show = true): static
+    {
+        $this->legendValues = $show;
+
+        if ($show) {
+            $this->legend = true;
+        }
+
+        return $this;
+    }
+
+    /**
      * 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印。
      *
      * @param  list<string>|null  $formats  null＝全部
@@ -594,7 +611,7 @@ class Chart extends Component
 
         $this->export = [
             'formats' => $formats,
-            'filename' => preg_replace('/[^A-Za-z0-9_.-]+/', '-', $filename ?? ($this->key() ?? 'chart')),
+            'filename' => preg_replace('/[^A-Za-z0-9_.-]+/', '-', $filename ?? ($this->key() ?? 'chart')) ?? 'chart',
         ];
 
         return $this;
@@ -947,6 +964,7 @@ class Chart extends Component
             'syncCall' => $this->syncCall,
             'scrollbar' => ($this->scrollbar['x'] || $this->scrollbar['y']) ? $this->scrollbar : null,
             'legend' => $this->legend,
+            'legendValues' => $this->legend && $this->legendValues ? true : null,
             'export' => $this->export,
             'refresh' => $this->refreshSeconds ?: null,
             'window' => $this->windowSize ?: null,

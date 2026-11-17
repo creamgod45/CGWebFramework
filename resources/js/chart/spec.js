@@ -11,6 +11,7 @@
  *   data-chart-source="loadSeries"
  *   data-chart-theme="dark"
  *   data-chart-legend="false"
+ *   data-chart-legend-values="true"  圖例跟著游標顯示該點各序列的數值
  *   data-chart-empty-cursor="true"  沒有資料時仍顯示游標（預設隱藏）
  *   data-chart-driver="amcharts"   指定繪圖驅動（預設由 config／setDefaultChartDriver 決定）
  *   data-chart-zoom-out-button="false" amCharts 專屬：隱藏內建還原縮放按鈕（寫入 driverOptions.amcharts）
@@ -102,6 +103,10 @@ export function parseSpec(dataset) {
         spec.legend = truthy(dataset.chartLegend, true);
     }
 
+    if (dataset.chartLegendValues !== undefined) {
+        spec.legendValues = truthy(dataset.chartLegendValues, false);
+    }
+
     if (dataset.chartZoom !== undefined) {
         const axes = list(dataset.chartZoom);
         const off = axes.length === 1 && FALSE_WORDS.has(axes[0].toLowerCase());
@@ -125,6 +130,7 @@ export function normalizeSpec(input) {
     spec.series = Array.isArray(spec.series) ? spec.series : [];
     spec.zoom = { x: true, y: false, mode: 'select', wheel: false, ...(spec.zoom || {}) };
     spec.legend = spec.legend !== false;
+    spec.legendValues = spec.legend && spec.legendValues === true;
     spec.emptyCursor = spec.emptyCursor === true;
     spec.driver = typeof spec.driver === 'string' && spec.driver ? spec.driver : '';
     spec.driverOptions = spec.driverOptions && typeof spec.driverOptions === 'object' && !Array.isArray(spec.driverOptions)
