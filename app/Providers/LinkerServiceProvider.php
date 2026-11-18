@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Component\Card\CardLinker;
+use App\Http\LinkerComponents\BudgetLinker;
 use App\Http\LinkerComponents\CustomerLinker;
 use App\Http\LinkerComponents\IssueAdminLinker;
 use App\Http\LinkerComponents\IssueLinker;
@@ -65,6 +66,7 @@ class LinkerServiceProvider extends ServiceProvider
             'test' => TestLinker::class,
             'warehouse' => WarehouseLinker::class,
             'warehouseTransfer' => WarehouseTransferLinker::class,
+            'budget' => BudgetLinker::class,
             // make:linker
         ]);
     }
