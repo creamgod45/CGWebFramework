@@ -1,5 +1,6 @@
 import state from '../state.js';
-import { renderBlade } from '../renderBlade.js';
+import { renderBlade, bindState } from '../renderBlade.js';
+import { repeat } from './refDom.js';
 
 /**
  * Linker 的動作註冊表。
@@ -173,6 +174,32 @@ register('ui.confirm', (args) => {
             c.target(args.target);
         }
     }).then((answer) => answer.key === 'confirm' || answer.key === 'abort');
+});
+
+/* 參考結構複製 ------------------------------------------------------- */
+
+/**
+ * 複製頁面上的參考結構（data-linker-ref-dom），用 items 的每一筆填好 %欄位% 後貼回去。
+ * 伺服器只送資料不送 HTML。填值不經過 HTML 解析器，XSS 的處理見 refDom.js。
+ *
+ * 貼上的節點沒有事件 —— 派 cg:rendered 讓 linker 與其他元件重新掃描。
+ */
+register('dom.repeat', (args, context) => {
+    const root = context.host || document;
+    const clones = repeat(args, root);
+
+    clones.forEach((node) => {
+        // data-state-* 不聽 cg:rendered（renderBlade 是直接呼叫），這裡要自己綁，
+        // 不然列上的 @modalOpen 這類按鈕在第一次載入能用、dom.repeat 之後就失效
+        bindState(node);
+
+        document.dispatchEvent(new CustomEvent('cg:rendered', {
+            detail: { root: node },
+            bubbles: true,
+        }));
+    });
+
+    return clones.length;
 });
 
 /*

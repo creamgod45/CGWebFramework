@@ -3,6 +3,7 @@ import state from './state.js';
 import { permit } from './renderObject.js';
 import { report, isDebug } from './debug.js';
 import { presentDumps } from './linker/dumps.js';
+import { applySeeds } from './linker/refDom.js';
 import { run as runAction, has as hasAction } from './linker/actions.js';
 import {
     applyTransportCursor,
@@ -12,6 +13,7 @@ import {
     withBusy,
 } from './linker/transport.js';
 import { createPacer, minDelayOf } from './linker/pace.js';
+import { createConnectivity } from './linker/connectivity.js';
 
 /**
  * $linker —— DOM 與伺服器 LinkerComponent 之間的橋。
@@ -75,6 +77,17 @@ const enqueue = createHostQueue((error, context) => {
 });
 const runtimes = new WeakMap();
 const pacer = createPacer();
+const connectivity = createConnectivity();
+
+/**
+ * 給使用者看的固定文字：從語系檔（window.trans 的 linker 群組）拿，
+ * 漏載時用後備文字。**不用 payload.message** —— 失敗訊息不該帶伺服器內容出來。
+ */
+function fixedMessage(key, fallback) {
+    const text = typeof window.__ === 'function' ? window.__('linker.' + key) : '';
+
+    return typeof text === 'string' && text !== '' && text !== 'linker.' + key ? text : fallback;
+}
 
 function meta(name) {
     const el = document.querySelector('meta[name="' + name + '"]');
@@ -279,7 +292,23 @@ function handleFailure(payload, element) {
             runAction('ui.toast', { level: 'warning', message: payload.message || 'dd()' }, { element });
             break;
 
+        case 'network':
+            // 使用者那一端的狀態，不是 bug：不送進 report()/cg:error，也不自動重送。
+            // 畫面（含欄位裡打到一半的字）原封不動 —— 失敗不跑 then，form.reset 不會發生
+            runAction('ui.toast', {
+                level: 'warning',
+                message: fixedMessage(payload.reason === 'unavailable' ? 'unavailable' : 'network', payload.message || ''),
+            }, { element });
+
+            if (isDebug()) {
+                console.warn('[linker] network', payload.reason, payload.status ?? '');
+            }
+            break;
+
         default: {
+            // 使用者看到的是固定的一句話；細節（伺服器例外、stack）只在 debug 的 console
+            runAction('ui.toast', { level: 'error', message: fixedMessage('fatal', '系統發生錯誤，已記錄。') }, { element });
+
             if (payload.reported) {
                 break;
             }
@@ -368,6 +397,7 @@ async function receive(host, method, args, element, runtime) {
     });
 
     applyTransportCursor(host, payload);
+    connectivity.observe(payload);
 
     // 伺服器端的 dump()/dd()。presentDumps 自己吞掉所有錯誤，不會中斷這次呼叫
     presentDumps(payload, { alias: host.dataset.linker || '', method }, { debugEnabled: isDebug() });
@@ -607,6 +637,11 @@ export function bindLinker(root, runtime = {}) {
     }
 
     root.querySelectorAll('[data-linker-call], [data-linker-bind]').forEach((element) => {
+        // 參考結構只是被複製的範本（%id% 還沒填），本身不能被點
+        if (element.closest?.('[data-linker-ref-dom]')) {
+            return;
+        }
+
         const bindings = bindingsOf(element);
 
         if (bindings.length === 0) {
@@ -726,8 +761,54 @@ export function callLinker(element, method, args) {
  * 用事件而不是讓 renderBlade 直接 import 這支 —— linker.js 已經 import 了
  * renderBlade（render.fragment 動作要用），反過來再 import 會形成循環。
  */
-document.addEventListener('cg:rendered', (event) => bindLinker(event.detail.root));
+/**
+ * 從離線恢復：只刷新**明確標記**為可重抓的讀取。
+ *
+ *   <button data-linker-call="show" data-linker-refresh-on-reconnect>重新整理</button>
+ *
+ * 寫入（新增、儲存、刪除）一律不自動重送：斷線那次可能其實已經寫進去了，
+ * 刪除前的確認也只代表「當下」的同意。帶 data-linker-confirm 的元素就算標了也不會跑。
+ */
+export function refreshOnReconnect(root = document) {
+    if (!root?.querySelectorAll) {
+        return;
+    }
 
-window.addEventListener('DOMContentLoaded', () => bindLinker(document));
+    root.querySelectorAll('[data-linker-refresh-on-reconnect][data-linker-call]').forEach((element) => {
+        if (element.closest?.('[data-linker-ref-dom]') || element.hasAttribute('data-linker-confirm')) {
+            return;
+        }
+
+        let args = {};
+
+        try {
+            const parsed = JSON.parse(element.getAttribute('data-linker-args') || '{}');
+            args = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+            args = {};
+        }
+
+        callLinker(element, element.dataset.linkerCall, args);
+    });
+}
+
+connectivity.onChange((online) => {
+    if (online) {
+        refreshOnReconnect(document);
+    }
+});
+
+document.addEventListener('cg:rendered', (event) => {
+    applySeeds(event.detail.root);
+    bindLinker(event.detail.root);
+});
+
+// 種子先貼、再綁事件：複製出來的按鈕要在同一輪被綁到
+window.addEventListener('DOMContentLoaded', () => {
+    // 開頁時就已經離線（從快取或 bfcache 回來）也要亮提示
+    connectivity.paint();
+    applySeeds(document);
+    bindLinker(document);
+});
 
 export default bindLinker;

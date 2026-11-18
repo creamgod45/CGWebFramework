@@ -205,7 +205,7 @@ test('renewed URL updates stateless host while stateful response updates revisio
     assert.equal(stateful.dataset.linkerUrl, undefined);
 });
 
-test('network failure is reported and does not poison next queued call', async () => {
+test('fetch rejection is a network failure: not reported, not retried, next call still works', async () => {
     const mounted = host({ linker: 'orders', linkerInstance: 'instance', linkerRev: '0' });
     const reports = [];
     let attempts = 0;
@@ -217,7 +217,7 @@ test('network failure is reported and does not poison next queued call', async (
             attempts++;
 
             if (attempts === 1) {
-                throw new TypeError('offline');
+                throw new TypeError('Failed to fetch');
             }
 
             return response(200, { ok: true, data: {}, pipeline: [] });
@@ -226,12 +226,99 @@ test('network failure is reported and does not poison next queued call', async (
     }));
 
     const first = await invoke();
+
+    // 規則 3：失敗那次只打一次，不自動重送
+    assert.equal(attempts, 1);
+    assert.equal(first.kind, 'network');
+    assert.equal(first.reason, 'offline');
+    assert.deepEqual(first.pipeline, []);
+    // 規則 1：連線問題不是 bug，不進錯誤回報
+    assert.deepEqual(reports, []);
+
     const second = await invoke();
 
-    assert.equal(first.kind, 'fatal');
     assert.equal(second.ok, true);
-    assert.deepEqual(reports, ['Linker 網路請求失敗。']);
     assert.equal(attempts, 2);
+});
+
+test('aborted fetch is also a network failure', async () => {
+    const mounted = host({ linker: 'orders', linkerInstance: 'instance', linkerRev: '0' });
+    const abort = new Error('The operation was aborted.');
+    abort.name = 'AbortError';
+
+    const payload = await requestLinker(mounted, 'save', {}, {
+        endpoint: '/linker/call',
+        csrfToken: 'csrf',
+        fetchImpl: async () => {
+            throw abort;
+        },
+    });
+
+    assert.equal(payload.kind, 'network');
+    assert.equal(payload.reason, 'offline');
+});
+
+test('gateway errors without a Linker payload are network/unavailable, 500 stays fatal', async (context) => {
+    const mounted = host({ linker: 'orders', linkerInstance: 'instance', linkerRev: '0' });
+    const call = (res) => requestLinker(mounted, 'save', {}, {
+        endpoint: '/linker/call',
+        csrfToken: 'csrf',
+        fetchImpl: async () => res,
+    });
+
+    for (const status of [502, 503, 504]) {
+        await context.test(String(status), async () => {
+            const payload = await call(response(status, null, new SyntaxError('<html>Bad Gateway</html>')));
+
+            assert.equal(payload.kind, 'network');
+            assert.equal(payload.reason, 'unavailable');
+            assert.equal(payload.status, status);
+            assert.equal(JSON.stringify(payload).includes('Bad Gateway'), false);
+        });
+    }
+
+    await context.test('500', async () => {
+        const payload = await call(response(500, { message: 'SQLSTATE secret' }));
+
+        assert.equal(payload.kind, 'fatal');
+    });
+});
+
+test('network failure never writes to persistent storage or refreshes credentials', async () => {
+    const mounted = host({
+        linker: 'orders',
+        linkerMode: 'stateless',
+        linkerUrl: '/linker/stateless/orders/call?user=1&signature=abc',
+    });
+    const writes = [];
+    const storage = {
+        setItem: (key) => writes.push(key),
+        getItem: () => null,
+        removeItem: () => {},
+    };
+    const saved = { local: globalThis.localStorage, session: globalThis.sessionStorage };
+
+    Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'sessionStorage', { value: storage, configurable: true, writable: true });
+
+    try {
+        const payload = await requestLinker(mounted, 'save', { body: 'draft text' }, {
+            endpoint: '/linker/call',
+            csrfToken: 'csrf',
+            fetchImpl: async () => {
+                throw new TypeError('Failed to fetch');
+            },
+        });
+
+        // 規則 2：不寫持久儲存；規則 4：簽章網址原封不動、不換新
+        assert.deepEqual(writes, []);
+        assert.equal(JSON.stringify(payload).includes('draft text'), false);
+        applyTransportCursor(mounted, payload);
+        assert.equal(mounted.dataset.linkerUrl, '/linker/stateless/orders/call?user=1&signature=abc');
+    } finally {
+        Object.defineProperty(globalThis, 'localStorage', { value: saved.local, configurable: true, writable: true });
+        Object.defineProperty(globalThis, 'sessionStorage', { value: saved.session, configurable: true, writable: true });
+    }
 });
 
 test('network report removes secrets from original error and request URL', async () => {

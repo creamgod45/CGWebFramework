@@ -125,7 +125,7 @@ function deferred() {
     return { promise, resolve };
 }
 
-const { bindLinker } = await import('../../resources/js/linker.js');
+const { bindLinker, refreshOnReconnect } = await import('../../resources/js/linker.js');
 const { register } = await import('../../resources/js/linker/actions.js');
 
 test('installed handlers route both transport modes and update their cursors', async () => {
@@ -357,4 +357,113 @@ test('pipeline rejects a different-host nested element without poisoning its que
     assert.equal(otherHost.dataset.linkerRev, '0');
     assert.equal(currentHost.hasAttribute('aria-busy'), false);
     assert.equal(otherHost.hasAttribute('aria-busy'), false);
+});
+
+function captureToasts() {
+    const toasts = [];
+    const originalWarn = console.warn;
+
+    console.warn = () => {};
+    register('ui.toast', (args) => toasts.push(args));
+    console.warn = originalWarn;
+
+    return toasts;
+}
+
+test('network failure shows the fixed translated toast once and is not retried', async () => {
+    const toasts = captureToasts();
+    const mounted = mountedHost({
+        linker: 'offlineProbe',
+        linkerInstance: '55555555-5555-4555-8555-555555555555',
+        linkerRev: '0',
+    });
+    const trigger = triggerFor(mounted, 'save');
+    let attempts = 0;
+
+    window.__ = (key) => ({ 'linker.network': '（語系）網路連線失敗' })[key] ?? key;
+
+    try {
+        bindLinker(rootWith(trigger), {
+            fetchImpl: async () => {
+                attempts++;
+                throw new TypeError('Failed to fetch');
+            },
+        });
+
+        const payload = await trigger.listeners.get('click')({ preventDefault() {} });
+
+        assert.equal(payload.kind, 'network');
+        assert.equal(attempts, 1);
+        assert.deepEqual(toasts, [{ level: 'warning', message: '（語系）網路連線失敗' }]);
+        assert.equal(mounted.hasAttribute('aria-busy'), false);
+        assert.equal(trigger.disabled, false);
+    } finally {
+        delete window.__;
+    }
+});
+
+test('fatal toast is fixed text and never echoes the server message', async () => {
+    const toasts = captureToasts();
+    const mounted = mountedHost({
+        linker: 'fatalProbe',
+        linkerInstance: '66666666-6666-4666-8666-666666666666',
+        linkerRev: '0',
+    });
+    const trigger = triggerFor(mounted, 'save');
+    const originalError = console.error;
+
+    console.error = () => {};
+
+    try {
+        bindLinker(rootWith(trigger), {
+            fetchImpl: async () => ({
+                status: 500,
+                ok: false,
+                async json() {
+                    return { message: 'SQLSTATE[42P01] secret_table', exception: 'QueryException' };
+                },
+            }),
+        });
+
+        await trigger.listeners.get('click')({ preventDefault() {} });
+    } finally {
+        console.error = originalError;
+    }
+
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].level, 'error');
+    assert.equal(JSON.stringify(toasts).includes('secret_table'), false);
+});
+
+test('reconnect refresh only re-runs elements marked as reads, never confirmed writes', async () => {
+    const mounted = mountedHost({
+        linker: 'reconnectProbe',
+        linkerInstance: '77777777-7777-4777-8777-777777777777',
+        linkerRev: '0',
+    });
+    const methods = [];
+
+    // 同一個 host 綁上 fetch：refreshOnReconnect 走的是 callLinker，吃 bindLinker 註冊的 runtime
+    bindLinker(rootWith(triggerFor(mounted, 'noop')), {
+        fetchImpl: async (url, options) => {
+            const body = JSON.parse(options.body);
+            methods.push({ method: body.method, args: body.args });
+
+            return response({ ok: true, data: {}, pipeline: [] });
+        },
+    });
+
+    const marked = (method, attributes = {}) => ({
+        ...triggerFor(mounted, method),
+        hasAttribute: (name) => name in attributes,
+        getAttribute: (name) => attributes[name] ?? null,
+    });
+
+    const read = marked('show', { 'data-linker-args': '{"page": 2}' });
+    const destructive = marked('delete', { 'data-linker-confirm': '確定刪除？', 'data-linker-args': '{"id": 1}' });
+
+    refreshOnReconnect({ querySelectorAll: () => [read, destructive] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    assert.deepEqual(methods, [{ method: 'show', args: { page: 2 } }]);
 });

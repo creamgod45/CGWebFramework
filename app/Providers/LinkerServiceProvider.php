@@ -92,6 +92,7 @@ class LinkerServiceProvider extends ServiceProvider
             'state.clear' => ['scope' => 'string'],
             'render.fragment' => ['target' => 'string', 'name' => 'string', 'params' => 'array?', 'fresh' => 'bool?'],
             'render.page' => ['name' => 'string', 'params' => 'array?', 'url' => 'string?'],
+            'dom.repeat' => ['items' => 'array', 'ref' => 'string?', 'mode' => 'string?'],
             'ui.toast' => ['level' => 'string', 'message' => 'string'],
             'ui.test' => ['level' => 'string', 'message' => 'string'],
             'ui.confirm' => [
@@ -140,6 +141,16 @@ class LinkerServiceProvider extends ServiceProvider
         Blade::directive(
             'linkerBind',
             fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::bind({$expression}); ?>"
+        );
+
+        /*
+         * dom.repeat 的第一頁資料（見 LinkerAttributes::refSeed）：
+         *
+         *   @linkerRefSeed('budget', $budgetSeed)
+         */
+        Blade::directive(
+            'linkerRefSeed',
+            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::refSeed({$expression}); ?>"
         );
     }
 }

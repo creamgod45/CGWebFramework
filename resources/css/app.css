@@ -560,11 +560,30 @@
 
 /* ------------------------------------------------------------------ */
 /* renderBlade 載入指示條                                              */
+/*                                                                    */
+/* 外觀全部走 CSS 變數，要換在自己的樣式表覆寫即可：                   */
+/*                                                                    */
+/*   :root {                                                          */
+/*       --cg-progress-color: #2563eb;                                */
+/*       --cg-progress-height: 4px;                                   */
+/*       --cg-progress-shadow: 0 0 8px 0 #2563eb;   想要光暈再打開     */
+/*   }                                                                */
+/*                                                                    */
+/* 預設是 Laravel 主色的實體線。原本的光暈在淺色背景上幾乎看不見。     */
 /* ------------------------------------------------------------------ */
 
+:root {
+    --cg-progress-color: #ff2d20;
+    --cg-progress-height: 3px;
+    --cg-progress-shadow: none;
+    --cg-progress-z: 100;
+}
+
 .cg-progress {
-    @apply pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 opacity-0;
+    @apply pointer-events-none fixed inset-x-0 top-0 opacity-0;
     @apply transition-opacity duration-200;
+    z-index: var(--cg-progress-z);
+    height: var(--cg-progress-height);
 }
 
 .cg-progress.is-visible {
@@ -577,10 +596,11 @@
 }
 
 .cg-progress-fill {
-    @apply h-full w-0 bg-primary-500;
+    @apply h-full w-0;
     /* 寬度變化要慢一點才像在前進；完成那一下由 100% 一次補完 */
     @apply transition-[width] duration-300 ease-out;
-    box-shadow: 0 0 8px 0 var(--color-primary-500, #0ea5e9);
+    background-color: var(--cg-progress-color);
+    box-shadow: var(--cg-progress-shadow);
 }
 
 /* 載入中的容器：降低對比並擋掉互動，避免點到即將被換掉的元素 */
@@ -3540,14 +3560,166 @@ a.cg-file__content {
 .cg-sound__transcript > summary { @apply cursor-pointer font-medium text-indigo-700 dark:text-indigo-300; }
 .cg-sound__transcript-content { @apply mt-3 leading-relaxed text-slate-700 dark:text-slate-300; }
 
-.budget-page {
-    @apply p-4;
+/* ------------------------------------------------------------------ */
+/* 預算頁                                                              */
+/* 顏色用 slate / indigo：gray-* 被 Filament 改成 CSS 變數、primary-* 在   */
+/* 這個專案沒有定義，用了會變成黑框與透明按鈕（跟 CG 元件同一套色）          */
+/* ------------------------------------------------------------------ */
 
+.budget-page {
+    @apply mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6;
+}
+
+.budget-header {
+    @apply flex flex-col gap-1;
+}
+
+.budget-title {
+    @apply text-2xl font-semibold tracking-tight text-slate-900 dark:text-white;
+}
+
+.budget-subtitle {
+    @apply text-sm text-slate-500 dark:text-slate-400;
 }
 
 .budget-realtime {
-
+    /* KPI 卡片：跟 .cg-chart 同一套邊框與底色，視覺上是一組 */
+    dl > div {
+        @apply bg-white shadow-sm dark:bg-slate-900;
+    }
 }
+
+/* 左：新增表單（窄）右：列表（寬）。小螢幕上下排 */
+.budget-layout {
+    @apply grid items-start gap-6 lg:grid-cols-[minmax(16rem,20rem)_1fr];
+}
+
+.budget-card {
+    @apply flex min-w-0 flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5;
+    @apply dark:border-slate-800 dark:bg-slate-900;
+}
+
+/* 捲動時表單跟著留在畫面上，加完一筆不用捲回去 */
+.budget-card--form {
+    @apply lg:sticky lg:top-4;
+}
+
+.budget-card-title {
+    @apply text-base font-semibold text-slate-900 dark:text-slate-100;
+}
+
+/* 表單 */
+.budget-form {
+    @apply flex flex-col gap-4;
+}
+
+.budget-field {
+    @apply flex flex-col gap-1.5;
+}
+
+.budget-label {
+    @apply text-sm font-medium text-slate-700 dark:text-slate-300;
+}
+
+.budget-input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs;
+    @apply transition-colors duration-150 placeholder:text-slate-400;
+    @apply focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30;
+    @apply dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100;
+}
+
+/* 按鈕 */
+.budget-button {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium;
+    @apply transition-colors duration-150;
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.budget-button--primary {
+    @apply bg-indigo-600 text-white shadow-sm hover:bg-indigo-500;
+}
+
+.budget-button--ghost {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
+}
+
+/* 列表 */
+.budget-table-bar {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+
+    .budget-button {
+        @apply ml-auto px-3 py-1.5 text-xs;
+    }
+}
+
+.budget-count {
+    @apply text-sm text-slate-500 dark:text-slate-400;
+
+    strong {
+        @apply font-semibold tabular-nums text-slate-900 dark:text-slate-100;
+    }
+}
+
+/* 窄螢幕整張表橫向捲，不擠壓欄位 */
+.budget-table-wrap {
+    @apply -mx-4 overflow-x-auto md:mx-0;
+}
+
+.budget-table {
+    @apply w-full min-w-[32rem] border-separate border-spacing-0 text-sm;
+
+    th,
+    td {
+        @apply px-4 py-3 text-left whitespace-nowrap;
+    }
+
+    thead th {
+        @apply sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
+        @apply dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400;
+    }
+
+    thead th:first-child { @apply rounded-tl-lg; }
+    thead th:last-child { @apply rounded-tr-lg; }
+
+    tbody td {
+        @apply border-b border-slate-100 text-slate-700 dark:border-slate-800 dark:text-slate-300;
+    }
+
+    tbody tr {
+        @apply transition-colors duration-100;
+    }
+
+    tbody tr:hover td {
+        @apply bg-indigo-50/60 dark:bg-slate-800/60;
+    }
+
+    .is-num {
+        @apply text-right tabular-nums;
+    }
+
+    .is-actions {
+        @apply w-px text-right;
+    }
+}
+
+/* 空狀態：只有一格，不要 hover 底色 */
+.budget-table tbody tr.budget-empty td {
+    @apply py-10 text-center text-sm text-slate-400 dark:text-slate-500;
+    @apply bg-transparent;
+}
+
+.budget-action {
+    @apply cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium text-indigo-700 transition-colors duration-150;
+    @apply hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-500;
+    @apply dark:text-indigo-300 dark:hover:bg-slate-800;
+}
+
+.budget-action--danger {
+    @apply text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40;
+}
+
 /* Chart（amCharts 5）：外觀交給 spec.style 與 amCharts 主題，這裡只管容器與工具列 */
 .cg-chart {
     @apply relative min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100;
@@ -3578,3 +3750,29 @@ a.cg-file__content {
 .cg-chart__readout-row strong { @apply ml-auto tabular-nums; }
 .cg-chart__swatch { @apply inline-block size-2.5 rounded-full; }
 .cg-chart__status { @apply mt-2 rounded-md bg-rose-50 p-2 text-xs text-rose-700; }
+
+/*
+ * 全站離線提示（partials/offline-banner.blade.php，由 linker/connectivity.js 切 hidden）。
+ *
+ * 貼左下、不擋操作：使用者還要看得到自己打到一半的表單；右下留給 notify 的 toast，兩者不重疊。
+ * :not([hidden]) 才給 flex —— 直接寫 display:flex 會蓋掉 hidden 屬性。
+ * 顏色用 amber/slate：這個專案的 gray-* 被 Filament 重新定義過、primary-* 沒有定義。
+ */
+.cg-offline-banner:not([hidden]) {
+    @apply fixed bottom-4 left-4 z-[60] flex max-w-[min(24rem,calc(100vw-2rem))] items-center gap-2;
+    @apply rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 shadow-lg;
+    @apply dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100;
+}
+
+.cg-offline-dot {
+    @apply inline-block size-2 shrink-0 rounded-full bg-amber-500;
+    animation: cg-offline-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cg-offline-pulse {
+    50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-offline-dot { animation: none; }
+}

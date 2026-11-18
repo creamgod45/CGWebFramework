@@ -305,11 +305,53 @@ LinkerRegistry::registerMany([
 { "ok": false, "kind": "validation", "message": "…", "errors": { "email": ["已被使用"] } }
 ```
 
-`kind` 只有七種：`validation` / `policy` / `expired` / `conflict` / `service` / `fatal` / `debug`（`dd()` 中斷，見第 10 節）。
+伺服器回的 `kind` 只有七種：`validation` / `policy` / `expired` / `conflict` / `service` / `fatal` / `debug`（`dd()` 中斷，見第 10 節）。
 
-前端的處理**寫在 linker.js 裡，只有一份**：`validation` 把 errors 畫到對應欄位、`policy` 與 `service` 出 toast、`expired` 提示重整、`fatal` 走既有的錯誤卡。模組端一行都不用寫。
+另外有一種**只在前端產生**的 `network`：請求根本沒拿到回應（斷網），或閘道回 502/503/504 而且不是 linker 的 JSON（伺服器不在）。伺服器不會回這個 kind。
+
+前端的處理**寫在 linker.js 裡，只有一份**：`validation` 把 errors 畫到對應欄位、`policy` 與 `service` 出 toast、`expired` 提示重整、`network` 出固定文字的 toast、`fatal` 出固定文字的 toast 並走既有的錯誤回報。模組端一行都不用寫。
 
 這是這套設計省下最多程式碼的地方 —— 比 RPC 本身多。
+
+### 7.1 斷線與伺服器不在
+
+| 情況 | kind / reason | 使用者看到 | 錯誤回報（report / cg:error） |
+|---|---|---|---|
+| fetch 失敗（斷網、DNS、連線被拒、AbortError） | `network` / `offline` | toast `linker.network` + 全站離線提示 | 不送（不是 bug）；debug 模式 console.warn 一行 |
+| 502 / 503 / 504 且不是 linker JSON | `network` / `unavailable` | toast `linker.unavailable` | 不送 |
+| 500 或其他無法解析的回應 | `fatal` | toast `linker.fatal` | 送；細節只在 `APP_DEBUG=true` 的 console 展開 |
+
+**五條規則**（[`transport.js`](../../resources/js/linker/transport.js)、[`connectivity.js`](../../resources/js/linker/connectivity.js)，測試在 `tests/js/linker-transport.test.js`、`linker-connectivity.test.js`、`linker-runtime.test.js`）：
+
+1. **訊息是固定文字。** toast 從語系檔 `lang/*/linker.php` 拿（`network` / `unavailable` / `fatal`），不用 `payload.message` —— 失敗時伺服器的例外訊息、SQL、路徑不會出現在畫面上。
+2. **輸入留在畫面上，不寫持久儲存。** 失敗不跑 `then`，所以 `form.reset` 不會發生；欄位的值本來就在 DOM 裡。不寫 localStorage / IndexedDB：草稿留在磁碟上，共用電腦的下一個人看得到、登出後也還在。
+3. **寫入不自動重送。** 斷線那次可能其實已經寫進去、只是回應斷在半路，重送會變兩筆；刪除前的確認也只代表「當下」的同意。只有**明確標記**的讀取會在恢復連線時重抓：
+
+   ```blade
+   <button data-linker-call="show" data-linker-refresh-on-reconnect>重新整理</button>
+   ```
+
+   參數只吃 JSON 物件（`data-linker-args='{"page":2}'`），帶 `data-linker-confirm` 的元素就算標了也不跑。
+4. **不為了重送去換 token 或簽章。** 419 照舊回 `expired` 請使用者重整；stateless 的簽章網址（含 `user=`）原封不動 —— 伺服器比對登入者的那道防線不能被前端繞開。
+5. **全站提示的文字在模板裡。** [`partials/offline-banner.blade.php`](../../resources/views/partials/offline-banner.blade.php) 已經掛在 `base-ui-layout`；JS 只切它的 `hidden` 與 `<html data-cg-offline>`，不寫入文字。其他 layout 要用就 `@include('partials.offline-banner')`，並把 `linker` 加進 `partials.translations` 的群組。
+
+**離線判斷**：`navigator.onLine` 只代表「網卡有連著」，所以兩個訊號都看 —— 瀏覽器的 `online` / `offline` 事件，以及 linker 呼叫的結果（fetch 失敗 = 離線；拿到**任何** HTTP 回應，包含 422、502 = 連得到）。
+
+已知限制：瀏覽器自認在線、但 fetch 一直失敗（例如上游斷了）時，提示會亮到下一次有回應的呼叫或瀏覽器發出 `online` 為止 —— 沒有背景輪詢。使用者按一下「重新整理」就會重新判斷。
+
+```mermaid
+flowchart TD
+    A[使用者觸發 linker 呼叫] --> B{fetch}
+    B -- reject TypeError / AbortError --> C[kind=network reason=offline]
+    B -- 502/503/504 非 linker JSON --> D[kind=network reason=unavailable]
+    B -- 其他回應 --> E[照舊分類]
+    C --> F[固定文字 toast，不重送，不回報]
+    C --> G[connectivity: 離線 → 亮提示]
+    D --> F
+    D --> H[connectivity: 連得到]
+    E --> H
+    H -- 之前是離線 --> I[刷新 data-linker-refresh-on-reconnect 的讀取]
+```
 
 ---
 
@@ -336,6 +378,119 @@ php artisan make:linker-action ui.spinner target:string on:bool?
 ```
 
 型別在**註冊當下**就檢查（`string` `int` `number` `bool` `array` `mixed`，後面加 `?` 代表可省略）。少了這一關，打錯的型別會安靜註冊成功，然後每次呼叫都失敗在「參數 target 應該是 strig」—— 訊息裡有錯字，但沒人會想到問題出在註冊那一行。
+
+### 8.0 dom.repeat：只送資料，結構用頁面上的參考列
+
+列表每一列都長一樣時，不必每次用 `render.fragment` 把整段 HTML 傳回來。頁面上先放一份**參考結構**，伺服器只回資料，瀏覽器複製參考結構、填好 `%欄位%` 後貼回去：
+
+```blade
+<div @linker('budget')>                                   {{-- 掛勾點都要在掛載點裡面 --}}
+    共 <span data-linker-ref-meta="budget:total">0</span> 筆
+    <tbody>
+        <tr class="hidden" data-linker-ref-dom="budget">   {{-- 參考結構：不顯示、不綁事件 --}}
+            <td>%year%</td>
+            <td title="%lang:budget.row%">%mouth%</td>
+            <td><button data-linker-call="delete" data-linker-args='{"id": %id%}'>刪除</button></td>
+        </tr>
+        <tr data-linker-ref-empty="budget"><td>沒有資料</td></tr>   {{-- 選用：0 筆時顯示 --}}
+    </tbody>
+</div>
+```
+
+```php
+return $this->ok()->call('dom.repeat', [
+    'ref' => 'budget',
+    'items' => ['data' => $paginator->items(), 'total' => $paginator->total()],  // 陣列或 paginator 形狀都可以
+    'mode' => 'replace',   // 預設；append / prepend 接在後面或前面
+]);
+```
+
+| 標記 | 作用 |
+|---|---|
+| `data-linker-ref-dom="名稱"` | 參考結構。複製本會拿掉這個屬性、`hidden` 屬性與 `hidden` class，改標 `data-linker-ref-clone` |
+| `data-linker-ref-empty="名稱"` | 0 筆時顯示、有資料時隱藏 |
+| `data-linker-ref-meta="名稱:欄位"` | 填 items 的頂層欄位（`total`、`current_page`…） |
+| `%欄位%`、`%a.b%` | 該列的值 |
+| `%lang:群組.key%` | `window.trans` 裡的翻譯，`:欄位` 換成該列的值（同 `__('key', $row)`）。群組要先在 layout 的 `partials.translations` 匯出；查不到回 key |
+
+**頁面一載入就有資料**：把第一頁嵌進頁面，前端在綁定事件之前用同一份參考結構填好，不用再多一次 `show` 往返：
+
+```php
+// Controller
+return view('pages.budget.index', ['budgetSeed' => BudgetLinker::page(auth()->id())]);
+```
+
+```blade
+@linkerRefSeed('budget', $budgetSeed ?? null)   {{-- 放在 @linker 掛載點裡面 --}}
+```
+
+輸出的是 `<script type="application/json" data-linker-ref-seed="budget">`，瀏覽器不會執行它；`< > & ' "` 都轉成 `<` 這類跳脫，資料裡就算有 `</script>` 也關不掉這個標籤。同一份種子只會套用一次，片段重新掃描時不會重複貼上。`BudgetLinker::page()` 同時給 `dom.repeat` 與種子用，所以兩邊的資料形狀一定一樣。
+
+**種子的載入流程**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 瀏覽器
+    participant C as Controller
+    participant L as BudgetLinker::page()
+    participant V as Blade
+    participant J as linker.js / refDom.js
+
+    B->>C: GET /budget/index
+    C->>L: page(auth()->id())
+    L-->>C: {data, current_page, last_page, per_page, total}
+    C->>V: view(…, ['budgetSeed' => …])
+    V-->>B: 參考列（hidden）＋ 空狀態列（有資料就先 hidden）＋ JSON 種子
+    B->>J: DOMContentLoaded
+    J->>J: applySeeds(document) → repeat()
+    J->>J: bindLinker(document)
+```
+
+```mermaid
+flowchart TD
+    A[DOMContentLoaded 或 cg:rendered] --> B["applySeeds(root)"]
+    B --> D{"&lt;script type=application/json&gt;？"}
+    D -->|否| X1[略過]
+    D -->|是| E{已標 data-linker-ref-seeded？}
+    E -->|是| X2[略過：同一份只套一次]
+    E -->|否| F[標記後 JSON.parse]
+    F -->|失敗| X3[console.warn，略過]
+    F -->|成功| H["host = 最近的 [data-linker]"]
+    H --> I["repeat({ref, items}, host)"]
+    I --> J["bindLinker(root)：綁定新列的按鈕"]
+```
+
+三條路徑共用同一個 `repeat()`：第一次載入的種子、`renderBlade` 片段裡的種子（`cg:rendered`）、以及 `create` / `show` 回傳的 `dom.repeat`。前兩條是先執行 `applySeeds` 再 `bindLinker`；`dom.repeat` 則在貼上後對每一列派 `cg:rendered`。
+
+注意事項：
+
+- 空狀態列要在伺服器端依 `$seed['total'] > 0` 先加 `hidden`，不然 JS 執行前會閃一下「沒有資料」
+- 種子要放在 `@linker` 掛載點裡面；`repeat()` 只在掛載點內找參考結構
+- 這個做法依賴 JS：沒有 JS 時只會看到空狀態列
+
+`replace` 會清掉同一層裡除了參考結構與空狀態以外的所有東西，包含伺服器第一次渲染的列。貼上之後會派 `cg:rendered`，按鈕上的 `data-linker-call` 會自動綁好。
+
+**XSS**：整個流程不經過 HTML 解析器，資料只透過 `textContent` / `setAttribute` 寫入，所以資料裡的 `<script>` 只是文字。佔位符能放在哪裡用**白名單**決定，沒列出來的位置一律不填：
+
+| 位置 | 允許 | 檢查 |
+|---|---|---|
+| 文字 | `td` `th` `span` `div` `p` `a` `button` `label` `li` `option` `h1`–`h6`… 的直接文字 | 原樣當文字。其他標籤（`script`、`style`、`textarea`、`svg`…）裡的佔位符清成空字串 |
+| `title` `alt` `placeholder` `value` `label` `abbr` `datetime` `aria-label` `aria-description` `aria-valuetext` | 純文字 | — |
+| `colspan` `rowspan` `min` `max` `step` `aria-value{now,min,max}` | 數字 | 不是數字就移除 |
+| `class` | class 名稱 | 每個字只能是英數與 `- _ : / . [ ]` |
+| `href`（只限 `<a>` `<area>`）、`src`（只限 `<img>` `<source>` `<audio>` `<video>` `<track>`） | 網址 | 只放行 http(s)、mailto、tel、相對網址；嵌在中間的值做 `encodeURIComponent` |
+| `data-linker-args` | JSON | 值用 JSON 編碼；結果不是合法 JSON 就移除 |
+
+其他屬性（`id`、`name`、`style`、`on*`、`data-linker-call`、`data-linker-bind`、`formaction`…）只要有佔位符，整個屬性就會被移除，console 會印警告。沒有佔位符的屬性是模板作者寫的，原樣保留。
+
+要多開屬性，在參考結構上宣告，它們一律當純文字處理：
+
+```blade
+<tr data-linker-ref-dom="budget" data-linker-ref-allow="data-status aria-busy">
+```
+
+只接受 `data-*` / `aria-*`；`data-linker-*`、`data-render-*`、`data-cg-*`、`data-state-*`、`data-param-*` 這類會被框架當成指令的，永遠不能開 —— 不然資料就能決定按鈕要呼叫哪個方法。
 
 ### 8.1 成功跑哪些、失敗跑哪些
 

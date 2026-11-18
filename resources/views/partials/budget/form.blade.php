@@ -1,19 +1,18 @@
-<form @linker('budget')
-      @renderObject('budgetForm', ['render', 'state:read', 'state:write'])
-      action="">
-    <div>
-        <label for="mouth">月</label>
-        <input type="month" name="mouth">
+<form class="budget-form" action="">
+    <div class="budget-field">
+        <label class="budget-label" for="budget-create-mouth">月份</label>
+        <input class="budget-input" id="budget-create-mouth" type="month" name="mouth" required>
     </div>
-    <div>
-        <label for="budget_threshold">臨界點</label>
-        <input type="number" name="budget_threshold">
+    <div class="budget-field">
+        <label class="budget-label" for="budget-create-threshold">臨界點</label>
+        <input class="budget-input" id="budget-create-threshold" type="number" name="budget_threshold" step="any" inputmode="decimal" required>
     </div>
-    <div>
-        <label for="budget_value">實際值</label>
-        <input type="number" name="budget_value">
+    <div class="budget-field">
+        <label class="budget-label" for="budget-create-value">實際值</label>
+        <input class="budget-input" id="budget-create-value" type="number" name="budget_value" step="any" inputmode="decimal">
     </div>
     <button type="button"
+            class="budget-button budget-button--primary"
             data-linker-call="create"
             data-linker-args="form"
             data-linker-on="click"

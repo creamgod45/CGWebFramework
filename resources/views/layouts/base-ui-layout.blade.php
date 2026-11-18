@@ -25,7 +25,6 @@
             display: none !important;
         }
     </style>
-    @filamentStyles
     @vite('resources/css/app.css')
 </head>
 
@@ -41,10 +40,10 @@
     JS 端用 window.__() 取用的語言群組都要列在這裡。
     漏掉的話 __('file.delete') 會原樣回傳 key，畫面上就看到 "file.delete"。
 --}}
-@include('partials.translations', ['groups' => ['view', 'validation', 'auth', 'customer', 'file', 'note']])
+@include('partials.translations', ['groups' => ['view', 'validation', 'auth', 'customer', 'file', 'note', 'budget', 'linker']])
 @include('partials.notifications')
+@include('partials.offline-banner')
 
-@filamentScripts
 @vite('resources/js/app.js')
 
 {{-- OpenObserve RUM（前端監測）。RUM_ENABLED=false 時整段不輸出 --}}

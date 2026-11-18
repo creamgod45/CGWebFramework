@@ -251,4 +251,31 @@ class LinkerAttributes
 
         return $confirm;
     }
+
+    /**
+     * dom.repeat 的第一頁資料，嵌在頁面裡讓前端一載入就填好，不用多一次往返：
+     *
+     *   Blade：@ linkerRefSeed('budget', $items)（實際寫法不含空格）
+     *
+     * JSON 放在 <script type="application/json"> 裡 —— 瀏覽器不執行它，前端用
+     * JSON.parse 讀。HEX 旗標把 < > & ' " 轉成 \u003C 之類，資料裡就算有
+     * </script> 也關不掉這個標籤。$items 是 null 時什麼都不輸出。
+     *
+     * @param  array<array-key, mixed>|null  $items  陣列，或 ['data' => [...], 'total' => …]
+     */
+    public static function refSeed(string $ref, ?array $items): HtmlString
+    {
+        if ($items === null) {
+            return new HtmlString('');
+        }
+
+        $json = json_encode(
+            $items,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
+
+        return new HtmlString(
+            '<script type="application/json" data-linker-ref-seed="'.e($ref).'">'.$json.'</script>'
+        );
+    }
 }

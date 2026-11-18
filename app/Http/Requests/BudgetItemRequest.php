@@ -4,13 +4,14 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class BudgetItemRequest extends FormRequest{
+class BudgetItemRequest extends FormRequest
+{
     public function rules(): array
     {
         return [
             'budget_id' => ['required', 'exists:budgets'],
-'value' => ['required'],
-'user_id' => ['required', 'exists:users'],//
+            'value' => ['required'],
+            'user_id' => ['required', 'exists:users'],
         ];
     }
 
