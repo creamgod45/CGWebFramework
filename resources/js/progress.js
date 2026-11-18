@@ -11,6 +11,8 @@
  *   - 尊重 prefers-reduced-motion：關掉 trickle 動畫，只做顯示與隱藏。
  */
 
+import { begin as tabBusyBegin, end as tabBusyEnd } from './tabBusy.js';
+
 const SHOW_DELAY = 150;
 const TRICKLE_INTERVAL = 300;
 const CEILING = 90;
@@ -54,6 +56,9 @@ function paint(percent) {
 }
 
 function show() {
+    // 分頁上的轉圈：主執行緒被 DOM 更新卡住時它還會動，見 tabBusy.js
+    tabBusyBegin();
+
     element().classList.add('is-visible');
     element().setAttribute('aria-hidden', 'false');
 
@@ -116,6 +121,7 @@ export function done() {
     }
 
     clearTimers();
+    tabBusyEnd();
 
     // 還沒真的顯示就結束（請求夠快）—— 直接收掉，不要閃一下
     if (!bar || !bar.classList.contains('is-visible')) {
@@ -129,6 +135,7 @@ export function done() {
 export function reset() {
     pending = 0;
     clearTimers();
+    tabBusyEnd();
 
     if (bar) {
         bar.remove();
