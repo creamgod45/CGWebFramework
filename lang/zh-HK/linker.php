@@ -12,4 +12,5 @@ return [
     'unverified' => '請先完成電郵驗證。',
     'unknown_method' => '不支援的操作。',
     'validation' => '請修正已標示的欄位。',
+    'halted' => '已在 dd() 中斷，內容見除錯面板。',
 ];

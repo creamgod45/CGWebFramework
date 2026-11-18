@@ -27,6 +27,7 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\WarehouseCatalogController;
 use App\Http\Controllers\WarehouseController;
+use App\Http\Middleware\CaptureLinkerDumps;
 use App\Http\Middleware\CompressHtmlResponse;
 use App\Notifications\QueuedVerifyEmail;
 use App\Support\Linker\StatelessLinkerToken;
@@ -125,11 +126,11 @@ Route::middleware('auth')->group(function () use ($endpointPrefix) {
      * 會立刻 419）：這裡走標準 CSRF，重放保護靠實例的 rev。
      */
     Route::post("/{$endpointPrefix}/linker", LinkerController::class)
-        ->middleware('throttle:120,1')
+        ->middleware(['throttle:120,1', CaptureLinkerDumps::class])
         ->name('linker.call');
 
     Route::post("/{$endpointPrefix}/linker/stateless/{alias}/call", StatelessLinkerController::class)
-        ->middleware('throttle:120,1')
+        ->middleware(['throttle:120,1', CaptureLinkerDumps::class])
         ->name(StatelessLinkerToken::ROUTE_NAME);
 
     Route::prefix('ticket')->group(function () {

@@ -8,6 +8,8 @@ use App\Attributes\Linker\RequiresAuth;
 use App\Attributes\Linker\RequiresVerified;
 use App\Attributes\Linker\Validate;
 use App\Support\Linker\InstanceStore;
+use App\Support\Linker\LinkerDumps;
+use App\Support\Linker\LinkerHalt;
 use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -23,6 +25,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\VarDumper\VarDumper;
 use Throwable;
 
 /**
@@ -116,6 +119,43 @@ abstract class LinkerComponent
         return LinkerResponse::service($message, $data);
     }
 
+    /* 除錯 -------------------------------------------------------------- */
+
+    /**
+     * 跟 Laravel 的 dump() 一樣，但輸出跟著 JSON 回到前端，
+     * 由 linker.js 顯示成 Laravel 的除錯框（只在 APP_DEBUG=true）。
+     *
+     *   $this->dump($args);
+     *   $this->dump(user: $user, total: $total);   // 具名參數會變成標籤
+     *
+     * 直接呼叫全域 dump() 也一樣會被收走，不會弄壞 JSON；
+     * 這支的好處是可以接著鏈：return $this->dump($x)->ok([...])。
+     */
+    protected function dump(mixed ...$vars): static
+    {
+        foreach ($vars as $key => $value) {
+            VarDumper::dump($value, is_string($key) ? $key : null);
+        }
+
+        return $this;
+    }
+
+    /**
+     * dump 然後中斷這次呼叫。回 kind=debug：stateful 不存狀態、不推進 rev。
+     *
+     * 不在 Linker 請求裡（例如頁面渲染時的 mount()）就退回 Laravel 的 dd()。
+     */
+    protected function dd(mixed ...$vars): never
+    {
+        if (! LinkerDumps::active()) {
+            dd(...$vars);
+        }
+
+        $this->dump(...$vars);
+
+        throw new LinkerHalt;
+    }
+
     /* 派發 -------------------------------------------------------------- */
 
     /**
@@ -186,6 +226,8 @@ abstract class LinkerComponent
             }
 
             return $invoke();
+        } catch (LinkerHalt) {
+            return LinkerResponse::halted();
         } catch (HttpExceptionInterface $e) {
             // 業務程式碼裡的 abort()（例如 claimUploadedFile 擋掉別人的檔案）
             // 要翻成前端認得的 kind，不能一律變成 fatal

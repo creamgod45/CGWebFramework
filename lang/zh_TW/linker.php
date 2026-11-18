@@ -16,4 +16,5 @@ return [
     'referer' => '這個請求不是從允許的頁面發出的。',
     'unauthenticated' => '請先登入。',
     'unverified' => '請先完成 Email 驗證。',
+    'halted' => '已在 dd() 中斷，內容見除錯面板。',
 ];

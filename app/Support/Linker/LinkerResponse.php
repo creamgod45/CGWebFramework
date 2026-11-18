@@ -32,6 +32,8 @@ class LinkerResponse implements Arrayable
 
     public const KIND_FATAL = 'fatal';             // 例外
 
+    public const KIND_DEBUG = 'debug';             // dd() 中斷，內容在 debug 欄位
+
     /** @var array<int, array{fn: string, args: array, on: string}> */
     protected array $pipeline = [];
 
@@ -71,6 +73,12 @@ class LinkerResponse implements Arrayable
     public static function conflict(): self
     {
         return self::fail(self::KIND_CONFLICT, __('linker.conflict'));
+    }
+
+    /** dd() 中斷。不是 ok，所以 stateful 不會存狀態、不推進 rev */
+    public static function halted(): self
+    {
+        return self::fail(self::KIND_DEBUG, __('linker.halted'));
     }
 
     public static function service(string $message, array $data = []): self

@@ -516,6 +516,48 @@
     @apply mt-2 text-xs opacity-70;
 }
 
+/* Linker 的 dump()/dd() 面板（僅 APP_DEBUG=true，見 resources/js/linker/dumps.js） */
+.cg-dump-panel {
+    @apply fixed bottom-3 right-3 z-[110] flex w-[min(640px,calc(100vw-1.5rem))] flex-col;
+    @apply max-h-[60vh] overflow-hidden rounded-lg border border-neutral-700 bg-[#18171B] text-neutral-100 shadow-2xl;
+}
+
+.cg-dump-panel[hidden] {
+    display: none;
+}
+
+.cg-dump-panel.is-collapsed .cg-dump-panel-list {
+    display: none;
+}
+
+.cg-dump-panel-bar {
+    @apply flex items-center gap-2 border-b border-neutral-700 px-3 py-1.5 text-xs;
+}
+
+.cg-dump-panel-bar strong {
+    @apply mr-auto font-semibold;
+}
+
+.cg-dump-panel-button {
+    @apply rounded px-2 py-0.5 text-xs text-neutral-300 hover:bg-neutral-700 hover:text-white;
+}
+
+.cg-dump-panel-list {
+    @apply overflow-y-auto;
+}
+
+.cg-dump-entry {
+    @apply border-b border-neutral-800 last:border-b-0;
+}
+
+.cg-dump-entry-title {
+    @apply px-3 py-1 font-mono text-[11px] text-neutral-400;
+}
+
+.cg-dump-entry-frame {
+    @apply block h-16 w-full border-0;
+}
+
 /* ------------------------------------------------------------------ */
 /* renderBlade 載入指示條                                              */
 /* ------------------------------------------------------------------ */

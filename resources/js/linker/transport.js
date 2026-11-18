@@ -63,6 +63,17 @@ export async function normalizeLinkerResponse(response) {
         payload = null;
     }
 
+    const result = classifyLinkerResponse(response, payload);
+
+    // 失敗回應也可能帶著失敗前的 dump（例外前呼叫過 dump()），不要丟掉
+    if (payload && typeof payload === 'object' && payload.debug && result !== payload) {
+        result.debug = payload.debug;
+    }
+
+    return result;
+}
+
+function classifyLinkerResponse(response, payload) {
     if (response.status === 419) {
         return failure('expired', '頁面驗證已過期，請重新整理後再試。');
     }

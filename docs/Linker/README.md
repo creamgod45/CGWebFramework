@@ -305,7 +305,7 @@ LinkerRegistry::registerMany([
 { "ok": false, "kind": "validation", "message": "…", "errors": { "email": ["已被使用"] } }
 ```
 
-`kind` 只有六種：`validation` / `policy` / `expired` / `conflict` / `service` / `fatal`。
+`kind` 只有七種：`validation` / `policy` / `expired` / `conflict` / `service` / `fatal` / `debug`（`dd()` 中斷，見第 10 節）。
 
 前端的處理**寫在 linker.js 裡，只有一份**：`validation` 把 errors 畫到對應欄位、`policy` 與 `service` 出 toast、`expired` 提示重整、`fatal` 走既有的錯誤卡。模組端一行都不用寫。
 
@@ -483,3 +483,27 @@ document.addEventListener('cg:state', e => console.log('state', e.detail.key, '�
 | 回 `policy` 但應該有權限 | 方法忘了標 `#[Computable]`，或 `#[Authorize]` 的 `arg` 名字不對 |
 | 動作沒執行 | 名字沒註冊 —— console 會說 |
 | `state:write 被拒絕` | 觸發元素不在允許 `state:write` 的 `@renderObject` 裡面。**掛載點（`@linker`）與物件（`@renderObject`）是兩件事，兩個都要包到** |
+| `data-linker-args="form"` 按了沒送出 | form 上有 `onsubmit="return false"` 或其他會 `preventDefault()` 的 submit handler。送出前會先對 form 派一次可取消的 `submit` 事件讓 FileDrop 這類 guard 擋下，被取消就**靜默不送** |
+
+### dump() / dd()
+
+Linker 方法裡可以直接 dump，內容會跟著 JSON 回來，在頁面右下角顯示成 Laravel 的除錯框（含來源檔案:行號），console 也會印一份純文字：
+
+```php
+#[Computable]
+public function create(array $args): LinkerResponse
+{
+    $this->dump($args);                     // 可以接著鏈
+    $this->dump(total: $total);             // 具名參數變成標籤
+    dump($something);                       // 全域 dump() 也會被收走，不會弄壞 JSON
+
+    $this->dd($args);                       // 中斷這次呼叫，回 kind=debug
+}
+```
+
+- `dd()` 不是 ok：Stateful 不存狀態、不推進 rev，跟「到此為止」的語意一致。
+- 全域 `dd()` 會 `exit`，由 shutdown 補回同樣的 JSON，並放掉 Stateful 實例鎖（否則之後每次都是「忙碌中」）。能用 `$this->dd()` 就用它 —— 它走正常收尾路徑。
+- 每次回應最多 50 筆，超過的只計數。
+- 只在 `APP_DEBUG=true` 送出內容。正式環境照樣攔截（不讓 HTML 弄壞 JSON），內容丟掉，只記一筆 warning。
+- 除錯框放在 sandbox iframe 裡（沒有 `allow-same-origin`），Symfony 的腳本與樣式碰不到頁面；欄位形狀不對就整筆略過，不會丟例外。
+- 實作：`App\Support\Linker\LinkerDumps`（伺服器）、`resources/js/linker/dumps.js`（前端）、`CaptureLinkerDumps` middleware（只掛在兩條 Linker 路由）。

@@ -1,7 +1,8 @@
 import { endpoint } from './endpoints.js';
 import state from './state.js';
 import { permit } from './renderObject.js';
-import { report } from './debug.js';
+import { report, isDebug } from './debug.js';
+import { presentDumps } from './linker/dumps.js';
 import { run as runAction, has as hasAction } from './linker/actions.js';
 import {
     applyTransportCursor,
@@ -273,6 +274,11 @@ function handleFailure(payload, element) {
             runAction('ui.toast', { level: 'warning', message: payload.message || '' }, { element });
             break;
 
+        case 'debug':
+            // dd() 中斷：內容已經在 dump 面板，這裡只提醒，不當成錯誤回報
+            runAction('ui.toast', { level: 'warning', message: payload.message || 'dd()' }, { element });
+            break;
+
         default: {
             if (payload.reported) {
                 break;
@@ -362,6 +368,9 @@ async function receive(host, method, args, element, runtime) {
     });
 
     applyTransportCursor(host, payload);
+
+    // 伺服器端的 dump()/dd()。presentDumps 自己吞掉所有錯誤，不會中斷這次呼叫
+    presentDumps(payload, { alias: host.dataset.linker || '', method }, { debugEnabled: isDebug() });
 
     return payload;
 }

@@ -99,9 +99,17 @@ class InstanceStore
             throw new RuntimeException("Linker cache store [{$configuredStore}] does not support atomic locks.");
         }
 
-        return $store
-            ->lock(self::lockName($userId, $instance), self::lockLeaseSeconds())
-            ->block(self::lockWaitSeconds(), $callback);
+        $lock = $store->lock(self::lockName($userId, $instance), self::lockLeaseSeconds());
+
+        // 業務程式碼裡的全域 dd() 會 exit，block() 的 finally 不會跑；
+        // 登記一個 exit 時的釋放，不然這個實例會一直「忙碌中」到鎖過期
+        $token = LinkerDumps::deferOnExit(fn () => $lock->release());
+
+        try {
+            return $lock->block(self::lockWaitSeconds(), $callback);
+        } finally {
+            LinkerDumps::forgetOnExit($token);
+        }
     }
 
     public static function newId(): string
