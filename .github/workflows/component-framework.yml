@@ -38,16 +38,12 @@ on:
       - 'tests/js/**'
       - '.github/workflows/component-framework.yml'
 
-# 跑在專案自架的 runner（project-runner：self-hosted / Linux / ARM64 / docker）。
-# 只有一台，matrix 的 4 個組合會依序執行。
 jobs:
   application:
-    runs-on: [self-hosted, project-runner]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        env:
-          runner: self-hosted
         with:
           php-version: '8.3'
           coverage: none
@@ -71,7 +67,7 @@ jobs:
         working-directory: build/component-framework
 
   package-compatibility:
-    runs-on: [self-hosted, project-runner]
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -80,8 +76,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        env:
-          runner: self-hosted
         with:
           php-version: ${{ matrix.php }}
           coverage: none
