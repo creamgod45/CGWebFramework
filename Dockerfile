@@ -63,8 +63,13 @@ COPY docker/php.ini $PHP_INI_DIR/conf.d/99-cgwebframework.ini
 # composer 只在這裡用，不進最終映像。
 FROM php-base AS app
 
+# LOG_CHANNEL / OTEL_SDK_DISABLED 要跟 runtime 一致：package:discover 會啟動整個框架，
+# 少了 OTEL_SDK_DISABLED，OpenTelemetry 的 logger 綁定在建置時就會失敗
 ENV APP_ENV=production \
     APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    LOG_LEVEL=info \
+    OTEL_SDK_DISABLED=true \
     COMPOSER_ALLOW_SUPERUSER=1
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
