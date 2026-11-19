@@ -169,7 +169,9 @@ composer run dev
 ### Docker 直接啟動
 
 分成兩個容器：`app` 是 PHP 8.5 FPM（Alpine，內含正式環境 Composer 套件），`web` 是 nginx（Alpine，內含編譯後的 Vite 資產），
-靜態檔由 nginx 直接回應，PHP 請求轉給 `app:9000`。設定檔在 `docker/nginx.conf` 與 `docker/php-fpm.conf`。
+靜態檔由 nginx 直接回應，PHP 請求轉給 `app:9000`。設定檔在 `docker/nginx.conf.template` 與 `docker/php-fpm.conf`。
+nginx 的上游由環境變數決定（啟動時展開模板）：`PHP_FPM_HOST`（預設 `app`）、`PHP_FPM_PORT`（預設 `9000`）。
+主機名在每次請求時才解析，PHP-FPM 還沒起來或主機名錯誤只會回 502，不會讓 nginx 起不來。
 預設使用 SQLite，資料庫與上傳檔保存在專案的 `storage/`（bind mount）。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
 
 ```bash
@@ -178,6 +180,18 @@ docker compose up -d --build
 
 開啟 <http://localhost:8088>。第一次啟動會自動建立資料庫並執行 migration，
 可直接在 `/register` 註冊帳號，再到 `/file/index` 使用分塊上傳。
+
+#### 部署到 Zeabur 等平台（兩個獨立服務）
+
+平台上沒有 compose 的服務名 `app`，`web` 映像一定要設定 PHP-FPM 的位置，不然每個 PHP 請求都是 502：
+
+| 服務 | 映像 | 要設定的環境變數 |
+|---|---|---|
+| PHP-FPM | `ghcr.io/creamgod45/cgwebframework` | Laravel 的 `APP_KEY`、`APP_URL`、資料庫等 |
+| nginx | `ghcr.io/creamgod45/cgwebframework-web` | `PHP_FPM_HOST` = PHP-FPM 服務的**內部主機名**（Zeabur 服務頁的 Networking／Private 顯示的完整名稱） |
+
+- 填**完整主機名**：nginx 的 `resolver` 不套用 `/etc/resolv.conf` 的 search 網域，短名稱在 Kubernetes 上解析不到。
+- 上傳檔（`/storage/...`）在 compose 是兩個容器共用 `storage/`；平台上兩個服務不共用 volume，`web` 看不到 `app` 寫入的檔案。要公開上傳檔請改用 S3 等外部儲存。
 
 常用操作：
 
