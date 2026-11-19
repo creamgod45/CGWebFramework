@@ -34,7 +34,8 @@ concurrency:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    # 專案自架的 runner（ARM64）：arm64 原生建置，amd64 走 QEMU 模擬
+    runs-on: [self-hosted, project-runner]
     permissions:
       contents: read
       packages: write
