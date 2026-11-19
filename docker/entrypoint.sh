@@ -58,4 +58,10 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     artisan migrate --force --no-interaction
 fi
 
+# 伺服器（與覆寫的指令，例如 queue:work）以 www-data 執行：上傳檔、快取、log
+# 才會是 www-data 的，跟 artisan 產生的檔案一致。容器本身不是 root 時就直接執行
+if [ "$(id -u)" = "0" ]; then
+    exec su-exec www-data "$@"
+fi
+
 exec "$@"

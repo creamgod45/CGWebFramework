@@ -28,60 +28,15 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 
-# 公開檔（public/ + Vite 產出）先在這裡排好、設好權限，web 階段一次複製過去。
-# 不在 web 階段 chmod -R：對前一層的檔案改權限會把整份複製成新的一層，大小變兩倍。
-FROM alpine:3.22 AS public-files
+# PHP 執行環境：FrankenPHP（Caddy + PHP 同一個行程，直接講 HTTP）+ 擴充。
+# app 與 runtime 兩個階段共用，擴充只裝一次。
+FROM dunglas/frankenphp:php8.5-alpine AS php-base
 
-COPY public /out/public
-COPY --from=frontend /app/public/build /out/public/build
-
-# 上傳檔走 public/storage → storage/app/public。
-# 權限：nginx worker 不是 root，本機檔案若是 0600/0700，少了 chmod 靜態檔會 403
-RUN ln -sfn ../storage/app/public /out/public/storage \
-    && mkdir -p /out/storage/app/public \
-    && chmod -R u=rwX,go=rX /out
-
-
-# nginx：只服務 public/ 的靜態檔，PHP 請求轉給 app（PHP-FPM）。
-# docker build --target web -t cgwebframework-web .
-FROM nginx:1.29-alpine AS web
-
-# 模板由映像的 20-envsubst-on-templates.sh 在啟動時展開成 conf.d/default.conf。
-# PHP_FPM_HOST 在 compose 是服務名 app；Zeabur 等平台要改成 PHP-FPM 服務的內部主機名
-ENV PHP_FPM_HOST=app \
-    PHP_FPM_PORT=9000 \
-    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
-    NGINX_ENVSUBST_FILTER='^(PHP_FPM_|NGINX_LOCAL_RESOLVERS$)'
-RUN rm -f /etc/nginx/conf.d/default.conf
-COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=public-files /out /var/www/html
-
-EXPOSE 80
-
-
-# PHP 執行環境：基礎映像 + 擴充。app 與 runtime 兩個階段共用，擴充只編一次。
-FROM php:8.5-fpm-alpine AS php-base
-
-# 編譯期套件裝在 .build-deps，裝完擴充後整批移除；只留下執行期需要的函式庫
-RUN apk add --no-cache \
-        freetype \
-        icu-libs \
-        libjpeg-turbo \
-        libpng \
-        libpq \
-        libzip \
-        su-exec \
-    && apk add --no-cache --virtual .build-deps \
-        $PHPIZE_DEPS \
-        freetype-dev \
-        icu-dev \
-        libjpeg-turbo-dev \
-        libpng-dev \
-        libzip-dev \
-        linux-headers \
-        postgresql-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
+# install-php-extensions 會自己裝編譯期套件、裝完再移除。
+# 兩個開關讓執行期函式庫跟原本 php:8.5-fpm-alpine 的版本一致，不多帶幾十 MB：
+#   IPE_ICU_EN_ONLY     intl 只帶英文 ICU 資料（完整資料約 30 MB）
+#   IPE_GD_WITHOUTAVIF  gd 不支援 AVIF（省掉 aom / dav1d / libavif）
+RUN IPE_ICU_EN_ONLY=1 IPE_GD_WITHOUTAVIF=1 install-php-extensions \
         bcmath \
         exif \
         gd \
@@ -89,18 +44,19 @@ RUN apk add --no-cache \
         pcntl \
         pdo_mysql \
         pdo_pgsql \
+        redis \
         zip \
-    && pecl install redis \
-    && docker-php-ext-enable redis \
-    && apk del .build-deps \
-    && rm -rf /tmp/pear \
+    && apk add --no-cache su-exec \
     && php -m | grep -qi '^Zend OPcache$' \
-    # 官方映像的 /var/www/html 是 www-data 1777；程式根目錄要 root 擁有、其他人唯讀。
-    # 在這裡改，之後 COPY --from=app 進來的目錄才不會沿用 1777
+    # 伺服器以 www-data 執行，聽 8080（非特權埠，不需要 root）。
+    # 不用 setcap 綁 80：它會改寫 55 MB 的 frankenphp 執行檔，整份複製成新的一層
+    && chown -R www-data:www-data /data/caddy /config/caddy \
+    # 程式根目錄要 root 擁有、其他人唯讀
+    && mkdir -p /var/www/html \
     && chown root:root /var/www/html \
     && chmod 755 /var/www/html
 
-COPY docker/php.ini /usr/local/etc/php/conf.d/99-cgwebframework.ini
+COPY docker/php.ini $PHP_INI_DIR/conf.d/99-cgwebframework.ini
 
 
 # 組裝程式碼：autoload、套件探索、view 快取、權限都在這一階段做完。
@@ -143,7 +99,7 @@ RUN rm -f .env \
     && find storage bootstrap/cache -type f -exec chmod 664 {} +
 
 
-# PHP-FPM（預設建置目標）：Laravel 程式碼與 PHP 執行環境，監聽 9000。
+# 預設建置目標：單一容器，聽 HTTP 8080（可用 PORT 改）。
 # 程式碼從 app 階段一次複製過來（含權限與擁有者），沒有被改寫而重複的層。
 FROM php-base AS runtime
 
@@ -155,11 +111,11 @@ ENV APP_ENV=production \
 
 WORKDIR /var/www/html
 
-COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-cgwebframework.conf
+COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/cgwebframework-entrypoint
 COPY --from=app /var/www/html /var/www/html
 
-EXPOSE 9000
+EXPOSE 8080
 
 ENTRYPOINT ["cgwebframework-entrypoint"]
-CMD ["php-fpm"]
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]

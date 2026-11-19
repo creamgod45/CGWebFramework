@@ -168,35 +168,31 @@ composer run dev
 
 ### Docker 直接啟動
 
-分成兩個容器：`app` 是 PHP 8.5 FPM（Alpine，內含正式環境 Composer 套件），`web` 是 nginx（Alpine，內含編譯後的 Vite 資產），
-靜態檔由 nginx 直接回應，PHP 請求轉給 `app:9000`。設定檔在 `docker/nginx.conf.template` 與 `docker/php-fpm.conf`。
-nginx 的上游由環境變數決定（啟動時展開模板）：`PHP_FPM_HOST`（預設 `app`）、`PHP_FPM_PORT`（預設 `9000`）。
-主機名在每次請求時才解析，PHP-FPM 還沒起來或主機名錯誤只會回 502，不會讓 nginx 起不來。
+單一容器：[FrankenPHP](https://frankenphp.dev/)（Caddy 與 PHP 8.5 在同一個行程，Alpine），
+內含正式環境 Composer 套件與編譯後的 Vite 資產，直接提供 HTTP（埠 8080，可用 `PORT` 改；非特權埠，伺服器不需要 root）。
+靜態檔與 PHP 都由它處理，設定在 `docker/Caddyfile` 與 `docker/php.ini`；伺服器以 `www-data` 執行。
 預設使用 SQLite，資料庫與上傳檔保存在專案的 `storage/`（bind mount）。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
 
 ```bash
+cp compose.yaml.example compose.yaml
 docker compose up -d --build
 ```
 
 開啟 <http://localhost:8088>。第一次啟動會自動建立資料庫並執行 migration，
 可直接在 `/register` 註冊帳號，再到 `/file/index` 使用分塊上傳。
 
-#### 部署到 Zeabur 等平台（兩個獨立服務）
+#### 部署到 Zeabur 等 Kubernetes 平台
 
-平台上沒有 compose 的服務名 `app`，`web` 映像一定要設定 PHP-FPM 的位置，不然每個 PHP 請求都是 502：
+只要一個服務：映像 `ghcr.io/creamgod45/cgwebframework`，服務埠 **8080**，平台的 ingress 直接連進來並處理 HTTPS。
+環境變數只需要 Laravel 本身的（`APP_KEY`、`APP_URL`、資料庫等）。
 
-| 服務 | 映像 | 要設定的環境變數 |
-|---|---|---|
-| PHP-FPM | `ghcr.io/creamgod45/cgwebframework` | Laravel 的 `APP_KEY`、`APP_URL`、資料庫等 |
-| nginx | `ghcr.io/creamgod45/cgwebframework-web` | `PHP_FPM_HOST` = PHP-FPM 服務的**內部主機名**（Zeabur 服務頁的 Networking／Private 顯示的完整名稱） |
-
-- 填**完整主機名**：nginx 的 `resolver` 不套用 `/etc/resolv.conf` 的 search 網域，短名稱在 Kubernetes 上解析不到。
-- 上傳檔（`/storage/...`）在 compose 是兩個容器共用 `storage/`；平台上兩個服務不共用 volume，`web` 看不到 `app` 寫入的檔案。要公開上傳檔請改用 S3 等外部儲存。
+- 前方代理以 HTTPS 進來時，Laravel 依 `X-Forwarded-Proto` 判斷（`bootstrap/app.php` 的 `trustProxies`，只信任這個標頭）。
+- 上傳檔與程式在同一個容器：把 volume 掛在 `/var/www/html/storage`，`/storage/...` 就能直接回應。
 
 常用操作：
 
 ```bash
-docker compose logs -f app web
+docker compose logs -f app
 docker compose down
 ```
 
@@ -209,13 +205,11 @@ DOCKER_APP_PORT=9000 DOCKER_APP_URL=https://file.example.com docker compose up -
 推送到 `main` 後，GitHub Actions 會建置 `linux/amd64` 與 `linux/arm64` 並發布：
 
 ```text
-ghcr.io/creamgod45/cgwebframework:latest          # PHP-FPM（app）
-ghcr.io/creamgod45/cgwebframework-web:latest      # nginx（web）
+ghcr.io/creamgod45/cgwebframework:latest
 ghcr.io/creamgod45/cgwebframework:sha-<完整 commit SHA>
 ```
 
-`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機用同一份 `compose.yaml`，把兩個服務的 `build` 換成 `image` 指向上面兩個映像即可；
-兩個容器要在同一個網路，nginx 以服務名稱 `app` 連到 PHP-FPM。
+`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機用同一份 `compose.yaml`，把 `build` 換成 `image` 指向上面的映像即可。
 
 ### 測試與回歸腳本
 

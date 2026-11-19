@@ -1,0 +1,60 @@
+# FrankenPHP（Caddy + PHP 同一個行程）。取代原本的 nginx + PHP-FPM 兩個容器：
+# 容器直接講 HTTP，平台的 ingress（k3s / Zeabur）或 compose 的埠對應直接連進來。
+#
+# 規則對照原本的 docker/nginx.conf.template：
+#   安全標頭、壓縮、/build/ 長期快取、只執行 public/index.php、擋隱藏檔、上傳大小上限
+{
+	# HTTPS 由前方的 ingress / Cloudflare 處理，容器內只聽 HTTP，不申請憑證
+	auto_https off
+	skip_install_trust
+
+	# 管理 API 預設聽 localhost:2019，用不到就關掉
+	admin off
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+:{$PORT:8080} {
+	root * /var/www/html/public
+
+	@compressible not path /.well-known/mercure
+	encode @compressible zstd br gzip
+
+	# 與 docker/php.ini 的 post_max_size / upload_max_filesize 一致
+	request_body {
+		max_size 64MB
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+	}
+
+	# route 依寫的順序執行（Caddy 預設會依指令種類重新排序）
+	route {
+		# 隱藏檔（.env、.git…），.well-known 除外
+		@hidden {
+			path_regexp hidden /\.
+			not path /.well-known/*
+		}
+		respond @hidden 404
+
+		# 只執行 public/index.php，其他 .php 一律不執行
+		@otherPhp {
+			path *.php
+			not path /index.php
+		}
+		respond @otherPhp 404
+
+		# Vite 產出的檔名帶 hash，可以長期快取；找不到就 404，不落到 Laravel
+		handle /build/* {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		php_server
+	}
+}

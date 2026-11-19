@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        // 前方代理（ingress、Cloudflare）以 HTTPS 進來時，讓 Laravel 知道原本是 HTTPS，
+        // 產生的網址與 secure cookie 才正確。只信 X-Forwarded-Proto，跟原本 nginx
+        // 依這個標頭設 HTTPS=on 的範圍一樣；X-Forwarded-For / Host 不信任
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO);
+
         // append：確保排在 StartSession 之後才讀得到 session
         $middleware->web(append: [
             SetLocale::class,

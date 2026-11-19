@@ -1,13 +1,14 @@
 name: cgwebframework
 
-# app：PHP 8.5 FPM（Laravel），只在內部網路監聽 9000
-# web：nginx，對外提供 HTTP，靜態檔自己回、PHP 轉給 app
+# app：FrankenPHP（Caddy + PHP 8.5 同一個容器），直接提供 HTTP
 services:
   app:
     build:
       context: .
       target: runtime
     image: cgwebframework:latest
+    ports:
+      - "${DOCKER_APP_PORT:-8088}:8080"
     environment:
       APP_NAME: CGWebFramework
       APP_ENV: production
@@ -30,31 +31,12 @@ services:
     healthcheck:
       test:
         - CMD
-        - php
-        - -r
-        - 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);'
+        - curl
+        - -fsS
+        - -o
+        - /dev/null
+        - http://127.0.0.1:8080/up
       interval: 10s
       timeout: 5s
       retries: 6
       start_period: 30s
-
-  web:
-    build:
-      context: .
-      target: web
-    image: cgwebframework-web:latest
-    ports:
-      - "${DOCKER_APP_PORT:-8088}:80"
-    volumes:
-      # 上傳檔（public/storage → storage/app/public）由 nginx 直接回，唯讀即可
-      - ./storage/app/public:/var/www/html/storage/app/public:ro
-    depends_on:
-      app:
-        condition: service_healthy
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 10s
