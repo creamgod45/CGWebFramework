@@ -6,4 +6,5 @@ return [
     'saved' => 'Saved',
     'deleted' => 'Deleted',
     'edit' => 'Edit budget',
+    'test' => 'test',
 ];

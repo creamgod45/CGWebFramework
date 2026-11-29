@@ -90,7 +90,13 @@
         <button type="button" class="form-input-button full"
                 data-linker-call="save"
                 data-linker-args="form">
-            {{ $editing ? __('issue.save') : __('issue.submit') }}
+            @php
+                $editButtonText = "issue.save";
+                if($editing) {
+                    $editButtonText = 'issue.submit';
+                }
+            @endphp
+            {{ __($editButtonText) }}
         </button>
 
         @if($editing)

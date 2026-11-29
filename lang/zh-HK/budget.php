@@ -6,4 +6,5 @@ return [
     'saved' => '已儲存',
     'deleted' => '已刪除',
     'edit' => '編輯預算',
+    'test' => '測試',
 ];

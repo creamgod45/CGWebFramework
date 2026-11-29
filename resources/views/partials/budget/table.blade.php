@@ -89,3 +89,5 @@
 {{-- 第一頁資料：前端載入時用上面的參考列填好（不用多一次 show 往返） --}}
 @linkerRefSeed('budget', $budgetSeed ?? null)
 
+@lang('budget.test')
+
