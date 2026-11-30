@@ -38,22 +38,22 @@ class BudgetLinker extends LinkerComponent
      * 表格外層 @renderObject 的名稱。編輯視窗與欄位都在這一層裡面（state 以最近的祖先為準），
      * state.set 要寫進同一個命名空間 —— Blade 那邊用這個常數，不要寫字面值。
      */
-    public const SCOPE = 'budgetTable';
+    public const string SCOPE = 'budgetTable';
 
     /** 編輯視窗的 key（Modal::make 的名稱） */
-    public const EDIT_MODAL = 'budgetEdit';
+    public const string EDIT_MODAL = 'budgetEdit';
 
     /** 編輯表單欄位綁的 state key 前綴：edit.id、edit.mouth… */
-    public const EDIT_STATE = 'edit';
+    public const string EDIT_STATE = 'edit';
 
-    private const UPDATE_RULES = [
+    private const array UPDATE_RULES = [
         'id' => 'required|integer',
         'mouth' => 'required|date_format:Y-m',
         'budget_threshold' => 'required|numeric',
         'budget_value' => 'required|numeric',
     ];
 
-    private const CREATE_RULES = [
+    private const array CREATE_RULES = [
         'mouth' => 'required|date_format:Y-m',
         'budget_threshold' => 'required|numeric',
         'budget_value' => 'required|numeric',
@@ -125,7 +125,7 @@ class BudgetLinker extends LinkerComponent
      *
      * 不加快取：#[Computable(true)] 會讓剛新增的那筆在快取過期前都看不到。
      */
-    #[Computable]
+    #[Computable(true)]
     #[Validate([
         'page' => 'nullable|integer|min:1',
     ])]
