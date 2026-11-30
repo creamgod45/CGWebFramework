@@ -85,6 +85,7 @@ Chart::make('sales')
 | 圖例顯示游標所在點的數值（能力 `legend:values`，目前 amCharts） | `legendValues()` | `data-chart-legend-values="true"` |
 | 日期／週期／粒度 | `dateField()` `time()` | `data-chart-range` 按鈕 |
 | 匯出 | `exportable()` | `data-chart-export` 按鈕 |
+| 單檔互動 HTML 匯出（能力 `export:html`，目前 amCharts） | `exportable([..., 'html'])` | `data-chart-export="html"` |
 | 動態／定時更新 | `source()` `refresh()` `window()` | `data-chart-source` `data-chart-refresh` |
 | 驅動 | `driver()` `driverOptions()` `native()` `requireSupport()` | `data-chart-driver` `spec.driverOptions` |
 | 原生 amCharts | `rawConfig()` `amchart()` `hook()` | `driverOptions.amcharts.raw／merge`、`data-chart-hook` |
@@ -92,6 +93,16 @@ Chart::make('sales')
 | 參考線／區間 | `markLine()` `markBand()` `markDate()` `markPeriod()` | spec.marks |
 | 樣式與字型 | `theme()` `palette()` `style()` `font()` | `data-chart-theme` |
 | 甘特圖 | `Chart::gantt()->tasks()` | spec.gantt |
+
+### 單檔互動 HTML（`html`）
+
+SVG／PNG／PDF 都是匯出當下的靜態畫面。`html` 會下載一個單獨的 `.html`，裡面內嵌圖表引擎（約 760 KB，gzip 約 200 KB）、
+規格與**目前**的資料列；離線雙擊打開仍可 tooltip、圖例數值、縮放、捲軸、點圖例切換序列，並保留 `time()` 的範圍按鈕。
+
+- 引擎入口 `resources/js/chart/drivers/amcharts/standalone.js`，由 Vite 以 `?worker&url` 打包成一支 classic script（`npm run build` 時一併產出）；
+  dev server 下沒有打包好的版本，會顯示匯出失敗訊息。
+- 不帶原頁面才有的東西：`source()`／`refresh()`／`syncZoom()`／`hook()`、匯出選單、粒度切換。
+- `rawConfig()`（`type: raw`）需要 amCharts json 外掛（會連帶打包所有圖表類型與 pdfmake），單檔引擎不含，無法匯出成 HTML。
 
 ## 動態更新與 Linker
 
@@ -194,6 +205,6 @@ amCharts 驅動會在掛載時偵測這種雜訊，偵測到才改用「誤差 3
 ## 已知限制
 
 - 橫向 `bar` 不支援時間軸與 Y2。
-- Chart.js 驅動目前不支援：gantt／raw、scrollbar、marks、granularity、labels、svg／pdf／xlsx／print 匯出（會降級並警告，見上方「驅動與擴充」）。
+- Chart.js 驅動目前不支援：gantt／raw、scrollbar、marks、granularity、labels、svg／pdf／xlsx／print／html 匯出（會降級並警告，見上方「驅動與擴充」）。
 - 甘特圖的編輯結果目前只在前端；要回存請用 `hook()` 監聽 `chart.series.data` 後呼叫 Linker。
 - `segment`／`multi` 比對面板需要 `dateField` 或 `categoryField` 的 XY 圖。

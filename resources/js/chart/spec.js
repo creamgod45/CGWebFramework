@@ -22,7 +22,7 @@
 
 export const TYPES = ['line', 'area', 'step', 'column', 'bar', 'scatter', 'pie', 'donut', 'gantt', 'raw'];
 export const CURSORS = ['none', 'cross', 'horizontal', 'vertical', 'segment', 'multi'];
-export const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
+export const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print', 'html'];
 export const RANGE_PRESETS = ['1D', '1W', '1M', '3M', '6M', '1Y', 'YTD', 'all'];
 export const TIME_UNITS = ['millisecond', 'second', 'minute', 'hour', 'day', 'week', 'month', 'year'];
 export const MARK_KINDS = ['line', 'band', 'date', 'period'];

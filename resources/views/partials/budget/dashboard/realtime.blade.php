@@ -67,7 +67,7 @@
         ->legendValues()
         ->axisTooltips()
         ->scrollbar()
-        ->exportable(['png', 'svg', 'pdf', 'csv', 'xlsx', 'print'], 'budget-monthly')
+        ->exportable(['png', 'svg', 'pdf', 'csv', 'xlsx', 'html', 'print'], 'budget-monthly')
         ->font('Noto Sans TC', 'notosans-tc')
         ->data($budgetRows)
         ->height('420px') }}

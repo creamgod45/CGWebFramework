@@ -55,7 +55,7 @@
                         <summary class="cg-chart__button">{{ __('Export') }}</summary>
                         <div class="cg-chart__menu-list" role="menu">
                             @foreach($exportFormats as $format)
-                                <button type="button" role="menuitem" class="cg-chart__menu-item" data-chart-export="{{ $format }}">{{ strtoupper($format) }}</button>
+                                <button type="button" role="menuitem" class="cg-chart__menu-item" data-chart-export="{{ $format }}">{{ $format === 'html' ? 'HTML（互動）' : strtoupper($format) }}</button>
                             @endforeach
                         </div>
                     </details>

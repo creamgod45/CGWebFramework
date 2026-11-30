@@ -47,7 +47,7 @@ class Chart extends Component
 
     public const THEMES = ['animated', 'dark', 'responsive', 'micro', 'kelly', 'moonrise', 'spirited', 'frozen', 'dataviz'];
 
-    public const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
+    public const EXPORT_FORMATS = ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print', 'html'];
 
     public const RANGES = ['1D', '1W', '1M', '3M', '6M', '1Y', 'YTD', 'all'];
 
@@ -595,13 +595,14 @@ class Chart extends Component
     }
 
     /**
-     * 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印。
+     * 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印、
+     * html＝單檔互動 HTML（離線打開仍可 tooltip、縮放、切換序列；需要驅動支援 export:html）。
      *
      * @param  list<string>|null  $formats  null＝全部
      */
     public function exportable(?array $formats = null, ?string $filename = null): static
     {
-        $formats ??= ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'];
+        $formats ??= ['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print', 'html'];
 
         foreach ($formats as $format) {
             if (! in_array($format, self::EXPORT_FORMATS, true)) {

@@ -43,7 +43,7 @@ export const KNOWN_CAPABILITIES = new Set([
     ...['line', 'area', 'step', 'column', 'bar', 'scatter', 'pie', 'donut', 'gantt', 'raw'].map((type) => 'type:' + type),
     'zoom', 'pan', 'sync', 'axes:y2', 'cursor', 'cursor:multi', 'scrollbar', 'date-axis', 'granularity',
     'marks', 'labels', 'stacked', 'legend', 'legend:values', 'theme', 'palette', 'native', 'hook',
-    ...['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'].map((format) => 'export:' + format),
+    ...['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print', 'html'].map((format) => 'export:' + format),
 ]);
 
 /* 能力推導與降級 ------------------------------------------------------- */

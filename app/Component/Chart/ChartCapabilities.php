@@ -18,7 +18,7 @@ final class ChartCapabilities
         'type:pie', 'type:donut', 'type:gantt', 'type:raw',
         'zoom', 'pan', 'sync', 'axes:y2', 'cursor', 'cursor:multi', 'scrollbar', 'date-axis', 'granularity',
         'marks', 'labels', 'stacked', 'legend', 'legend:values', 'theme', 'palette', 'native', 'hook',
-        'export:png', 'export:jpg', 'export:svg', 'export:pdf', 'export:csv', 'export:json', 'export:xlsx', 'export:print',
+        'export:png', 'export:jpg', 'export:svg', 'export:pdf', 'export:csv', 'export:json', 'export:xlsx', 'export:print', 'export:html',
     ];
 
     /**

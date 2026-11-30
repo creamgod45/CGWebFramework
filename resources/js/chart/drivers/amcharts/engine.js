@@ -29,17 +29,6 @@ const LOCALES = {
     zh_Hans: () => import('@amcharts/amcharts5/locales/zh_Hans'),
 };
 
-const PDF_FONTS = {
-    'notosans-tc': () => import('@amcharts/amcharts5-fonts/notosans-tc'),
-    'notosans-sc': () => import('@amcharts/amcharts5-fonts/notosans-sc'),
-    'notosans-jp': () => import('@amcharts/amcharts5-fonts/notosans-jp'),
-    'notosans-kr': () => import('@amcharts/amcharts5-fonts/notosans-kr'),
-    'cairo-arabic': () => import('@amcharts/amcharts5-fonts/cairo-arabic'),
-    'opensans-cyrillic': () => import('@amcharts/amcharts5-fonts/opensans-cyrillic'),
-    'rubik-hebrew': () => import('@amcharts/amcharts5-fonts/rubik-hebrew'),
-    'sarabun-thai': () => import('@amcharts/amcharts5-fonts/sarabun-thai'),
-};
-
 const factory = {
     color: (value) => am5.Color.fromString(String(value)),
     percent: (value) => am5.percent(Number(value)),
@@ -671,7 +660,11 @@ async function buildGantt(ctx) {
 
 async function buildRaw(ctx, rows) {
     const { root, spec } = ctx;
-    const json = await import('@amcharts/amcharts5/plugins/json');
+    // json 外掛會把 amCharts 所有圖表類型（含 pdfmake）一起拉進來，所以由驅動注入；
+    // 單檔互動 HTML 的引擎沒有它，raw 類型在那裡無法匯出
+    if (!ctx.loadJson) throw new Error('chart[amcharts]：raw 類型需要 json 外掛（此環境未提供）');
+
+    const json = await ctx.loadJson();
     const config = revive(structuredClone(spec.raw), factory);
 
     // 慣例：config 的 refs 裡名為 "data" 的那一組，由元件的資料列取代
@@ -717,12 +710,6 @@ function applyMerge(ctx) {
 
 /* 匯出 --------------------------------------------------------------- */
 
-function exportBackground(spec) {
-    const value = spec.style?.background;
-
-    return /^#[0-9a-f]{3,8}$|^rgba?\(/i.test(value || '') ? am5.color(value) : am5.color(0xffffff);
-}
-
 /** 匯出期間隱藏縮放按鈕與捲軸這類只對螢幕有意義的控制項。 */
 async function withoutChrome(ctx, task) {
     const { chart } = ctx;
@@ -738,38 +725,6 @@ async function withoutChrome(ctx, task) {
     } finally {
         items.forEach((item, index) => item.set('forceHidden', before[index]));
     }
-}
-
-async function createExporting(ctx, rows) {
-    const { root, spec } = ctx;
-
-    if (!spec.export) return null;
-
-    const exporting = await import('@amcharts/amcharts5/plugins/exporting');
-    const names = {};
-
-    if (spec.dateField) names[spec.dateField] = spec.label || 'date';
-    if (spec.categoryField) names[spec.categoryField] = spec.categoryField;
-    spec.series.forEach((series) => { names[series.key] = series.name; });
-
-    const settings = {
-        filePrefix: spec.export.filename || 'chart',
-        dataSource: rows,
-        dataFields: safeKeys(names).length ? names : undefined,
-        dateFields: spec.dateField ? [spec.dateField] : undefined,
-        dateFormat: 'yyyy-MM-dd',
-        pdfOptions: { addURL: false },
-        // 沒指定時 amCharts 會往上找頁面背景；找不到透明色就輸出透明圖，
-        // 在多數看圖軟體裡會變成黑底、黑字全部看不見。固定給白底（可用 style.background 覆寫）。
-        backgroundColor: exportBackground(spec),
-        backgroundOpacity: 1,
-    };
-
-    if (spec.export.font && PDF_FONTS[spec.export.font]) {
-        settings.pdfOptions.font = (await PDF_FONTS[spec.export.font]()).default;
-    }
-
-    return exporting.Exporting.new(root, settings);
 }
 
 /**
@@ -820,7 +775,7 @@ export async function mount(element, inputSpec, rows, options = {}) {
         warnedNoise = true;
         console.info('chart[amcharts]：偵測到瀏覽器對 canvas 讀取加入雜訊（防指紋保護），已啟用命中判斷容錯。');
     }
-    const ctx = { root, spec, element, chart: null, axes: {}, seriesList: [], labelGroups: [], cursor: null };
+    const ctx = { root, spec, element, loadJson: options.loadJson, chart: null, axes: {}, seriesList: [], labelGroups: [], cursor: null };
     let current = rows;
     let exporting = null;
     let applying = false;
@@ -843,7 +798,11 @@ export async function mount(element, inputSpec, rows, options = {}) {
 
     applyMerge(ctx);
 
-    exporting = await createExporting(ctx, rows);
+    // 匯出模組由驅動注入（drivers/amcharts/index.js）：單檔互動 HTML 的引擎不帶匯出，
+    // 也就不會把 PDF 字型（每套數 MB）一起打包進去
+    const exportModule = spec.export && options.exporting ? await options.exporting() : null;
+
+    exporting = exportModule ? await exportModule.createExporting(ctx, rows) : null;
 
     // 沒有資料時游標只會顯示 NaN 與空白指標；預設關掉，spec.emptyCursor 可選擇保留。
     const dataPresent = () => ['gantt', 'raw'].includes(spec.type) || hasData(current, spec);
@@ -1000,6 +959,12 @@ export async function mount(element, inputSpec, rows, options = {}) {
 
         async exportAs(format) {
             if (!exporting) throw new Error('Export is not enabled for this chart');
+
+            if (format === 'html') {
+                await exportModule.downloadStandalone({ spec: inputSpec, rows: current, element });
+
+                return;
+            }
 
             await withoutChrome(ctx, () => (format === 'print' ? exporting.print() : exporting.download(format)));
         },

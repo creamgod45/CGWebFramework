@@ -35,7 +35,7 @@
         ->cursor('multi')
         ->syncZoom('dash')
         ->scrollbar()
-        ->exportable(['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print'], 'sales')
+        ->exportable(['png', 'jpg', 'svg', 'pdf', 'csv', 'json', 'xlsx', 'print', 'html'], 'sales')
         ->font('Noto Sans TC', 'notosans-tc')
         ->data($rows)
         ->height('420px') }}

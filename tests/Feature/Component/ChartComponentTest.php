@@ -266,3 +266,14 @@ it('shows hovered values in the legend only when asked, and turns the legend on 
         ->and($spec($base()->legendValues()->legendValues(false)))->not->toHaveKey('legendValues')
         ->and($base()->legendValues()->driver('chartjs')->unsupported())->toContain('legend:values');
 });
+
+it('offers a standalone interactive html export where the driver supports it', function () {
+    $chart = fn () => Chart::make('html-export')->categoryField('l')->series(['v'])->exportable(['svg', 'html'], 'sales');
+    $html = $chart()->toHtml();
+
+    expect(chartSpecFrom($html)['export']['formats'])->toBe(['svg', 'html'])
+        ->and($html)->toContain('data-chart-export="html"')
+        ->and($html)->toContain('HTML（互動）')
+        ->and(Chart::make('all')->series(['v'])->exportable()->unsupported())->toBe([])
+        ->and($chart()->driver('chartjs')->unsupported())->toContain('export:html');
+});
