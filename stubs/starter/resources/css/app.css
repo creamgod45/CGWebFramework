@@ -1,7 +1,15 @@
-@import 'tailwindcss';
+/*
+ * source(none)：關掉 Tailwind 的自動掃描，只看下面明確列出的 @source。
+ * 這個專案把 vendor/ 和 public/build/ 納入版本控制，自動掃描會把它們整個讀一遍，
+ * 編譯從不到一秒變成好幾分鐘。新增放 class 的目錄時記得補一行 @source。
+ */
+@import 'tailwindcss' source(none);
 
 /* 元件樣式：直接引用 vendor 裡的套件 */
 @import '../../vendor/cg/component-framework/resources/css/components.css';
+
+/* 歡迎頁；刪掉歡迎頁時一起移除這行 */
+@import './welcome.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

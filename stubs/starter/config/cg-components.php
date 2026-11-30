@@ -8,16 +8,13 @@
 return [
     /*
      * 專案或第三方元件需顯式註冊，id 與 class 都不能和內建元件重複。
+     *
+     * 'money' => [
+     *     'class' => App\Component\Money\Money::class,
+     *     'label' => 'Money',
+     *     'category' => 'content',
+     *     'description' => '格式化金額。',
+     * ],
      */
-    'extensions' => [
-        'greeting' => [
-            'class' => App\Component\Greeting\Greeting::class,
-            'label' => 'Greeting',
-            'category' => 'content',
-            'description' => '空白專案內附的自訂元件範例。',
-            'tags' => ['example'],
-            'package' => 'app',
-            'since' => '0.1.0',
-        ],
-    ],
+    'extensions' => [],
 ];

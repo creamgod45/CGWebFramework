@@ -96,8 +96,10 @@ bash scripts/build-starter.sh 0.2.0 # 指定版本
 前端與 Filament 相同，直接從 vendor 引用 JS／CSS，套件 JS 用到的 npm 相依列在套件 `package.json` 的
 `peerDependencies`，由腳本裝進專案根目錄。
 
-範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本示範三種不改 vendor 的覆寫：
-發佈 view（`cg-component-views`）、繼承套件類別（`StatusBadge`）、在 `config/cg-components.php` 註冊新元件（`Greeting`）。
+範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本刻意維持標準 Laravel 專案的樣子：
+只多了歡迎頁（官方文件入口）、版型與通用 `page` view；覆寫方式（發佈 view、繼承類別、註冊新元件）寫在 README。
+
+空白專案同時發佈在 `create-project` 分支（獨立歷史，只含空白專案），使用者可以直接 clone 或下載該分支的 zip。
 
 前端建置注意：套件 CSS 的 `primary` 色票以 `@theme default` 預設對應 indigo，專案或 Filament 定義了
 `--color-primary-*` 時以它們為準。Chart 的 amCharts 字型會產生數 MB 的 chunk，所以壓縮檔約 40 MB。
