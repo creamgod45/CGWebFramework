@@ -76,3 +76,29 @@ Composer artifact 提供 Laravel auto-discovery Service Provider、namespaced vi
 `.github/workflows/component-framework.yml` 執行 application regression，並以 PHP 8.3／8.4 × Laravel 12／13 驗證獨立 package 的相依解析與 PSR-4 載入。
 
 Scaffold、Catalog lint、API snapshot 與 showcase baseline command 是來源 repository 的開發工具，不屬於安裝後的 runtime package 指令；artifact 僅公開 `component:list`。這可避免套件依賴 consumer 專案的 `app/Component`、CSS 原始檔或測試基線路徑。
+
+## 空白專案發行包（Starter）
+
+給其他人「解壓就能跑」的版本：全新 Laravel + 已裝在 `vendor/` 的 `cg/component-framework`。
+
+```bash
+composer package:starter            # 等同 scripts/build-starter.sh 0.1.0
+bash scripts/build-starter.sh 0.2.0 # 指定版本
+```
+
+產出：
+
+- `build/cg-starter/`：可直接執行的專案。
+- `build/release/cg-starter-<版本>.zip`：發行壓縮檔，含 `vendor/` 與已建置的 `public/build/`，不含 `node_modules/`、`.env`。
+
+套件以 Composer path repository（`packages/cg-component-framework`，`symlink: false`）安裝，所以
+`vendor/cg/component-framework` 是真實檔案；`composer install` 在別台機器也能從 `packages/` 重建。
+前端與 Filament 相同，直接從 vendor 引用 JS／CSS，套件 JS 用到的 npm 相依列在套件 `package.json` 的
+`peerDependencies`，由腳本裝進專案根目錄。
+
+範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本示範三種不改 vendor 的覆寫：
+發佈 view（`cg-component-views`）、繼承套件類別（`StatusBadge`）、在 `config/cg-components.php` 註冊新元件（`Greeting`）。
+
+前端建置注意：套件 CSS 的 `primary` 色票以 `@theme default` 預設對應 indigo，專案或 Filament 定義了
+`--color-primary-*` 時以它們為準。Chart 的 amCharts 字型會產生數 MB 的 chunk，所以壓縮檔約 40 MB。
+Chart 的即時更新、Linker 與 renderBlade 需要伺服器端路由，目前不在套件內，Starter 只涵蓋靜態伺服器渲染元件。

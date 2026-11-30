@@ -37,13 +37,13 @@ Remove `App\Providers\ComponentServiceProvider` from `bootstrap/providers.php` w
 Replace individual binder imports with the package entrypoint:
 
 ```js
-import { bindComponents } from '@cg/component-framework';
+import { bindComponents, bindState } from '@cg/component-framework';
 import '@cg/component-framework/styles';
 
 window.addEventListener('DOMContentLoaded', () => bindComponents(document));
 ```
 
-Call `bindState(document)` before `bindComponents(document)` when the host application uses CG render-object state. Dynamically inserted fragments continue to initialize through `cg:rendered`.
+Call the exported `bindState(document)` before `bindComponents(document)` when the host application uses CG render-object state. Dynamically inserted fragments continue to initialize through `cg:rendered`.
 
 ## Configuration and verification
 

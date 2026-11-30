@@ -13,6 +13,9 @@ import { bindSkipLinks } from './skipLink.js';
 import { bindDatePickers } from './datePicker.js';
 import { bindRichTextEditors } from './richTextEditor.js';
 import { bindCharts, registerChartDriver, registerChartHook, waitForChartDriver } from './chart/index.js';
+// data-state-* 宣告式綁定（Modal 開關、可關閉的 Alert…都靠它）。不在 bindComponents 裡呼叫，
+// 由頁面入口在 bindComponents 之前執行一次，與 renderBlade 共用同一份實作。
+import { bindState } from './stateBind.js';
 
 /**
  * Public package entrypoint. Every binder is idempotent and also observes
@@ -49,6 +52,7 @@ export {
     bindSearchInputs,
     bindSkipLinks,
     bindSliders,
+    bindState,
     bindTabs,
     bindToggles,
     bindTreeViews,
