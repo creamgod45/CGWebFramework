@@ -1,0 +1,1 @@
+import{lt as e}from"./Component-CostqIKT.js";import{t}from"./Theme-DdmiDETy.js";var n=class extends t{setupDefaultRules(){super.setupDefaultRules(),this.rule(`ColorSet`).setAll({colors:[e.fromHex(2634320),e.fromHex(9448493),e.fromHex(0xd5433d),e.fromHex(0xf05440)],reuse:!1,passOptions:{lightness:.05,hue:0}})}};export{n as default};

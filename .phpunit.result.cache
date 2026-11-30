@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"Tests\\Unit\\ExampleTest::test_that_true_is_true":0,"Tests\\Feature\\ExampleTest::test_the_application_returns_a_successful_response":0.022,"Tests\\Feature\\WelcomePageTest::test_welcome_page_links_to_official_docs":0.003}}

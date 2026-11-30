@@ -1,0 +1,30 @@
+{
+    "name": "@cg/component-framework",
+    "version": "0.1.0",
+    "description": "Browser runtime and Tailwind source for CG Component Framework.",
+    "type": "module",
+    "sideEffects": [
+        "./resources/css/components.css"
+    ],
+    "exports": {
+        ".": "./resources/js/components.js",
+        "./styles": "./resources/css/components.css"
+    },
+    "files": [
+        "CHANGELOG.md",
+        "UPGRADE.md",
+        "resources/js",
+        "resources/css",
+        "resources/views",
+        "lang"
+    ],
+    "peerDependencies": {
+        "@amcharts/amcharts5": "^5.21.5",
+        "@amcharts/amcharts5-fonts": "^5.0.1",
+        "@amcharts/amcharts5-geodata": "^5.1.6",
+        "chart.js": "^4.6.1",
+        "chartjs-adapter-date-fns": "^3.0.0",
+        "chartjs-plugin-zoom": "^2.2.0",
+        "date-fns": "^4.4.0"
+    }
+}

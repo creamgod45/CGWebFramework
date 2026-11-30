@@ -1,0 +1,1 @@
+import{t as e}from"./RadialLabel-epWqxoJC.js";var t=class extends e{constructor(){super(...arguments),this._tickPoints=[]}};t.className=`AxisLabelRadial`,t.classNames=e.classNames.concat([t.className]);export{t};
