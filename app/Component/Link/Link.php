@@ -23,7 +23,7 @@ class Link extends Action
 
     protected bool|string $download = false;
 
-    final protected function __construct(string|Htmlable|Closure $label, string|Closure $url)
+    final protected function __construct(string|Htmlable|Closure $label, string|Closure $url = '#')
     {
         parent::__construct($label);
         $this->url = $url;

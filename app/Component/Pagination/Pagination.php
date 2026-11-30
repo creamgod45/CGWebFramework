@@ -172,12 +172,12 @@ class Pagination extends Component
             'showSummary' => $this->showSummary,
             'hideWhenSinglePage' => $this->hideWhenSinglePage,
             'total' => $paginator instanceof LengthAwarePaginatorContract ? $paginator->total() : null,
-            'from' => method_exists($paginator, 'firstItem') ? $paginator->firstItem() : null,
-            'to' => method_exists($paginator, 'lastItem') ? $paginator->lastItem() : null,
+            'from' => $paginator->firstItem(),
+            'to' => $paginator->lastItem(),
         ];
     }
 
-    /** @return array<int, array{page?: int, url?: string, ellipsis?: bool}> */
+    /** @return list<array{page: int}|array{ellipsis: true}> */
     private function pageRange(int $current, int $last): array
     {
         $start = max(1, $current - $this->onEachSide);
@@ -194,14 +194,26 @@ class Pagination extends Component
 
         foreach ($numbers as $page) {
             if ($previous !== null && $page - $previous > 1) {
-                $items[] = ['ellipsis' => true];
+                $items[] = $this->ellipsisEntry();
             }
 
-            $items[] = ['page' => $page];
+            $items[] = $this->pageEntry($page);
             $previous = $page;
         }
 
         return $items;
+    }
+
+    /** @return array{page: int} */
+    private function pageEntry(int $page): array
+    {
+        return ['page' => $page];
+    }
+
+    /** @return array{ellipsis: true} */
+    private function ellipsisEntry(): array
+    {
+        return ['ellipsis' => true];
     }
 
     private function safeUrl(?string $url): ?string

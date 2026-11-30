@@ -12,5 +12,6 @@ return [
     'production-orders' => [
         'index' => 'Production orders',
         'create' => 'New production order',
+        'show' => 'View Production Orders',
     ],
 ];

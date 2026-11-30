@@ -5,6 +5,7 @@ namespace App\Component\Skeleton;
 use App\Component\Component;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Skeleton extends Component
 {
     public const SHAPES = ['text', 'rectangle', 'circle'];

@@ -7,6 +7,7 @@ use App\Component\Concerns\HasProgressValue;
 use Closure;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class ProgressBar extends Component
 {
     use HasProgressValue;

@@ -6,6 +6,7 @@ use App\Support\Linker\LinkerAttributes;
 use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerRegistry;
 use App\Support\Linker\StatelessLinkerToken;
+use App\Support\SiteEndpoints;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -36,7 +37,7 @@ final class StatefulMountProbeLinker extends LinkerComponent
 /** @return array<string, string> */
 function linkerMountAttributes(string $attributes): array
 {
-    preg_match_all('/(data-linker(?:-[a-z]+)?)="([^"]*)"/', $attributes, $matches, PREG_SET_ORDER);
+    preg_match_all('/(data-linker(?:-[a-z]+)*)="([^"]*)"/', $attributes, $matches, PREG_SET_ORDER);
 
     return collect($matches)
         ->mapWithKeys(fn (array $match): array => [$match[1] => html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5)])
@@ -126,7 +127,7 @@ it('binds alias user standard expiry and absolute expiry into the signature', fu
     $url = $attributes['data-linker-url'];
     $query = linkerSignedQuery($url);
 
-    expect(parse_url($url, PHP_URL_PATH))->toBe('/linker/stateless/statelessMountProbe/call')
+    expect(parse_url($url, PHP_URL_PATH))->toBe('/'.SiteEndpoints::prefix().'/linker/stateless/statelessMountProbe/call')
         ->and($query)->toMatchArray([
             'user' => (string) $user->id,
             'expires' => '1788309000',
@@ -155,6 +156,7 @@ it('keeps stateful mount attributes compatible', function () {
         'data-linker' => 'statefulMountProbe',
         'data-linker-instance' => (string) $uuid,
         'data-linker-rev' => '0',
+        'data-linker-min-delay' => '800',
     ]);
 });
 
@@ -182,4 +184,20 @@ it('does not renew at the exact absolute expiry boundary', function () {
     $this->travelTo('2026-09-02 08:00:00 UTC');
 
     expect(StatelessLinkerToken::renew('statelessMountProbe', 7, $absoluteExpiry))->toBeNull();
+});
+
+it('emits the configured minimum interaction delay in milliseconds', function () {
+    $this->actingAs(linkerMountUser());
+    LinkerRegistry::register('statelessMountProbe', StatelessMountProbeLinker::class);
+
+    expect(linkerMountAttributes((string) LinkerAttributes::mount('statelessMountProbe')))
+        ->toHaveKey('data-linker-min-delay', '800');
+
+    config(['linker.interaction.min_delay_seconds' => 1.5]);
+    expect(linkerMountAttributes((string) LinkerAttributes::mount('statelessMountProbe')))
+        ->toHaveKey('data-linker-min-delay', '1500');
+
+    config(['linker.interaction.min_delay_seconds' => -1]);
+    expect(linkerMountAttributes((string) LinkerAttributes::mount('statelessMountProbe')))
+        ->toHaveKey('data-linker-min-delay', '0');
 });

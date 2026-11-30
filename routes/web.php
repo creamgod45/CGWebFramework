@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CalculatorDemoController;
 use App\Http\Controllers\ComponentCatalogController;
 use App\Http\Controllers\ComponentProductDemoController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\ProductionOrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
+use App\Http\Controllers\RenderTokenController;
 use App\Http\Controllers\ShopDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
@@ -25,9 +27,11 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\WarehouseCatalogController;
 use App\Http\Controllers\WarehouseController;
+use App\Http\Middleware\CaptureLinkerDumps;
 use App\Http\Middleware\CompressHtmlResponse;
 use App\Notifications\QueuedVerifyEmail;
 use App\Support\Linker\StatelessLinkerToken;
+use App\Support\SiteEndpoints;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +52,13 @@ Route::get('/calculator-demo', [CalculatorDemoController::class, 'index'])->name
 // 完整 Component → Schema → Page → Cluster 開發展示；正式環境預設回傳 404。
 Route::get('/component-catalog', ComponentCatalogController::class)->name('component-catalog');
 
+// Chart（amCharts 5）元件示範頁；只在非正式環境開放。
+Route::get('/chart-demo', function () {
+    abort_unless(app()->environment('local', 'testing') || config('app.debug'), 404);
+
+    return view('test.chart');
+})->name('chart.demo');
+
 // 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
 Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
 
@@ -63,11 +74,19 @@ Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::c
 });
 
 // POST：會消耗並輪替 session 內的一次性 token，不是冪等操作
-Route::post('/render-blade', [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
+// 端點路徑含網站專屬 hash 前綴（App\Support\SiteEndpoints），舊的固定路徑已移除
+$endpointPrefix = SiteEndpoints::prefix();
+
+Route::post("/{$endpointPrefix}/render", [RenderBladeController::class, 'renderBlade'])->name('renderBlade');
+
+// 上一頁還原的頁面手上是用過的 token，先換一個新的（resources/js/renderToken.js）
+Route::post("/{$endpointPrefix}/render/token", RenderTokenController::class)
+    ->middleware('throttle:60,1')
+    ->name('renderBlade.token');
 
 Route::get('locale/{locale}', LocaleController::class)->name('locale.switch');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function () use ($endpointPrefix) {
     Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::post('profile', [ProfileController::class, 'update'])->name('profile.update');
 
@@ -106,12 +125,12 @@ Route::middleware('auth')->group(function () {
      * 高頻通道，所以不共用 render-blade 的一次性 token 池（只有 16 個，
      * 會立刻 419）：這裡走標準 CSRF，重放保護靠實例的 rev。
      */
-    Route::post('linker/call', LinkerController::class)
-        ->middleware('throttle:120,1')
+    Route::post("/{$endpointPrefix}/linker", LinkerController::class)
+        ->middleware(['throttle:120,1', CaptureLinkerDumps::class])
         ->name('linker.call');
 
-    Route::post('linker/stateless/{alias}/call', StatelessLinkerController::class)
-        ->middleware('throttle:120,1')
+    Route::post("/{$endpointPrefix}/linker/stateless/{alias}/call", StatelessLinkerController::class)
+        ->middleware(['throttle:120,1', CaptureLinkerDumps::class])
         ->name(StatelessLinkerToken::ROUTE_NAME);
 
     Route::prefix('ticket')->group(function () {
@@ -185,6 +204,10 @@ Route::middleware('auth')->group(function () {
         Route::get('dom-transport-pos/stream', [DomTransportPosController::class, 'stream'])
             ->withoutMiddleware(CompressHtmlResponse::class)
             ->name('test.dom-transport-pos.stream');
+    });
+
+    Route::prefix('budget')->group(function () {
+        Route::get('/index', [BudgetController::class, 'index'])->name('budget.index');
     });
 
     Route::redirect('warehouse/index', '/warehouse');

@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
+use App\Attributes\Linker\RequiresAuth;
+use App\Attributes\Linker\RequiresVerified;
 use App\Attributes\Linker\Validate;
 use App\Http\LinkerComponents\LinkerComponent;
 use App\Support\Linker\LinkerAction;
@@ -154,7 +156,7 @@ class LinkerListCommand extends Command
             $rows[] = [
                 $alias,
                 $class,
-                LinkerRegistry::mode($alias)?->value ?? '<fg=red>未知</>',
+                LinkerRegistry::mode($alias)->value ?? '<fg=red>未知</>',
                 (string) count($this->computableMethods($class)),
                 $hasCustomRefererPolicy ? '<fg=cyan>執行期自訂</>' : '<fg=yellow>不設限</>',
             ];
@@ -169,9 +171,14 @@ class LinkerListCommand extends Command
             $this->newLine();
             $this->components->info($alias);
 
+            $classRules = $class::classAccessRules();
+
+            if ($classRules !== []) {
+                $this->components->twoColumnDetail('<fg=gray>（類別層級，所有方法都要過）</>', $this->accessNotes($classRules));
+            }
+
             foreach ($this->computableMethods($class) as $method) {
                 $validate = $this->attribute($method, Validate::class);
-                $authorize = $this->attribute($method, Authorize::class);
 
                 $notes = [];
 
@@ -180,13 +187,27 @@ class LinkerListCommand extends Command
                     ? '<fg=yellow>不收參數</>'
                     : implode(' ', array_keys($validate->rules));
 
-                if ($authorize !== null) {
-                    $notes[] = '<fg=cyan>@'.$authorize->ability.'</>';
+                // 實際生效的規則（類別 + 方法），跟 dispatch 走同一支 accessRules()
+                $rules = $class::accessRules($method);
+
+                if ($rules !== []) {
+                    $notes[] = $this->accessNotes($rules);
                 }
 
                 $this->components->twoColumnDetail($method->getName(), implode('  ', $notes));
             }
         }
+    }
+
+    /** #[RequiresAuth] → @auth、#[RequiresVerified] → @verified、#[Authorize('x')] → @x */
+    protected function accessNotes(array $rules): string
+    {
+        return '<fg=cyan>'.implode(' ', array_map(fn (object $rule) => match (true) {
+            $rule instanceof RequiresAuth => '@auth',
+            $rule instanceof RequiresVerified => '@verified',
+            $rule instanceof Authorize => '@'.$rule->ability,
+            default => get_debug_type($rule),
+        }, $rules)).'</>';
     }
 
     /** @return array<int, ReflectionMethod> */
@@ -198,7 +219,12 @@ class LinkerListCommand extends Command
         ));
     }
 
-    /** @template T @param class-string<T> $attribute @return T|null */
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $attribute
+     * @return T|null
+     */
     protected function attribute(ReflectionMethod $method, string $attribute): ?object
     {
         $found = $method->getAttributes($attribute);
@@ -230,7 +256,7 @@ class LinkerListCommand extends Command
             $matches
         );
 
-        return array_values(array_unique($matches[1] ?? []));
+        return array_values(array_unique($matches[1]));
     }
 
     /**
@@ -342,7 +368,7 @@ class LinkerListCommand extends Command
             return true;
         }
 
-        if (! is_string($value) || ! ctype_digit($value) || (int) $value < 1) {
+        if (! ctype_digit($value) || (int) $value < 1) {
             $this->healthResult('Stateless signed URL', false, '--health-user 必須是正整數');
 
             return false;
@@ -432,7 +458,7 @@ class LinkerListCommand extends Command
                 $readable = $written && $repository->get($key) === 'ok';
                 $this->healthResult('Cache read/write', $readable);
 
-                $lock = $repository->lock($lockName, 10);
+                $lock = $store->lock($lockName, 10);
                 $locked = (bool) $lock->get();
                 $this->healthResult('Atomic lock', $locked, $locked ? '' : 'lock contention');
 
@@ -443,7 +469,7 @@ class LinkerListCommand extends Command
         } finally {
             try {
                 if ($locked) {
-                    $lock?->release();
+                    $lock->release();
                 }
 
                 if ($written) {

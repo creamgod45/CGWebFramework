@@ -19,14 +19,14 @@ use RuntimeException;
 trait ClaimsUploadedFiles
 {
     /**
-     * @param  mixed  $fileId  前端送來的 file id，不可信
+     * @param  int  $fileId  前端送來的 file id（已驗證為整數，但擁有者仍不可信）
      * @param  string  $directory  public disk 下的目標目錄，例如 avatars
      * @param  int  $ownerId  必須與 file.user_id 相符
      * @param  string  $mimePrefix  非空字串時檢查 mime 前綴，例如 image/
      * @return string 相對於 public disk 的新路徑
      */
     protected function claimUploadedFile(
-        mixed $fileId,
+        int $fileId,
         string $directory,
         int $ownerId,
         string $mimePrefix = ''

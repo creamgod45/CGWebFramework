@@ -12,6 +12,7 @@ use App\Component\ButtonGroup\ButtonGroup;
 use App\Component\Callout\Callout;
 use App\Component\Card\Card;
 use App\Component\Carousel\Carousel;
+use App\Component\Chart\Chart;
 use App\Component\Checkbox\Checkbox;
 use App\Component\ColorPicker\ColorPicker;
 use App\Component\Combobox\Combobox;
@@ -83,8 +84,6 @@ final class BuiltinComponents
     /**
      * Every public top-level component is explicit here. Adding a PHP file does not
      * silently publish a new framework API; registration remains visible in review.
-     *
-     * @var list<array{string, class-string<\App\Component\Component>, string, ComponentCategory, list<string>?}>
      */
     private const COMPONENTS = [
         ['icon', Icon::class, 'Icon', ComponentCategory::Primitive, ['svg', 'symbol']],
@@ -117,6 +116,7 @@ final class BuiltinComponents
         ['text-input', TextInput::class, 'TextInput', ComponentCategory::Field],
         ['toggle', Toggle::class, 'Toggle', ComponentCategory::Field],
 
+        ['chart', Chart::class, 'Chart', ComponentCategory::Data, ['amcharts', 'graph', 'gantt', 'pie', 'dashboard']],
         ['accordion', Accordion::class, 'Accordion', ComponentCategory::Data],
         ['item-list', ItemList::class, 'ItemList', ComponentCategory::Data, ['list']],
         ['table', Table::class, 'Table', ComponentCategory::Data],

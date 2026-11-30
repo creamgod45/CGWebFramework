@@ -1,0 +1,14 @@
+# Advanced
+
+Once the basics are familiar, these pages cover what real modules run into.
+
+| Topic | What it solves |
+|---|---|
+| [Tables: Hidden Templates & Repeats](./table-repeat) | Send lists as data, not HTML: put one hidden template row on the page and let Linker's built-in `dom.repeat` copy it |
+| [Triggers & Listeners](./triggers) | Which events trigger a call, debouncing, several triggers per element, confirmation, re-fetch on reconnect, listening to `cg:*` events |
+| [Charts (amCharts)](./chart) | The `Chart` component, loading and updating data through Linker, synced zoom, exports |
+| [Artisan Commands](./commands) | `make:linker`, `make:linker-action`, `linker:list`, debug dumps |
+| [Governing Actions](./actions) | The action table is a capability list: registration, types, adding custom actions, limits and review |
+| [Execution Order](./timing) | Call queues, revs and locks, state before pipeline, then/catch/always, the re-scan order after a render |
+
+Appendix: [Attribute Cheat Sheet](./reference).

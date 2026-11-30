@@ -21,11 +21,18 @@ class LinkerResponse implements Arrayable
 {
     /** 失敗的種類。前端只認這幾個，新增要同步改 linker.js */
     public const KIND_VALIDATION = 'validation';   // 欄位驗證沒過
+
     public const KIND_POLICY = 'policy';           // 沒有權限
+
     public const KIND_EXPIRED = 'expired';         // 實例過期，要重新開始
+
     public const KIND_CONFLICT = 'conflict';       // rev 不合，別的請求先改過了
+
     public const KIND_SERVICE = 'service';         // 業務規則擋下（餘額不足這類）
+
     public const KIND_FATAL = 'fatal';             // 例外
+
+    public const KIND_DEBUG = 'debug';             // dd() 中斷，內容在 debug 欄位
 
     /** @var array<int, array{fn: string, args: array, on: string}> */
     protected array $pipeline = [];
@@ -66,6 +73,12 @@ class LinkerResponse implements Arrayable
     public static function conflict(): self
     {
         return self::fail(self::KIND_CONFLICT, __('linker.conflict'));
+    }
+
+    /** dd() 中斷。不是 ok，所以 stateful 不會存狀態、不推進 rev */
+    public static function halted(): self
+    {
+        return self::fail(self::KIND_DEBUG, __('linker.halted'));
     }
 
     public static function service(string $message, array $data = []): self

@@ -33,8 +33,8 @@ final class ComponentApiSnapshot
 
             $components[$definition->id()] = [
                 ...$definition->toArray(),
-                'parent' => $reflection->getParentClass()?->getName(),
-                'interfaces' => array_values($reflection->getInterfaceNames()),
+                'parent' => ($parent = $reflection->getParentClass()) === false ? null : $parent->getName(),
+                'interfaces' => $reflection->getInterfaceNames(),
                 'view' => $reflection->getDefaultProperties()['view'] ?? null,
                 'publicMethods' => array_map(
                     static fn (ReflectionMethod $method): string => $method->getName(),

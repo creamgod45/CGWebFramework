@@ -20,7 +20,10 @@ build
 public/build
 public/hot
 public/storage
-bootstrap/cache/*.php
+# 整個 bootstrap/cache：除了 package:discover 產生的 *.php，本機的 PHPStan 快取
+# （bootstrap/cache/phpstan，上百 MB）也在這裡
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
 database/*.sqlite
 storage/app/*
 storage/framework/cache/*
@@ -30,3 +33,13 @@ storage/framework/views/*
 storage/logs/*
 tests
 docs
+
+# 開發與說明用的檔案，執行期用不到
+phpunit.xml
+phpstan.neon
+CHANGELOG.md
+README.md
+compose*.yaml*
+
+# macOS 在外接硬碟產生的 AppleDouble 檔
+**/._*

@@ -46,6 +46,7 @@ return [
     'locales' => [
         'en' => '英文',
         'zh_TW' => '繁體中文',
+        'zh-HK' => '香港繁體',
     ],
     'validation' => [
         'account' => '請輸入使用者名稱或電子信箱',

@@ -14,6 +14,35 @@ function failure(kind, message, extra = {}) {
     };
 }
 
+/**
+ * 送不到伺服器（或閘道說伺服器不在）的失敗。
+ *
+ * 跟 fatal 分開，因為兩者對使用者的意義不同：fatal 是程式壞了、要記錄；
+ * network 是使用者那一端的狀態，不是 bug，不送進錯誤回報。
+ *
+ *   reason: 'offline'      fetch 本身失敗（斷網、DNS、連線被拒）—— 會亮全站離線提示
+ *   reason: 'unavailable'  有回應但是 502/503/504 且不是 linker 的 JSON —— 網路通，伺服器不在
+ *
+ * 訊息是**固定文字**，由 linker.js 從語系檔取，不帶任何伺服器內容。
+ * 這裡的 message 只是語系檔漏載時的退路。
+ *
+ * **不自動重送。** 斷線時請求可能已經到了伺服器、只是回應斷在半路 ——
+ * 重送寫入會變成兩筆；也不為了重送去換 CSRF token 或簽章網址。
+ */
+const NETWORK_MESSAGES = {
+    offline: '網路連線失敗，這次操作可能沒有完成。恢復連線後請再試一次。',
+    unavailable: '伺服器暫時無法回應，請稍後再試。',
+};
+
+function networkFailure(reason, extra = {}) {
+    return failure('network', NETWORK_MESSAGES[reason], { reason, ...extra });
+}
+
+/** fetch 只有在「根本沒拿到回應」時才 reject，規格上是 TypeError；中途取消是 AbortError */
+export function isNetworkError(error) {
+    return error instanceof TypeError || error?.name === 'AbortError';
+}
+
 function isLinkerPayload(payload) {
     return payload !== null
         && typeof payload === 'object'
@@ -63,12 +92,28 @@ export async function normalizeLinkerResponse(response) {
         payload = null;
     }
 
+    const result = classifyLinkerResponse(response, payload);
+
+    // 失敗回應也可能帶著失敗前的 dump（例外前呼叫過 dump()），不要丟掉
+    if (payload && typeof payload === 'object' && payload.debug && result !== payload) {
+        result.debug = payload.debug;
+    }
+
+    return result;
+}
+
+function classifyLinkerResponse(response, payload) {
     if (response.status === 419) {
         return failure('expired', '頁面驗證已過期，請重新整理後再試。');
     }
 
     if (response.status === 429) {
         return failure('service', payload?.message || '操作過於頻繁，請稍後再試。');
+    }
+
+    // 閘道錯誤又不是 linker 的 JSON：php-fpm 掛了、維護模式、部署中 —— 不是程式錯誤
+    if ([502, 503, 504].includes(response.status) && !isLinkerPayload(payload)) {
+        return networkFailure('unavailable', { status: response.status });
     }
 
     if (response.status >= 500) {
@@ -95,27 +140,42 @@ export async function requestLinker(host, method, args, {
     reportError = () => {},
 }) {
     let request;
+    let response;
 
     try {
         request = buildLinkerRequest(host, method, args, { endpoint, csrfToken });
-        const response = await fetchImpl(request.url, request.options);
+        response = await fetchImpl(request.url, request.options);
+    } catch (error) {
+        // 已經組好請求、是 fetch 自己失敗 → 連線問題，不是 bug，不回報。
+        // 組請求就失敗（缺端點）或 fetch 丟了別種錯 → 照舊當 fatal
+        if (request && isNetworkError(error)) {
+            return networkFailure('offline');
+        }
 
+        return reportTransportFailure(request, reportError);
+    }
+
+    try {
         return await normalizeLinkerResponse(response);
     } catch {
-        const requestUrl = String(request?.url || '');
-        const safeError = new Error('Linker 網路請求失敗。');
-
-        safeError.name = 'LinkerTransportError';
-
-        reportError(safeError, {
-            request: {
-                method: request?.options?.method || 'POST',
-                url: requestUrl.split('?')[0],
-            },
-        });
-
-        return failure('fatal', safeError.message, { reported: true });
+        return reportTransportFailure(request, reportError);
     }
+}
+
+function reportTransportFailure(request, reportError) {
+    const requestUrl = String(request?.url || '');
+    const safeError = new Error('Linker 網路請求失敗。');
+
+    safeError.name = 'LinkerTransportError';
+
+    reportError(safeError, {
+        request: {
+            method: request?.options?.method || 'POST',
+            url: requestUrl.split('?')[0],
+        },
+    });
+
+    return failure('fatal', safeError.message, { reported: true });
 }
 
 export function applyTransportCursor(host, payload) {

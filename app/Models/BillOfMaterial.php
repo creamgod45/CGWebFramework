@@ -11,11 +11,13 @@ class BillOfMaterial extends Model
 {
     protected $table = 'bills_of_materials';
 
+    /** @return BelongsTo<InventoryProduct, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(InventoryProduct::class, 'product_id');
     }
 
+    /** @return BelongsTo<InventoryProduct, $this> */
     public function material(): BelongsTo
     {
         return $this->belongsTo(InventoryProduct::class, 'material_id');

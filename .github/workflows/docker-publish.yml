@@ -34,7 +34,8 @@ concurrency:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    # 專案自架的 runner（ARM64）：arm64 原生建置，amd64 走 QEMU 模擬
+    runs-on: [self-hosted, project-runner]
     permissions:
       contents: read
       packages: write
@@ -66,10 +67,11 @@ jobs:
             type=raw,value=dev,enable=${{ github.ref != 'refs/heads/main' }}
             type=sha,format=long
 
-      - name: Build and push
+      - name: Build and push (FrankenPHP)
         uses: docker/build-push-action@v6
         with:
           context: .
+          target: runtime
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

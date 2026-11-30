@@ -5,6 +5,7 @@ use App\Http\Controllers\TicketController;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 
 uses(RefreshDatabase::class);
 
@@ -29,7 +30,7 @@ beforeEach(function () {
     $this->withSession([RenderBladeController::key() => ['seed-token']]);
 });
 
-function renderFragment(string $key, array $extra = []): Illuminate\Testing\TestResponse
+function renderFragment(string $key, array $extra = []): TestResponse
 {
     return test()->postJson(route('renderBlade'), array_merge([
         'name' => TicketController::class,

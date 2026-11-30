@@ -91,7 +91,7 @@ class ProfileController extends Controller
     protected function claimUploadedAvatar(ProfileRequest $request): string
     {
         return $this->claimUploadedFile(
-            $request->validated('avatar_file'),
+            (int) $request->validated('avatar_file'),
             'avatars',
             $request->user()->id,
             'image/',

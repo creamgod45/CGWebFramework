@@ -9,11 +9,11 @@ use App\Enums\IssueCategory;
 use App\Enums\IssueProduct;
 use App\Enums\IssueStatus;
 use App\Http\Controllers\IssueController;
+use App\Models\Customer;
 use App\Models\Issue;
 use App\Support\Issue\IssueService;
 use App\Support\Linker\LinkerResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
 /**
  * 問題單 —— 使用者端。
@@ -135,7 +135,7 @@ class IssueLinker extends LinkerComponent
     {
         $user = Auth::user();
         $editing = $this->get('editing');
-        $issue = $editing ? Issue::find($editing) : null;
+        $issue = $editing ? Issue::find((int) $editing) : null;
 
         if ($editing && $issue === null) {
             return LinkerResponse::expired();
@@ -199,7 +199,7 @@ class IssueLinker extends LinkerComponent
     #[Authorize('transition', Issue::class)]
     public function changeStatus(array $args): LinkerResponse
     {
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
         $target = IssueStatus::tryFrom($args['status']);
 
         if ($issue === null || $target === null) {
@@ -245,7 +245,7 @@ class IssueLinker extends LinkerComponent
     public function reply(array $args): LinkerResponse
     {
         $user = Auth::user();
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
 
         if ($issue === null) {
             return LinkerResponse::service(__('issue.missing'));
@@ -313,7 +313,7 @@ class IssueLinker extends LinkerComponent
         }
 
         if (! empty($args['customer_id'])) {
-            $owned = \App\Models\Customer::whereKey($args['customer_id'])
+            $owned = Customer::whereKey($args['customer_id'])
                 ->where('user_id', $userId)
                 ->exists();
 

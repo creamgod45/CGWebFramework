@@ -1,3 +1,4 @@
+import { endpoint } from './endpoints.js';
 import CGEvent from './Events/Event.js';
 import { report, renderErrorCard } from './debug.js';
 import { start as progressStart, done as progressDone, reset as progressReset } from './progress.js';
@@ -316,7 +317,7 @@ export function renderBlade(options) {
 
     progressStart();
 
-    return fetch(meta('render-url'), {
+    return fetch(endpoint('render'), {
         method: 'POST',
         body: body,
         credentials: 'same-origin',

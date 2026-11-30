@@ -123,7 +123,7 @@ class IssueAdminLinker extends LinkerComponent
     #[Validate(['id' => 'required|integer', 'user' => 'nullable|integer'])]
     public function assign(array $args): LinkerResponse
     {
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
 
         if ($issue === null) {
             return LinkerResponse::service(__('issue.missing'));
@@ -136,7 +136,7 @@ class IssueAdminLinker extends LinkerComponent
         // ?? null：#[Validate] 的 nullable 代表「可以不送」，validated()
         // 不會補上缺席的 key，直接讀就是 undefined array key
         $target = $args['user'] ?? null;
-        $handler = $target ? User::find($target) : null;
+        $handler = $target ? User::find((int) $target) : null;
 
         if ($target && $handler === null) {
             return LinkerResponse::validation(['user' => [__('issue.validation.handler')]]);
@@ -147,7 +147,7 @@ class IssueAdminLinker extends LinkerComponent
         return $this->table()
             ->call('ui.toast', [
                 'level' => 'success',
-                'message' => __('issue.assigned', ['code' => $issue->code, 'name' => $handler?->name ?? '—']),
+                'message' => __('issue.assigned', ['code' => $issue->code, 'name' => $handler->name ?? '—']),
             ]);
     }
 
@@ -156,7 +156,7 @@ class IssueAdminLinker extends LinkerComponent
     #[Validate(['id' => 'required|integer', 'status' => 'required|string'])]
     public function status(array $args): LinkerResponse
     {
-        $issue = Issue::find($args['id']);
+        $issue = Issue::find((int) $args['id']);
         $target = IssueStatus::tryFrom($args['status']);
 
         if ($issue === null || $target === null) {
@@ -230,7 +230,7 @@ class IssueAdminLinker extends LinkerComponent
     #[Validate(['ids' => 'required|array|max:200', 'ids.*' => 'integer', 'user' => 'required|integer'])]
     public function bulkAssign(array $args): LinkerResponse
     {
-        $handler = User::find($args['user']);
+        $handler = User::find((int) $args['user']);
 
         if ($handler === null) {
             return LinkerResponse::validation(['user' => [__('issue.validation.handler')]]);

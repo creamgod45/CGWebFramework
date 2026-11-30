@@ -16,6 +16,7 @@ class MaterialRequest extends Model
 {
     public const STATUSES = ['draft', 'submitted', 'approved', 'issued', 'rejected', 'cancelled'];
 
+    /** @return HasMany<MaterialRequestItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(MaterialRequestItem::class);
@@ -36,6 +37,7 @@ class MaterialRequest extends Model
         return $this->belongsTo(User::class, 'issued_by');
     }
 
+    /** @return BelongsTo<Warehouse, $this> */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

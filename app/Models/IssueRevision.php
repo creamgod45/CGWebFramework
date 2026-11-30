@@ -42,7 +42,7 @@ class IssueRevision extends Model
      */
     public function lines(): array
     {
-        return collect($this->changes ?? [])
+        return collect($this->changes)
             ->map(fn (array $change, string $field) => [
                 'field' => __('issue.field.'.$field),
                 'from' => (string) ($change['from'] ?? ''),

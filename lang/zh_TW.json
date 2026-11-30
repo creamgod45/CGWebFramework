@@ -2,5 +2,6 @@
     "customer.create": "建立客戶",
     "customer.index": "客戶",
     "file.create": "建立檔案",
-    "file.index": "檔案"
+    "file.index": "檔案",
+    "No data": "無資料"
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Notify;
+
 if (! function_exists('toast')) {
     /**
      * 建立並 flash 一則 toast，下次頁面載入時自動彈出。
@@ -9,8 +11,8 @@ if (! function_exists('toast')) {
      */
     function toast(string $message, Closure|array|string|null $config = null): array
     {
-        return \App\Support\Notify::flash(
-            \App\Support\Notify::toast($message, $config)
+        return Notify::flash(
+            Notify::toast($message, $config)
         );
     }
 }
@@ -29,8 +31,8 @@ if (! function_exists('callout')) {
      */
     function callout(string $message, Closure|array|string|null $config = null): array
     {
-        return \App\Support\Notify::flash(
-            \App\Support\Notify::callout($message, $config)
+        return Notify::flash(
+            Notify::callout($message, $config)
         );
     }
 }
@@ -59,15 +61,12 @@ if (! function_exists('dot_set')) {
                     $target[$currentKey] = [];
                 }
                 $target = &$target[$currentKey];
-            } elseif (is_object($target)) {
+            } else {
                 // 若路徑不存在或非陣列/物件，預設初始化為空物件 (stdClass)
                 if (! isset($target->{$currentKey}) || (! is_array($target->{$currentKey}) && ! is_object($target->{$currentKey}))) {
                     $target->{$currentKey} = new stdClass;
                 }
                 $target = &$target->{$currentKey};
-            } else {
-                // 若途中遇到純量值 (Scalar)，強制覆蓋 (依需求可改為拋出例外)
-                return;
             }
         }
 
@@ -75,7 +74,7 @@ if (! function_exists('dot_set')) {
         $lastKey = array_shift($keys);
         if (is_array($target)) {
             $target[$lastKey] = $value;
-        } elseif (is_object($target)) {
+        } else {
             $target->{$lastKey} = $value;
         }
     }

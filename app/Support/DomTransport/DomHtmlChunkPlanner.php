@@ -47,7 +47,7 @@ class DomHtmlChunkPlanner
         $packetCount = 0;
 
         foreach ($root->getElementsByTagName('*') as $container) {
-            if (! $container instanceof DOMElement || ! $container->hasAttribute($containerAttribute)) {
+            if (! $container->hasAttribute($containerAttribute)) {
                 continue;
             }
 
@@ -116,9 +116,7 @@ class DomHtmlChunkPlanner
                 $packet['html'] .= $itemHtml;
             }
 
-            if ($packet !== null) {
-                $packets[] = $packet;
-            }
+            $packets[] = $packet;
 
             $containers[] = ['id' => $id, 'packets' => $packets];
         }

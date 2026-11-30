@@ -223,7 +223,7 @@ docker exec filament-test-case php artisan route:list | grep filedrop
 ```
 
 ```bash
-docker exec filament-test-case php scripts/filedrop-check.php
+php artisan test tests/Feature/Regression/FileDropBuilderTest.php
 ```
 
 ```bash

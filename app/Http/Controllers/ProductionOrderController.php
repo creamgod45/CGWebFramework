@@ -47,7 +47,7 @@ class ProductionOrderController extends Controller
             'due_date' => ['required', 'date', 'after_or_equal:planned_start_date'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
-        $product = InventoryProduct::query()->findOrFail($data['product_id']);
+        $product = InventoryProduct::query()->findOrFail((int) $data['product_id']);
 
         if ($product->type !== 'finished_good') {
             throw ValidationException::withMessages(['product_id' => '製令品項必須是成品。']);

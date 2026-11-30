@@ -16,7 +16,7 @@ use Illuminate\Support\HtmlString;
 it('publishes an explicit catalog for every top-level framework component', function () {
     $catalog = app(ComponentCatalog::class);
 
-    expect($catalog->count())->toBe(60)
+    expect($catalog->count())->toBe(61)
         ->and($catalog->get('button')->isAction())->toBeTrue()
         ->and($catalog->get('segmented-control')->isField())->toBeTrue()
         ->and($catalog->get('card')->componentClass())->toBe(Card::class)

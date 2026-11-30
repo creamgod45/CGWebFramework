@@ -4,6 +4,10 @@ use App\Demo\Shop\ShopDemoCatalog;
 use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\ShopDemoFragmentController;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// 登入狀態下選單會問 policy；User 有 HasRoles，Spatie 的 Gate 會查 permissions 表。
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config()->set('cg-components.showcase.enabled', true);

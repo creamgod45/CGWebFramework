@@ -54,7 +54,10 @@ class ComboboxOption extends Component
             }
         }
 
-        $this->keywords = array_values(array_unique(array_filter($keywords ?: [], 'strlen')));
+        $this->keywords = array_values(array_unique(array_filter(
+            $keywords ?: [],
+            static fn (string $keyword): bool => $keyword !== '',
+        )));
 
         return $this;
     }

@@ -32,6 +32,27 @@ function markCurrent() {
         '',
         window.location.href
     );
+    markNavigationEntry();
+}
+
+/**
+ * 同一個標記也寫進 Navigation API 的 entry state。
+ *
+ * tabBusy.js 用 navigation.reload() 讓分頁顯示載入中，進行期間
+ * history.state 會是 null；如果使用者剛好在那時按上一頁，這一筆的
+ * history.state 就還原不回來。navigation state 不受 reload 影響，
+ * popstate 時兩邊都看，誰有標記都算。
+ */
+function markNavigationEntry() {
+    try {
+        const entry = window.navigation?.currentEntry;
+
+        if (entry && !entry.getState()?.cgPage) {
+            window.navigation.updateCurrentEntry({ state: { ...(entry.getState() || {}), cgPage: true } });
+        }
+    } catch {
+        // 不支援或 state 無法序列化：只靠 history.state
+    }
 }
 
 /**
@@ -46,6 +67,7 @@ export function pushPage(url) {
 
     markCurrent();
     window.history.pushState({ cgPage: true }, '', url);
+    markNavigationEntry();
 }
 
 /**
@@ -53,7 +75,15 @@ export function pushPage(url) {
  * 直接重新載入該網址，行為與使用者預期一致。
  */
 window.addEventListener('popstate', (event) => {
-    if (event.state && event.state.cgPage) {
+    let marked = Boolean(event.state && event.state.cgPage);
+
+    try {
+        marked ||= Boolean(window.navigation?.currentEntry?.getState()?.cgPage);
+    } catch {
+        // 不支援就只看 history.state
+    }
+
+    if (marked) {
         window.location.reload();
     }
 });

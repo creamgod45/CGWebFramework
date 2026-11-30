@@ -2,6 +2,7 @@
 
 namespace App\Http\ViewComposers;
 
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\IssueAdminController;
 use App\Http\Controllers\IssueController;
@@ -20,7 +21,7 @@ use Illuminate\View\View;
 class MenuViewComposer
 {
     /** 會長出子選單的區塊，key 是路由名稱前綴 */
-    protected const GROUPS = ['warehouse', 'customer', 'file', 'note', 'issue', 'ticket'];
+    protected const GROUPS = ['warehouse', 'customer', 'file', 'note', 'issue', 'ticket', 'budget'];
 
     /**
      * 可以用 render-blade 換頁的選單項目：路由名稱 => [controller, params]。
@@ -52,6 +53,10 @@ class MenuViewComposer
         ],
         'profile.show' => [
             'controller' => ProfileController::class,
+            'params' => ['mode' => 'page'],
+        ],
+        'budget.index' => [
+            'controller' => BudgetController::class,
             'params' => ['mode' => 'page'],
         ],
     ];
@@ -212,7 +217,7 @@ class MenuViewComposer
                     'name' => __('profile.title'),
                     'isActive' => MenuContext::is('profile.*'),
                     'children' => [],
-                    'render' => self::RENDERABLE['profile.show'] ?? null,
+                    'render' => self::RENDERABLE['profile.show'],
                 ],
                 'logout' => [
                     'url' => route('logout'),

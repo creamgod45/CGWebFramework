@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'material_request_id', 'inventory_product_id', 'requested_quantity',
     'approved_quantity', 'issued_quantity', 'note',
 ])]
+/**
+ * @property int $id
+ * @property int $requested_quantity
+ * @property int $approved_quantity
+ * @property int $issued_quantity
+ */
 class MaterialRequestItem extends Model
 {
     public function request(): BelongsTo
@@ -17,6 +23,7 @@ class MaterialRequestItem extends Model
         return $this->belongsTo(MaterialRequest::class, 'material_request_id');
     }
 
+    /** @return BelongsTo<InventoryProduct, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(InventoryProduct::class, 'inventory_product_id');

@@ -3,12 +3,14 @@
 namespace App\Providers;
 
 use App\Component\Card\CardLinker;
+use App\Http\LinkerComponents\BudgetLinker;
 use App\Http\LinkerComponents\CustomerLinker;
 use App\Http\LinkerComponents\IssueAdminLinker;
 use App\Http\LinkerComponents\IssueLinker;
 use App\Http\LinkerComponents\ShopDemoLinker;
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\LinkerComponents\TicketLinker;
+use App\Http\LinkerComponents\WarehouseLinker;
 use App\Http\LinkerComponents\WarehouseTransferLinker;
 use App\Support\Linker\LinkerAction;
 use App\Support\Linker\LinkerBladeComponentAttributes;
@@ -62,7 +64,9 @@ class LinkerServiceProvider extends ServiceProvider
             'shopDemo' => ShopDemoLinker::class,
             'ticket' => TicketLinker::class,
             'test' => TestLinker::class,
+            'warehouse' => WarehouseLinker::class,
             'warehouseTransfer' => WarehouseTransferLinker::class,
+            'budget' => BudgetLinker::class,
             // make:linker
         ]);
     }
@@ -88,6 +92,7 @@ class LinkerServiceProvider extends ServiceProvider
             'state.clear' => ['scope' => 'string'],
             'render.fragment' => ['target' => 'string', 'name' => 'string', 'params' => 'array?', 'fresh' => 'bool?'],
             'render.page' => ['name' => 'string', 'params' => 'array?', 'url' => 'string?'],
+            'dom.repeat' => ['items' => 'array', 'ref' => 'string?', 'mode' => 'string?'],
             'ui.toast' => ['level' => 'string', 'message' => 'string'],
             'ui.test' => ['level' => 'string', 'message' => 'string'],
             'ui.confirm' => [
@@ -136,6 +141,16 @@ class LinkerServiceProvider extends ServiceProvider
         Blade::directive(
             'linkerBind',
             fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::bind({$expression}); ?>"
+        );
+
+        /*
+         * dom.repeat 的第一頁資料（見 LinkerAttributes::refSeed）：
+         *
+         *   @linkerRefSeed('budget', $budgetSeed)
+         */
+        Blade::directive(
+            'linkerRefSeed',
+            fn (string $expression) => "<?php echo \App\Support\Linker\LinkerAttributes::refSeed({$expression}); ?>"
         );
     }
 }

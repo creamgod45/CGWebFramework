@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseStock;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,7 @@ class InventoryService
                     'reserved_quantity' => 0,
                     'expires_at' => $expiresAt,
                 ]);
-            } elseif ($expiresAt !== null && $stock->expires_at?->toDateString() !== $expiresAt) {
+            } elseif ($expiresAt !== null && ($stock->expires_at === null || Carbon::parse($stock->expires_at)->toDateString() !== $expiresAt)) {
                 throw ValidationException::withMessages([
                     'batch_number' => '相同批號已存在，但有效日期不同。',
                 ]);

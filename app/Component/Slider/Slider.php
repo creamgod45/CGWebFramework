@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use InvalidArgumentException;
 
+/** @phpstan-consistent-constructor */
 class Slider extends Field
 {
     protected string $view = 'cg-component::Slider.SliderView';

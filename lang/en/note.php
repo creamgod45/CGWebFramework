@@ -11,18 +11,14 @@ return [
     'archive_action' => 'Archive',
     'unarchive' => 'Unarchive',
     'archived_badge' => 'Archived',
-
     'list' => 'Notes (:count)',
     'empty' => 'No notes yet.',
     'updated_at' => 'Updated :date',
     'count_prefix' => 'Characters: ',
-    'count_suffix' => '',
-
     'mode' => [
         'create' => 'New note',
         'edit' => 'Editing ":title"',
     ],
-
     'field' => [
         'title' => 'Title',
         'body' => 'Body',
@@ -32,7 +28,6 @@ return [
         'tags_hint' => 'Comma separated, up to 10',
         'pinned' => 'Pin to top',
     ],
-
     'filter' => [
         'keyword' => 'Search',
         'keyword_hint' => 'Title or body',
@@ -42,11 +37,11 @@ return [
         'compact' => 'Compact',
         'searching' => 'Searching for ',
     ],
-
     'created' => 'Note ":title" created.',
     'updated' => 'Note ":title" updated.',
     'deleted' => 'Note ":title" deleted.',
     'archived' => '":title" archived.',
     'unarchived' => '":title" unarchived.',
     'confirm_delete' => 'Delete ":title"? This cannot be undone.',
+    'count_suffix' => 'word',
 ];

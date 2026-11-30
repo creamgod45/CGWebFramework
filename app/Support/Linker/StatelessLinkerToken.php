@@ -17,14 +17,14 @@ final class StatelessLinkerToken
 
     public static function issue(string $alias, int $userId): string
     {
-        $absoluteExpiresAt = now()->addMinutes(self::maxLifetimeMinutes())->timestamp;
+        $absoluteExpiresAt = now()->addMinutes(self::maxLifetimeMinutes())->getTimestamp();
 
         return self::signedUrl($alias, $userId, $absoluteExpiresAt);
     }
 
     public static function renew(string $alias, int $userId, int $absoluteExpiresAt): ?string
     {
-        if ($absoluteExpiresAt <= now()->timestamp) {
+        if ($absoluteExpiresAt <= now()->getTimestamp()) {
             return null;
         }
 
@@ -34,7 +34,7 @@ final class StatelessLinkerToken
     protected static function signedUrl(string $alias, int $userId, int $absoluteExpiresAt): string
     {
         $expiresAt = min(
-            now()->addMinutes(self::idleMinutes())->timestamp,
+            now()->addMinutes(self::idleMinutes())->getTimestamp(),
             $absoluteExpiresAt,
         );
 

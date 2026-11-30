@@ -168,22 +168,32 @@ composer run dev
 
 ### Docker 直接啟動
 
-映像檔內含 Apache、PHP 8.4、正式環境 Composer 套件與編譯後的 Vite 資產。
-預設使用 SQLite，資料庫、上傳檔與自動產生的 `APP_KEY` 會保存在 Docker volume。
+單一容器：[FrankenPHP](https://frankenphp.dev/)（Caddy 與 PHP 8.5 在同一個行程，Alpine），
+內含正式環境 Composer 套件與編譯後的 Vite 資產，直接提供 HTTP（埠 8080，可用 `PORT` 改；非特權埠，伺服器不需要 root）。
+靜態檔與 PHP 都由它處理，設定在 `docker/Caddyfile` 與 `docker/php.ini`；伺服器以 `www-data` 執行。
+預設使用 SQLite，資料庫與上傳檔保存在專案的 `storage/`（bind mount）。首次啟動時請先確認 [`APP_KEY` 的部署要求](docs/site-endpoints.md#部署與遷移)。
 
 ```bash
+cp compose.yaml.example compose.yaml
 docker compose up -d --build
 ```
 
-開啟 <http://localhost:8080>。第一次啟動會自動建立資料庫並執行 migration，
+開啟 <http://localhost:8088>。第一次啟動會自動建立資料庫並執行 migration，
 可直接在 `/register` 註冊帳號，再到 `/file/index` 使用分塊上傳。
+
+#### 部署到 Zeabur 等 Kubernetes 平台
+
+只要一個服務：映像 `ghcr.io/creamgod45/cgwebframework`，服務埠 **8080**，平台的 ingress 直接連進來並處理 HTTPS。
+環境變數只需要 Laravel 本身的（`APP_KEY`、`APP_URL`、資料庫等）。
+
+- 前方代理以 HTTPS 進來時，Laravel 依 `X-Forwarded-Proto` 判斷（`bootstrap/app.php` 的 `trustProxies`，只信任這個標頭）。
+- 上傳檔與程式在同一個容器：把 volume 掛在 `/var/www/html/storage`，`/storage/...` 就能直接回應。
 
 常用操作：
 
 ```bash
 docker compose logs -f app
 docker compose down
-docker compose down -v # 同時清除資料庫與上傳檔
 ```
 
 自訂連接埠或正式網址：
@@ -199,16 +209,7 @@ ghcr.io/creamgod45/cgwebframework:latest
 ghcr.io/creamgod45/cgwebframework:sha-<完整 commit SHA>
 ```
 
-`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機可以直接啟動：
-
-```bash
-docker run -d --name cgwebframework \
-  -p 8080:80 \
-  -e APP_URL=https://file.example.com \
-  -v cgwebframework_storage:/var/www/html/storage \
-  --restart unless-stopped \
-  ghcr.io/creamgod45/cgwebframework:latest
-```
+`codex/**` 分支則發布 `dev` 與 commit SHA 標籤。遠端主機用同一份 `compose.yaml`，把 `build` 換成 `image` 指向上面的映像即可。
 
 ### 測試與回歸腳本
 
@@ -216,11 +217,27 @@ docker run -d --name cgwebframework \
 php artisan test --compact
 ```
 
-`scripts/` 底下是實機跑的回歸檢查（HTML 壓縮、render-blade 的安全性與大小、linker 的 wire format、FileDrop 的目錄與標籤等）：
+回歸檢查（HTML 壓縮、render-blade 的安全性／inline／分頁／大小、Linker 契約、問題單、筆記、FileDrop、翻譯 key 等）在 `tests/Feature/Regression/`，跑在測試資料庫，不碰實際資料：
 
 ```bash
-php scripts/linker-check.php
+php artisan test tests/Feature/Regression
 ```
+
+### 靜態分析
+
+```bash
+composer analyse
+```
+
+PHPStan level 5 搭配 Larastan，掃描 `app/`、`routes/` 與 `database/`。Pest 測試目前不納入 PHPStan，測試仍以 Pest 執行。
+
+---
+
+## 部署：網站專屬端點前綴
+
+RenderBlade 與 Linker 的四條 POST 路由共用由 `APP_KEY` 衍生的網站專屬前綴。瀏覽器從單一 JSON meta 取得三個共用端點，Stateless Linker 的簽章網址則放在元件掛載點。
+
+同一網站的所有伺服器須使用同一把 key。升級或更換 key 時，請依部署說明同步應用程式與快取，並重新整理已開啟的頁面。路由、meta 格式、快取順序與遷移步驟見[網站專屬端點](docs/site-endpoints.md)。
 
 ---
 

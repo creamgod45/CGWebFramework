@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\CanRenderCallSafely;
 use Illuminate\Contracts\View\View;
+use InvalidArgumentException;
 
 /**
  * 計算機 demo。
@@ -74,6 +75,7 @@ class CalculatorDemoController extends Controller
             '-' => $a - $b,
             '*' => $a * $b,
             '/' => $a / $b,
+            default => throw new InvalidArgumentException('不支援的運算子：'.$op),
         };
 
         // 'auto' 以外的值只接受 0-6，避免 number_format 收到亂七八糟的位數

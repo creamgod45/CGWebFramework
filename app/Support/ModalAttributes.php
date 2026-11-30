@@ -19,6 +19,7 @@ use InvalidArgumentException;
  *   role="dialog" aria-modal="true" tabindex="-1" hidden
  *
  * 開關是純客戶端狀態，走的就是既有的 data-state-set —— 所以
+ *
  * @modalOpen / @modalClose 只是把 key 拼成同一組屬性，沒有第二套機制，
  * 也不會產生任何請求。要換視窗裡的內容才用 renderBlade。
  *
@@ -39,8 +40,8 @@ class ModalAttributes
      * @param  string  $key  狀態 key —— 開關記在這裡，也是這個視窗的識別
      * @param  string  $variant  center（中心彈出）／left／right（側邊抽屜）
      * @param  array{static?: bool, focus?: string, labelledby?: string, describedby?: string}  $options
-     *                 static：遮罩與 Esc 不關閉（送出中、必填流程用）
-     *                 focus：開啟時要聚焦哪個元素的選擇器，省略就是第一個可聚焦的
+     *                                                                                                    static：遮罩與 Esc 不關閉（送出中、必填流程用）
+     *                                                                                                    focus：開啟時要聚焦哪個元素的選擇器，省略就是第一個可聚焦的
      */
     public static function modal(string $key, string $variant = 'center', array $options = []): HtmlString
     {

@@ -6,6 +6,7 @@ use App\Component\Component;
 use App\Component\Node;
 use App\Component\Support\NodeCollection;
 
+/** @phpstan-consistent-constructor */
 class Schema extends Node
 {
     protected string $view = 'cg-schema::SchemaView';

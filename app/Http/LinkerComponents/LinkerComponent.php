@@ -4,20 +4,28 @@ namespace App\Http\LinkerComponents;
 
 use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
+use App\Attributes\Linker\RequiresAuth;
+use App\Attributes\Linker\RequiresVerified;
 use App\Attributes\Linker\Validate;
 use App\Support\Linker\InstanceStore;
+use App\Support\Linker\LinkerDumps;
+use App\Support\Linker\LinkerHalt;
 use App\Support\Linker\LinkerMode;
 use App\Support\Linker\LinkerResponse;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\VarDumper\VarDumper;
 use Throwable;
 
 /**
@@ -111,6 +119,43 @@ abstract class LinkerComponent
         return LinkerResponse::service($message, $data);
     }
 
+    /* 除錯 -------------------------------------------------------------- */
+
+    /**
+     * 跟 Laravel 的 dump() 一樣，但輸出跟著 JSON 回到前端，
+     * 由 linker.js 顯示成 Laravel 的除錯框（只在 APP_DEBUG=true）。
+     *
+     *   $this->dump($args);
+     *   $this->dump(user: $user, total: $total);   // 具名參數會變成標籤
+     *
+     * 直接呼叫全域 dump() 也一樣會被收走，不會弄壞 JSON；
+     * 這支的好處是可以接著鏈：return $this->dump($x)->ok([...])。
+     */
+    protected function dump(mixed ...$vars): static
+    {
+        foreach ($vars as $key => $value) {
+            VarDumper::dump($value, is_string($key) ? $key : null);
+        }
+
+        return $this;
+    }
+
+    /**
+     * dump 然後中斷這次呼叫。回 kind=debug：stateful 不存狀態、不推進 rev。
+     *
+     * 不在 Linker 請求裡（例如頁面渲染時的 mount()）就退回 Laravel 的 dd()。
+     */
+    protected function dd(mixed ...$vars): never
+    {
+        if (! LinkerDumps::active()) {
+            dd(...$vars);
+        }
+
+        $this->dump(...$vars);
+
+        throw new LinkerHalt;
+    }
+
     /* 派發 -------------------------------------------------------------- */
 
     /**
@@ -148,8 +193,11 @@ abstract class LinkerComponent
             return LinkerResponse::policy(__('linker.unknown_method'));
         }
 
-        if (! $this->passesAuthorize($reflection, $args)) {
-            return LinkerResponse::policy();
+        // 排在驗證參數之前：沒權限的人不該從驗證錯誤裡探到任何東西
+        $denied = $this->checkAccess($reflection, $args);
+
+        if ($denied !== null) {
+            return $denied;
         }
 
         $validated = $this->validateArgs($reflection, $args);
@@ -178,6 +226,8 @@ abstract class LinkerComponent
             }
 
             return $invoke();
+        } catch (LinkerHalt) {
+            return LinkerResponse::halted();
         } catch (HttpExceptionInterface $e) {
             // 業務程式碼裡的 abort()（例如 claimUploadedFile 擋掉別人的檔案）
             // 要翻成前端認得的 kind，不能一律變成 fatal
@@ -359,16 +409,109 @@ abstract class LinkerComponent
         }
     }
 
-    /* ------------------------------------------------------------------ */
+    /* 存取控制 ---------------------------------------------------------- */
 
-    protected function passesAuthorize(ReflectionMethod $reflection, array $args): bool
+    /** 存取控制屬性，排序即檢查順序：先確認是誰，再問能不能 */
+    public const ACCESS_ATTRIBUTES = [RequiresAuth::class, RequiresVerified::class, Authorize::class];
+
+    /**
+     * 類別上的規則 + 方法上的規則，全部通過才放行。
+     *
+     * 只能疊加、不能放寬：方法上沒有任何屬性可以取消類別的限制，
+     * 所以「新增一支方法忘了標」的結果是跟其他方法一樣嚴格，不是變成漏洞。
+     *
+     * 不論宣告在哪一層、寫在哪一行，一律依 ACCESS_ATTRIBUTES 的順序檢查：
+     * 沒登入就回「請先登入」，而不是一個看不出原因的 policy 失敗。
+     *
+     * 失敗一律回 kind=policy（前端統一出 toast），不丟例外。
+     */
+    protected function checkAccess(ReflectionMethod $reflection, array $args): ?LinkerResponse
     {
-        $rule = $this->attribute($reflection, Authorize::class);
+        foreach (static::accessRules($reflection) as $rule) {
+            $denied = match (true) {
+                $rule instanceof RequiresAuth => $this->denyGuest($rule->guard),
+                $rule instanceof RequiresVerified => $this->denyGuest($rule->guard) ?? $this->denyUnverified($rule->guard),
+                $rule instanceof Authorize => $this->passesAuthorize($rule, $args) ? null : LinkerResponse::policy(),
+            };
 
-        if ($rule === null) {
-            return true;
+            if ($denied !== null) {
+                return $denied;
+            }
         }
 
+        return null;
+    }
+
+    /**
+     * 這支方法要過的所有存取規則：類別（含父類別）在前、方法在後，
+     * 再依 ACCESS_ATTRIBUTES 排序。linker:list 也用這一支，顯示與執行不會漂移。
+     *
+     * @return array<int, RequiresAuth|RequiresVerified|Authorize>
+     */
+    public static function accessRules(ReflectionMethod $method): array
+    {
+        $rules = [...static::classAccessRules(), ...self::accessAttributesOn($method)];
+
+        $rank = array_flip(self::ACCESS_ATTRIBUTES);
+
+        // usort 是穩定排序：同一種屬性維持「類別先、方法後」
+        usort($rules, fn (object $a, object $b) => $rank[$a::class] <=> $rank[$b::class]);
+
+        return $rules;
+    }
+
+    /**
+     * 類別層級的規則，連父類別一起收。
+     *
+     * PHP 的 getAttributes() 不會往上找父類別；不收的話，在共用基底類別
+     * 標 #[RequiresAuth] 會被子類別無聲地丟掉。
+     *
+     * @return array<int, RequiresAuth|RequiresVerified|Authorize>
+     */
+    public static function classAccessRules(): array
+    {
+        $rules = [];
+
+        for ($class = new ReflectionClass(static::class); $class !== false && $class->getName() !== self::class; $class = $class->getParentClass()) {
+            array_unshift($rules, ...self::accessAttributesOn($class));
+        }
+
+        return $rules;
+    }
+
+    /** @return array<int, RequiresAuth|RequiresVerified|Authorize> */
+    private static function accessAttributesOn(ReflectionClass|ReflectionMethod $target): array
+    {
+        $rules = [];
+
+        foreach (self::ACCESS_ATTRIBUTES as $attribute) {
+            foreach ($target->getAttributes($attribute) as $found) {
+                $rules[] = $found->newInstance();
+            }
+        }
+
+        return $rules;
+    }
+
+    protected function denyGuest(?string $guard): ?LinkerResponse
+    {
+        return Auth::guard($guard)->check()
+            ? null
+            : LinkerResponse::policy(__('linker.unauthenticated'));
+    }
+
+    /** 跟 Laravel 的 verified middleware 一致：沒實作 MustVerifyEmail 的 User 視為通過 */
+    protected function denyUnverified(?string $guard): ?LinkerResponse
+    {
+        $user = Auth::guard($guard)->user();
+
+        return $user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()
+            ? LinkerResponse::policy(__('linker.unverified'))
+            : null;
+    }
+
+    protected function passesAuthorize(Authorize $rule, array $args): bool
+    {
         if ($rule->model === null) {
             return Gate::allows($rule->ability, $rule->model ?? $this::class);
         }
@@ -418,10 +561,15 @@ abstract class LinkerComponent
     {
         ksort($args);
 
-        return 'linker:computed:'.static::$alias.":{$method}:{$userId}:".md5(json_encode($args));
+        return 'linker:computed:'.static::$alias.":{$method}:{$userId}:".md5(json_encode($args, JSON_THROW_ON_ERROR));
     }
 
-    /** @template T @param class-string<T> $attribute @return T|null */
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $attribute
+     * @return T|null
+     */
     protected function attribute(ReflectionMethod $reflection, string $attribute): ?object
     {
         $found = $reflection->getAttributes($attribute);

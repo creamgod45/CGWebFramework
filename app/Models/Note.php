@@ -81,7 +81,7 @@ class Note extends Model
 
     public function excerpt(int $length = 120): string
     {
-        return Str::limit(preg_replace('/\s+/u', ' ', (string) $this->body), $length);
+        return Str::limit(preg_replace('/\s+/u', ' ', (string) $this->body) ?? '', $length);
     }
 
     public function isArchived(): bool

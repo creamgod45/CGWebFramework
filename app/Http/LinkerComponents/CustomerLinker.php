@@ -5,6 +5,7 @@ namespace App\Http\LinkerComponents;
 use App\Attributes\Linker\Authorize;
 use App\Attributes\Linker\Computable;
 use App\Attributes\Linker\Validate;
+use App\Http\Controllers\CustomerController;
 use App\Models\Customer;
 use App\Support\Linker\LinkerResponse;
 use App\Traits\ClaimsUploadedFiles;
@@ -78,7 +79,7 @@ class CustomerLinker extends LinkerComponent
             // linker 只負責決定「現在該重畫哪一塊、帶什麼參數」
             ->call('render.fragment', [
                 'target' => '#customer-list-results',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'results', 'keyword' => $keyword],
             ]);
     }
@@ -121,7 +122,7 @@ class CustomerLinker extends LinkerComponent
             ->call('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['id' => (string) $args['id']],
                 'fresh' => true,
             ])
@@ -139,7 +140,7 @@ class CustomerLinker extends LinkerComponent
             ->call('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => [],
                 'fresh' => true,
             ]);
@@ -177,9 +178,10 @@ class CustomerLinker extends LinkerComponent
     public function save(array $args): LinkerResponse
     {
         $editing = $this->get('editing');
-        $customer = $editing ? Customer::find($editing) : new Customer;
+        $customer = $editing ? Customer::find((int) $editing) : new Customer;
 
-        if ($editing && $customer === null) {
+        // 新增時一定有物件；只有「編輯中的客戶已被刪除」會是 null
+        if ($customer === null) {
             return LinkerResponse::expired();
         }
 
@@ -229,13 +231,13 @@ class CustomerLinker extends LinkerComponent
             ->then('state.clear', ['scope' => 'customerForm'])
             ->then('render.fragment', [
                 'target' => '#customer-form-host',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => [],
                 'fresh' => true,
             ])
             ->then('render.fragment', [
                 'target' => '#customer-list-results',
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
             ]);
     }
@@ -249,7 +251,7 @@ class CustomerLinker extends LinkerComponent
     #[Authorize('delete', Customer::class)]
     public function remove(array $args): LinkerResponse
     {
-        $customer = Customer::find($args['id']);
+        $customer = Customer::find((int) $args['id']);
 
         if ($customer === null) {
             return $this->service(__('customer.missing'));
@@ -268,7 +270,7 @@ class CustomerLinker extends LinkerComponent
         // 呼叫端用 back 告訴伺服器自己在哪，伺服器決定要回哪一種動作
         if (filter_var($args['back'] ?? false, FILTER_VALIDATE_BOOL)) {
             return $response->then('render.page', [
-                'name' => \App\Http\Controllers\CustomerController::class,
+                'name' => CustomerController::class,
                 'params' => ['mode' => 'list'],
                 'url' => route('customer.index'),
             ]);
@@ -276,7 +278,7 @@ class CustomerLinker extends LinkerComponent
 
         return $response->then('render.fragment', [
             'target' => '#customer-list-results',
-            'name' => \App\Http\Controllers\CustomerController::class,
+            'name' => CustomerController::class,
             'params' => ['mode' => 'results', 'keyword' => $this->get('keyword', '')],
         ]);
     }
@@ -304,7 +306,7 @@ class CustomerLinker extends LinkerComponent
         // 這支會擋掉「別人上傳的 id」與「不是圖片的 mime」，
         // 擋下來是丟 HttpException，由 dispatch() 翻成 policy / validation
         $customer->avatar = $this->claimUploadedFile(
-            $args['avatar_file'],
+            (int) $args['avatar_file'],
             'customers',
             (int) Auth::id(),
             'image/',

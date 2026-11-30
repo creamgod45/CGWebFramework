@@ -6,6 +6,10 @@
 
 ---
 
+## 未發行
+
+- RenderBlade、render token、Stateful 與 Stateless Linker 改用網站專屬路由前綴，舊固定端點已移除。Blade 將三個共用 URL 合併至單一 JSON meta。路由名稱、簽章網址來源及快取遷移步驟見[網站專屬端點](docs/site-endpoints.md)。
+
 ## 2026-08-31 — 彈出視窗與步驟卡片
 
 第一次把「一個互動要不要打伺服器」拿出來當設計題目正面回答。

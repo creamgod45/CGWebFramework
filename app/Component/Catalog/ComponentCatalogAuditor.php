@@ -5,7 +5,6 @@ namespace App\Component\Catalog;
 use App\Component\Component;
 use Illuminate\Filesystem\Filesystem;
 use ReflectionClass;
-use Throwable;
 
 final class ComponentCatalogAuditor
 {
@@ -64,13 +63,7 @@ final class ComponentCatalogAuditor
     ): void {
         $class = $definition->componentClass();
 
-        try {
-            $reflection = new ReflectionClass($class);
-        } catch (Throwable $exception) {
-            $errors[] = "Catalog [{$definition->id()}] class 無法載入：{$exception->getMessage()}";
-
-            return;
-        }
+        $reflection = new ReflectionClass($class);
 
         if ($reflection->isAbstract() || ! $reflection->isSubclassOf(Component::class)) {
             $errors[] = "Catalog [{$definition->id()}] 必須指向 concrete Component。";

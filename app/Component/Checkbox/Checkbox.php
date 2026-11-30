@@ -6,6 +6,7 @@ use App\Component\Field\Field;
 use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 
+/** @phpstan-consistent-constructor */
 class Checkbox extends Field
 {
     protected string $view = 'cg-component::Checkbox.CheckboxView';

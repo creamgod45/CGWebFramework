@@ -68,7 +68,7 @@ final class IconRegistry
         ],
     ];
 
-    /** @param string|array<int, string> $paths */
+    /** @param string|array<array-key, mixed> $paths */
     public static function register(string $name, string|array $paths, string $viewBox = '0 0 24 24'): void
     {
         self::assertName($name);

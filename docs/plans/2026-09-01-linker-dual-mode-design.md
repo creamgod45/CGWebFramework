@@ -1,5 +1,7 @@
 # Linker stateful/stateless dual-mode design
 
+> Historical design proposal. See the [Linker architecture](../Linker/architecture.md) and [site endpoint reference](../site-endpoints.md) for the implemented routes and payloads.
+
 ## Problem
 
 Linker currently mounts every component as a server-side instance. Rendering

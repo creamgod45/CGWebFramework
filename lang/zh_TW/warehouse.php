@@ -12,5 +12,6 @@ return [
     'production-orders' => [
         'index' => '生產製令',
         'create' => '建立製令',
+        'show' => '檢視製令',
     ],
 ];
