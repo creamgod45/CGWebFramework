@@ -45,8 +45,8 @@ if [ -L vendor/cg/component-framework ]; then
 fi
 
 step "套用空白專案範本"
+# 範本的 welcome.blade.php 會蓋掉 Laravel 預設的歡迎頁
 cp -R "$ROOT/stubs/starter/." "$STARTER/"
-rm -f resources/views/welcome.blade.php
 
 # 範本 README 取代 Laravel 預設 README，版本號就地填入
 sed "s/{{ VERSION }}/$VERSION/g" "$ROOT/stubs/starter-README.md" > README.md

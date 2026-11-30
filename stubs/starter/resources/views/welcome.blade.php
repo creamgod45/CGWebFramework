@@ -60,6 +60,8 @@
     <meta name="description" content="CG Web Framework：狀態留在伺服器、不做 DOM diff 的 Laravel 框架。">
     <meta name="theme-color" content="#05070d">
     <title>{{ config('app.name') }} · CG Web Framework</title>
+    {{-- 先標記 JS 可用，捲動進場的區塊才會預先藏起來 --}}
+    <script>document.documentElement.classList.add('lp-js')</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="cg-landing" data-landing>
@@ -103,22 +105,22 @@
         {{-- Hero --------------------------------------------------------- --}}
         <section class="lp-hero">
             <div class="lp-hero-copy">
-                <p class="lp-pill" data-reveal>
+                <p class="lp-pill" data-reveal="load">
                     <span class="lp-pill-dot"></span>
                     cg/component-framework {{ $version }} · 空白專案已就緒
                 </p>
 
-                <h1 class="lp-title" data-reveal style="--d: 80ms">
+                <h1 class="lp-title" data-reveal="load" style="--d: 80ms">
                     狀態留在伺服器，<br>
                     <span class="lp-title-glow" data-text="畫面交給元件。">畫面交給元件。</span>
                 </h1>
 
-                <p class="lp-lead" data-reveal style="--d: 160ms">
+                <p class="lp-lead" data-reveal="load" style="--d: 160ms">
                     CG Web Framework 是蓋在 Laravel 上的實驗性框架：前端只拿一個不透明的 uuid，
                     更新畫面直接換掉整段 HTML —— 沒有 snapshot 往返、沒有 DOM diff，模組端 JavaScript 零行。
                 </p>
 
-                <div class="lp-cta" data-reveal style="--d: 240ms">
+                <div class="lp-cta" data-reveal="load" style="--d: 240ms">
                     <a class="lp-btn lp-btn--primary" href="{{ $docs }}/">
                         閱讀官方文件
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m0 0-4-4m4 4-4 4"/></svg>
@@ -127,7 +129,7 @@
                     <a class="lp-textlink" href="{{ $github }}" rel="noopener">GitHub 原始碼 →</a>
                 </div>
 
-                <dl class="lp-stats" data-reveal style="--d: 320ms">
+                <dl class="lp-stats" data-reveal="load" style="--d: 320ms">
                     <div><dt>模組端 JS</dt><dd><span data-count="0">0</span><small>行</small></dd></div>
                     <div><dt>失敗形狀</dt><dd><span data-count="6">0</span><small>種</small></dd></div>
                     <div><dt>內建元件</dt><dd><span data-count="61">0</span><small>個</small></dd></div>
@@ -135,7 +137,7 @@
             </div>
 
             {{-- 組合流程圖：Component → Schema → Page → Cluster，線上有封包流動 --}}
-            <div class="lp-hero-art" data-reveal style="--d: 200ms" aria-hidden="true">
+            <div class="lp-hero-art" data-reveal="load" style="--d: 200ms" aria-hidden="true">
                 <div class="lp-orbit lp-orbit--1"></div>
                 <div class="lp-orbit lp-orbit--2"></div>
                 <div class="lp-orbit lp-orbit--3"></div>

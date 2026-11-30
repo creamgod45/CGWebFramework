@@ -105,7 +105,8 @@
 
 .lp-skip {
     position: absolute;
-    top: -40px;
+    top: 16px;
+    transform: translateY(-200%);
     left: 16px;
     z-index: 50;
     padding: 8px 14px;
@@ -114,7 +115,7 @@
     color: #031018 !important;
     font-weight: 600;
 }
-.lp-skip:focus { top: 16px; }
+.lp-skip:focus { transform: none; }
 
 .cg-landing main,
 .lp-nav,
@@ -205,16 +206,25 @@
     color: var(--lp-cyan);
 }
 
-/* 捲動進場 */
-[data-reveal] {
+/* 首屏進場：純 CSS，不等 JS 載完 */
+[data-reveal='load'] {
+    animation: lp-rise 0.9s cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: var(--d, 0ms);
+}
+
+@keyframes lp-rise {
+    from { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+}
+
+/* 捲動進場：只有 JS 可用時（<html class="lp-js">）才先藏起來，JS 掛掉內容照樣看得到 */
+.lp-js [data-reveal]:not([data-reveal='load']) {
     opacity: 0;
     transform: translateY(28px);
     filter: blur(6px);
     transition: opacity 0.8s cubic-bezier(.2, .7, .2, 1), transform 0.8s cubic-bezier(.2, .7, .2, 1), filter 0.8s ease;
     transition-delay: var(--d, 0ms);
 }
-[data-reveal].is-in { opacity: 1; transform: none; filter: none; }
-.no-js [data-reveal] { opacity: 1; transform: none; filter: none; }
+.lp-js [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
 
 /* --- 導覽列 ------------------------------------------------------------- */
 
@@ -303,9 +313,10 @@
 
 .lp-title {
     margin: 0;
-    font-size: clamp(40px, 6vw, 76px);
+    font-size: clamp(38px, 4.9vw, 66px);
     font-weight: 700;
-    line-height: 1.08;
+    line-height: 1.12;
+    word-break: keep-all;
     letter-spacing: -0.02em;
 }
 
@@ -766,5 +777,5 @@
         animation: none !important;
         transition-duration: 0.01ms !important;
     }
-    [data-reveal] { opacity: 1; transform: none; filter: none; }
+    .lp-js [data-reveal]:not([data-reveal='load']) { opacity: 1; transform: none; filter: none; }
 }

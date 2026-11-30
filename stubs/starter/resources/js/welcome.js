@@ -212,6 +212,7 @@ function observeReveals(root) {
         }
     }, { threshold: 0.18, rootMargin: '0px 0px -40px 0px' });
 
+    // 首屏（data-reveal="load"）由 CSS 動畫負責，這裡只處理裡面的數字
     root.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
 }
 
