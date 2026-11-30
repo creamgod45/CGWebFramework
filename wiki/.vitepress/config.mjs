@@ -1,141 +1,211 @@
 import { defineConfig } from 'vitepress';
 import { withMermaid } from 'vitepress-plugin-mermaid';
 
-const quickStart = [
-    {
-        text: '快速上手',
-        items: [
-            { text: '安裝與啟動', link: '/quick-start/' },
-            { text: '第一個 Linker 元件', link: '/quick-start/first-component' },
-            { text: '第一個 renderBlade 區塊', link: '/quick-start/render-blade' },
-        ],
-    },
-    {
-        text: '實作教學',
-        items: [
-            { text: '總覽', link: '/tutorials/' },
-            { text: '可搜尋的客戶列表', link: '/tutorials/searchable-list' },
-            { text: '多步驟精靈', link: '/tutorials/wizard' },
-        ],
-    },
-];
+/*
+ * 兩個語系共用同一份結構：路徑相同，英文版放在 /en/ 底下。
+ * 新增頁面時兩邊都要加，標題各自寫在 zh / en 欄位。
+ */
+const structure = {
+    quickStart: [
+        {
+            zh: '快速上手', en: 'Quick Start',
+            items: [
+                ['quick-start/', '安裝與啟動', 'Install & Run'],
+                ['quick-start/first-component', '第一個 Linker 元件', 'Your First Linker Component'],
+                ['quick-start/render-blade', '第一個 renderBlade 區塊', 'Your First renderBlade Block'],
+            ],
+        },
+        {
+            zh: '實作教學', en: 'Tutorials',
+            items: [
+                ['tutorials/', '總覽', 'Overview'],
+                ['tutorials/searchable-list', '可搜尋的客戶列表', 'Searchable Customer List'],
+                ['tutorials/wizard', '多步驟精靈', 'Multi-step Wizard'],
+            ],
+        },
+    ],
+    intro: [
+        {
+            zh: '介紹', en: 'Introduction',
+            items: [
+                ['intro/', '這是什麼', 'What Is This'],
+                ['intro/tradeoffs', '已知的取捨', 'Known Trade-offs'],
+            ],
+        },
+    ],
+    concepts: [
+        {
+            zh: '核心觀念', en: 'Core Ideas',
+            items: [
+                ['guide/mental-model', '心智模型', 'Mental Model'],
+            ],
+        },
+        {
+            zh: 'renderBlade', en: 'renderBlade',
+            items: [
+                ['render-blade/', '概觀', 'Overview'],
+                ['render-blade/objects', '物件與允許清單', 'Objects & Allow Lists'],
+                ['render-blade/state', '客戶端狀態', 'Client State'],
+                ['render-blade/bindings', '宣告式綁定', 'Declarative Bindings'],
+                ['render-blade/fragments', '向伺服器要片段', 'Fetching Fragments'],
+                ['render-blade/recipes', '情境食譜', 'Recipes'],
+                ['render-blade/troubleshooting', '疑難排解', 'Troubleshooting'],
+            ],
+        },
+        {
+            zh: 'Linker', en: 'Linker',
+            items: [
+                ['linker/', '概觀', 'Overview'],
+                ['linker/attributes', '模板屬性', 'Template Attributes'],
+                ['linker/actions', '回應與動作', 'Responses & Actions'],
+                ['linker/modes', 'Stateful 與 Stateless', 'Stateful vs Stateless'],
+                ['linker/access-control', '存取控制', 'Access Control'],
+                ['linker/errors', '錯誤處理', 'Error Handling'],
+            ],
+        },
+    ],
+    compare: [
+        {
+            zh: '比較其他框架', en: 'Comparisons',
+            items: [
+                ['compare/', '總覽', 'Overview'],
+                ['compare/livewire', 'vs Livewire', 'vs Livewire'],
+                ['compare/htmx-hotwire', 'vs htmx / Hotwire', 'vs htmx / Hotwire'],
+                ['compare/spa', 'vs Inertia / SPA + API', 'vs Inertia / SPA + API'],
+            ],
+        },
+    ],
+    security: [
+        {
+            zh: '安全實踐', en: 'Security Practices',
+            items: [
+                ['security/', '信任邊界', 'Trust Boundaries'],
+                ['security/server', '伺服器端把關', 'Server-side Checks'],
+                ['security/client', '前端與 XSS', 'Front End & XSS'],
+                ['security/deployment', '部署與營運', 'Deployment & Operations'],
+                ['security/checklist', '審查檢查表', 'Review Checklist'],
+            ],
+        },
+    ],
+    advanced: [
+        {
+            zh: '進階篇幅', en: 'Advanced',
+            items: [
+                ['advanced/', '總覽', 'Overview'],
+                ['advanced/table-repeat', 'Table：隱藏模板與重複結構', 'Tables: Hidden Templates & Repeats'],
+                ['advanced/triggers', '動作監聽與觸發', 'Triggers & Listeners'],
+                ['advanced/chart', '圖表（amCharts）', 'Charts (amCharts)'],
+                ['advanced/commands', '指令操作', 'Artisan Commands'],
+                ['advanced/actions', 'Action 控管', 'Governing Actions'],
+                ['advanced/timing', '時序執行方式', 'Execution Order'],
+            ],
+        },
+        {
+            zh: '附錄', en: 'Appendix',
+            items: [
+                ['advanced/reference', '屬性速查表', 'Attribute Cheat Sheet'],
+            ],
+        },
+    ],
+};
 
-const concepts = [
-    {
-        text: '核心觀念',
-        items: [
-            { text: '心智模型', link: '/guide/mental-model' },
-        ],
-    },
-    {
-        text: 'renderBlade',
-        items: [
-            { text: '概觀', link: '/render-blade/' },
-            { text: '物件與允許清單', link: '/render-blade/objects' },
-            { text: '客戶端狀態', link: '/render-blade/state' },
-            { text: '宣告式綁定', link: '/render-blade/bindings' },
-            { text: '向伺服器要片段', link: '/render-blade/fragments' },
-            { text: '情境食譜', link: '/render-blade/recipes' },
-            { text: '疑難排解', link: '/render-blade/troubleshooting' },
-        ],
-    },
-    {
-        text: 'Linker',
-        items: [
-            { text: '概觀', link: '/linker/' },
-            { text: '模板屬性', link: '/linker/attributes' },
-            { text: '回應與動作', link: '/linker/actions' },
-            { text: 'Stateful 與 Stateless', link: '/linker/modes' },
-            { text: '存取控制', link: '/linker/access-control' },
-            { text: '錯誤處理', link: '/linker/errors' },
-        ],
-    },
-];
+function sidebarFor(lang, prefix) {
+    const build = (groups) => groups.map((group) => ({
+        text: group[lang],
+        items: group.items.map(([path, zh, en]) => ({
+            text: lang === 'zh' ? zh : en,
+            link: prefix + path,
+        })),
+    }));
+
+    const quickStart = build(structure.quickStart);
+    const concepts = build(structure.concepts);
+
+    return {
+        [prefix + 'quick-start/']: quickStart,
+        [prefix + 'tutorials/']: quickStart,
+        [prefix + 'intro/']: build(structure.intro),
+        [prefix + 'guide/']: concepts,
+        [prefix + 'render-blade/']: concepts,
+        [prefix + 'linker/']: concepts,
+        [prefix + 'compare/']: build(structure.compare),
+        [prefix + 'security/']: build(structure.security),
+        [prefix + 'advanced/']: build(structure.advanced),
+    };
+}
+
+function navFor(lang, prefix) {
+    const t = (zh, en) => (lang === 'zh' ? zh : en);
+    const p = prefix.replace(/\/$/, '');
+
+    return [
+        { text: t('快速上手', 'Quick Start'), link: prefix + 'quick-start/', activeMatch: `^${p}/(quick-start|tutorials)/` },
+        { text: t('介紹', 'Introduction'), link: prefix + 'intro/', activeMatch: `^${p}/intro/` },
+        { text: t('學習概念', 'Concepts'), link: prefix + 'guide/mental-model', activeMatch: `^${p}/(guide|render-blade|linker)/` },
+        { text: t('比較其他框架', 'Comparisons'), link: prefix + 'compare/', activeMatch: `^${p}/compare/` },
+        { text: t('安全實踐', 'Security'), link: prefix + 'security/', activeMatch: `^${p}/security/` },
+        { text: t('進階', 'Advanced'), link: prefix + 'advanced/', activeMatch: `^${p}/advanced/` },
+    ];
+}
 
 export default withMermaid(defineConfig({
     // GitHub Pages 的專案站網址是 https://<user>.github.io/<repo>/，所以要有 base。
     // 本機 dev 不設 WIKI_BASE 就是 '/'；CI 會帶 /CGWebFramework/。
     base: process.env.WIKI_BASE || '/',
-    lang: 'zh-TW',
     title: 'CG Web Framework',
-    description: 'renderBlade + Linker 使用教學',
     cleanUrls: true,
     lastUpdated: true,
 
-    themeConfig: {
-        nav: [
-            { text: '快速上手', link: '/quick-start/', activeMatch: '^/(quick-start|tutorials)/' },
-            { text: '介紹', link: '/intro/', activeMatch: '^/intro/' },
-            { text: '學習概念', link: '/guide/mental-model', activeMatch: '^/(guide|render-blade|linker)/' },
-            { text: '比較其他框架', link: '/compare/', activeMatch: '^/compare/' },
-            { text: '安全實踐', link: '/security/', activeMatch: '^/security/' },
-            { text: '進階', link: '/advanced/', activeMatch: '^/advanced/' },
-        ],
-
-        sidebar: {
-            '/quick-start/': quickStart,
-            '/tutorials/': quickStart,
-            '/intro/': [
-                {
-                    text: '介紹',
-                    items: [
-                        { text: '這是什麼', link: '/intro/' },
-                        { text: '已知的取捨', link: '/intro/tradeoffs' },
-                    ],
-                },
-            ],
-            '/guide/': concepts,
-            '/render-blade/': concepts,
-            '/linker/': concepts,
-            '/compare/': [
-                {
-                    text: '比較其他框架',
-                    items: [
-                        { text: '總覽', link: '/compare/' },
-                        { text: 'vs Livewire', link: '/compare/livewire' },
-                        { text: 'vs htmx / Hotwire', link: '/compare/htmx-hotwire' },
-                        { text: 'vs Inertia / SPA + API', link: '/compare/spa' },
-                    ],
-                },
-            ],
-            '/security/': [
-                {
-                    text: '安全實踐',
-                    items: [
-                        { text: '信任邊界', link: '/security/' },
-                        { text: '伺服器端把關', link: '/security/server' },
-                        { text: '前端與 XSS', link: '/security/client' },
-                        { text: '部署與營運', link: '/security/deployment' },
-                        { text: '審查檢查表', link: '/security/checklist' },
-                    ],
-                },
-            ],
-            '/advanced/': [
-                {
-                    text: '進階篇幅',
-                    items: [
-                        { text: '總覽', link: '/advanced/' },
-                        { text: 'Table：隱藏模板與重複結構', link: '/advanced/table-repeat' },
-                        { text: '動作監聽與觸發', link: '/advanced/triggers' },
-                        { text: '圖表（amCharts）', link: '/advanced/chart' },
-                        { text: '指令操作', link: '/advanced/commands' },
-                        { text: 'Action 控管', link: '/advanced/actions' },
-                        { text: '時序執行方式', link: '/advanced/timing' },
-                    ],
-                },
-                {
-                    text: '附錄',
-                    items: [
-                        { text: '屬性速查表', link: '/advanced/reference' },
-                    ],
-                },
-            ],
+    locales: {
+        root: {
+            label: '繁體中文',
+            lang: 'zh-TW',
+            description: 'renderBlade + Linker 使用教學',
+            themeConfig: {
+                nav: navFor('zh', '/'),
+                sidebar: sidebarFor('zh', '/'),
+                outline: { level: [2, 3], label: '本頁目錄' },
+                docFooter: { prev: '上一頁', next: '下一頁' },
+                lastUpdatedText: '最後更新',
+                langMenuLabel: '切換語言',
+                returnToTopLabel: '回到頂端',
+                sidebarMenuLabel: '選單',
+                darkModeSwitchLabel: '外觀',
+            },
         },
+        en: {
+            label: 'English',
+            lang: 'en-US',
+            link: '/en/',
+            description: 'A guide to renderBlade + Linker',
+            themeConfig: {
+                nav: navFor('en', '/en/'),
+                sidebar: sidebarFor('en', '/en/'),
+                outline: { level: [2, 3], label: 'On this page' },
+                docFooter: { prev: 'Previous', next: 'Next' },
+                lastUpdatedText: 'Last updated',
+            },
+        },
+    },
 
-        outline: { level: [2, 3], label: '本頁目錄' },
-        docFooter: { prev: '上一頁', next: '下一頁' },
-        lastUpdatedText: '最後更新',
-        search: { provider: 'local' },
+    themeConfig: {
+        search: {
+            provider: 'local',
+            options: {
+                locales: {
+                    root: {
+                        translations: {
+                            button: { buttonText: '搜尋', buttonAriaLabel: '搜尋' },
+                            modal: {
+                                noResultsText: '找不到結果',
+                                resetButtonTitle: '清除',
+                                footer: { selectText: '選擇', navigateText: '切換', closeText: '關閉' },
+                            },
+                        },
+                    },
+                },
+            },
+        },
         socialLinks: [
             { icon: 'github', link: 'https://github.com/creamgod45/CGWebFramework' },
         ],
