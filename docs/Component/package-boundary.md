@@ -96,6 +96,12 @@ bash scripts/build-starter.sh 0.2.0 # 指定版本
 前端與 Filament 相同，直接從 vendor 引用 JS／CSS，套件 JS 用到的 npm 相依列在套件 `package.json` 的
 `peerDependencies`，由腳本裝進專案根目錄。
 
+相依以支援的最低 PHP（`MIN_PHP`，預設 `8.3.0`）解析，與建置機的 PHP 版本無關：腳本以
+`create-project --no-install` 建立專案、先設定 `config.platform.php` 再安裝，所以在 PHP 8.4 以上建置也只會裝到
+Symfony 7.4（Laravel 13 接受 `^7.4 || ^8.0`），不會裝到要求 PHP 8.4.1 的 Symfony 8。安裝後檢查
+`vendor/composer/platform_check.php`，要求的版本高於 `MIN_PHP` 就中止建置。`config.platform.php` 會留在空白專案的
+`composer.json`，使用者之後的 `composer update` 也受同樣限制；README「需求」的 PHP 版本由同一個變數填入。
+
 範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本刻意維持標準 Laravel 專案的樣子：
 只多了歡迎頁（官方文件入口）、版型與通用 `page` view；覆寫方式（發佈 view、繼承類別、註冊新元件）寫在 README。
 

@@ -24,9 +24,13 @@
 
 | 項目 | 版本 | 什麼時候需要 |
 |---|---|---|
-| PHP | 8.3 以上，含 `pdo_sqlite`、`mbstring`、`openssl` | 一定要 |
+| PHP | {{ PHP }} 以上，含 `pdo_sqlite`、`mbstring`、`openssl` | 一定要 |
 | Composer | 2.x | 安裝或更新 PHP 套件時 |
 | Node.js | 20 以上 | 修改 JS／CSS 時 |
+
+`composer.json` 的 `config.platform.php` 讓 Composer 一律當作 PHP {{ PHP }} 挑套件版本：用較新的 PHP 執行
+`composer update` 也只會裝到 PHP {{ PHP }} 能跑的版本（例如 Symfony 停在支援 {{ PHP }} 的系列），專案才能繼續部署到
+PHP {{ PHP }}。確定所有執行環境都是更新的 PHP 時，可以移除這個設定再執行 `composer update`。
 
 ## 快速開始
 
