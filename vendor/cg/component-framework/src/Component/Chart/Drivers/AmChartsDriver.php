@@ -16,7 +16,7 @@ final class AmChartsDriver extends ManifestDriver
 {
     protected function manifestPath(): string
     {
-        return resource_path('js/chart/drivers/amcharts/driver.json');
+        return self::builtinManifest('amcharts');
     }
 
     public const RENDERERS = ['canvas', 'svg'];

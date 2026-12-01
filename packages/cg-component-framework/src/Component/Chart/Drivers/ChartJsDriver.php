@@ -10,6 +10,6 @@ final class ChartJsDriver extends ManifestDriver
 {
     protected function manifestPath(): string
     {
-        return resource_path('js/chart/drivers/chartjs/driver.json');
+        return self::builtinManifest('chartjs');
     }
 }

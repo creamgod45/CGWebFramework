@@ -2,6 +2,7 @@
 
 namespace Cg\ComponentFramework\Support\Linker;
 
+use Cg\ComponentFramework\Http\LinkerComponents\LinkerComponent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -352,7 +353,7 @@ final class LinkerDumps
         $skip = [
             __FILE__,
             (string) realpath(__DIR__.'/LinkerHtmlDumper.php'),
-            (string) realpath(app_path('Http/LinkerComponents/LinkerComponent.php')),
+            (string) (new \ReflectionClass(LinkerComponent::class))->getFileName(),
         ];
         $vendor = base_path('vendor').DIRECTORY_SEPARATOR;
 

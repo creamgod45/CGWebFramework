@@ -181,9 +181,9 @@
         "src/Component/Chart/ChartDriverManager.php": "6a1068ac90078ec4ac03c0bd30d1130fbbecddbc6493e20ff480309593994f4d",
         "src/Component/Chart/ChartSeries.php": "1d3a6c976330497c885f1548bad664f9c0f6ff6d05b8902b5fbd851b2b366fb6",
         "src/Component/Chart/Contracts/ChartDriver.php": "9bbb0b414dea5642a02bc33f1bbb6aa227694c94ad7964323f5cd994e9a4624f",
-        "src/Component/Chart/Drivers/AmChartsDriver.php": "f5c9732e944de320d150771ecac624619fe6363e721d6a43b07e7206b261a023",
-        "src/Component/Chart/Drivers/ChartJsDriver.php": "44e9722cc941c1a9213d0b203beca1effe308803b351b480603af17ad04f1197",
-        "src/Component/Chart/Drivers/ManifestDriver.php": "f3599d45facc0bc2dba1e308918bec073cbaace0557b9e20618b95b720a5a96e",
+        "src/Component/Chart/Drivers/AmChartsDriver.php": "5fc1e16fa6a6fc24fe024ff2967f78b479672551b4f1173745bb7e9f13bae98f",
+        "src/Component/Chart/Drivers/ChartJsDriver.php": "90f98740ec4dfe243371fdf9e724bdff71ff1f5503bbad43911d1458aedf166c",
+        "src/Component/Chart/Drivers/ManifestDriver.php": "e5edba02fbff481d9e74c111a037197eadc33e256a708e61f41b58eaee0bb5d7",
         "src/Component/Chart/Facades/ChartDrivers.php": "274509d440d087e261e9b3ea3ae9793aebc1f383938d6507e53ebc7a5877bc8a",
         "src/Component/Chart/Testing/ChartAssert.php": "007032ff90966108e339260da022184c9f41016ec4cfb9609637e58c9a4f0f89",
         "src/Component/Chart/Testing/ChartDriverContract.php": "2194710badbefb8a4fad3b934302fd2e4fbac8bb5eb3cd5eddacdec5b0e2b3f9",
@@ -293,7 +293,7 @@
         "src/Support/Linker/LinkerAttributes.php": "275b12e528cb3784877554c15a4817634035fd31017d7612deee80e3f47ea2fb",
         "src/Support/Linker/LinkerBladeComponentAttributes.php": "552edc7741876f2b241e4f703f930b6b3ff137741103d2504313a8b1abe7c191",
         "src/Support/Linker/LinkerDispatchResult.php": "6104e7a733bb2d2bdc5640a6e1101e38c489771d88ce065add7952742ba5ed15",
-        "src/Support/Linker/LinkerDumps.php": "c96fff4c65adeb82d3d992ce61d45284374d46b919071d2e185e7cfcba190163",
+        "src/Support/Linker/LinkerDumps.php": "384cf62dd8be07a00932e6bd0e56344d61ace49110d12af339b8d4cf4291f410",
         "src/Support/Linker/LinkerHalt.php": "e3ed506738a4578aad07d165740d803284cec0b94b595ec5659c69f2ea10227f",
         "src/Support/Linker/LinkerHtmlDumper.php": "a2f2d8527fc6fbdbb06b84b1b4a5066b2633a48e4dcc59dc5391440b8f13d160",
         "src/Support/Linker/LinkerMode.php": "2724d417d4fde85e13ce35a0324d2e27d2f43ec1a8f1d5c24de916220c397010",
@@ -310,5 +310,5 @@
         "stubs/linker.action.js.stub": "a297f4be28fbda727055ebd8ec363fb3bd4cde1ed7299e128c2dcb66ce7f6b71",
         "stubs/linker.component.stub": "bcc11ec397e660c6ca2c03522c7036d300059dac4a65b1397aba5c7f2ed60b34"
     },
-    "checksum": "42d10ef41dd2c1312ad171d91e3a3ae7d4e6109a6bf7d57fa9681b350bd56307"
+    "checksum": "46c3a8de2fabffa96e6755f88d4188aa3184f2ae1969c0ee315b1a06b2530165"
 }

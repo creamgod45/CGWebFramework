@@ -21,6 +21,20 @@ abstract class ManifestDriver implements ChartDriver
 
     abstract protected function manifestPath(): string;
 
+    /**
+     * 框架內建驅動的 manifest。
+     *
+     * 不能用 resource_path()：打包成 cg/component-framework 之後，manifest 在
+     * vendor 套件裡，而 resource_path() 指的是使用者專案自己的 resources/ ——
+     * 那裡沒有這份檔案，畫第一張圖就丟「manifest 不合法」。從這個檔案的位置往上
+     * 推：本專案是 app/Component/Chart/Drivers，套件是 src/Component/Chart/Drivers，
+     * 往上四層都是各自的根目錄。
+     */
+    protected static function builtinManifest(string $driver): string
+    {
+        return dirname(__DIR__, 4).'/resources/js/chart/drivers/'.$driver.'/driver.json';
+    }
+
     public function name(): string
     {
         return $this->manifest()['name'];
