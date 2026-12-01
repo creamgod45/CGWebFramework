@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\Linker\LinkerAction;
+use App\Support\Linker\LinkerScaffold;
 use App\Support\Linker\RegistrationWriter;
 use Illuminate\Console\Command;
 
@@ -66,7 +67,7 @@ class MakeLinkerActionCommand extends Command
         }
 
         $provider = app_path('Providers/LinkerServiceProvider.php');
-        $actions = resource_path('js/linker/actions.js');
+        $actions = LinkerScaffold::applicationActions();
 
         $phpResult = (new RegistrationWriter($provider))
             ->insertBefore('// make:linker-action', $php, "'{$name}' =>");
@@ -134,7 +135,7 @@ class MakeLinkerActionCommand extends Command
 
     protected function javascript(string $name, string $spec): ?string
     {
-        $stub = base_path('stubs/linker.action.js.stub');
+        $stub = LinkerScaffold::stub('linker.action.js.stub');
 
         if (! is_file($stub)) {
             $this->components->error("找不到樣板：{$stub}");

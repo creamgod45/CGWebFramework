@@ -10,6 +10,7 @@ use App\Attributes\Linker\Validate;
 use App\Http\LinkerComponents\LinkerComponent;
 use App\Support\Linker\LinkerAction;
 use App\Support\Linker\LinkerRegistry;
+use App\Support\Linker\LinkerScaffold;
 use App\Support\Linker\StatelessLinkerToken;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockProvider;
@@ -242,21 +243,28 @@ class LinkerListCommand extends Command
      */
     protected function registeredInJavascript(): array
     {
-        $path = resource_path('js/linker/actions.js');
+        $files = LinkerScaffold::actionFiles();
 
-        if (! is_file($path)) {
-            $this->components->warn("找不到 {$path}，跳過一對一檢查。");
+        if ($files === []) {
+            $this->components->warn('找不到 '.LinkerScaffold::applicationActions().'，跳過一對一檢查。');
 
             return [];
         }
 
-        preg_match_all(
-            "/(?<![\\w.])register\\(\\s*'([^']+)'/",
-            (string) file_get_contents($path),
-            $matches
-        );
+        $names = [];
 
-        return array_values(array_unique($matches[1]));
+        // 打包成套件後有兩份：vendor 裡的內建動作，與專案自己的 resources/js/linker/actions.js
+        foreach ($files as $path) {
+            preg_match_all(
+                "/(?<![\\w.])register\\(\\s*'([^']+)'/",
+                (string) file_get_contents($path),
+                $matches
+            );
+
+            array_push($names, ...$matches[1]);
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

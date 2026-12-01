@@ -46,7 +46,36 @@ it('builds a deterministic namespace-isolated Composer and npm package', functio
             ->and($npm['peerDependencies'])->toHaveKeys(['chart.js', '@amcharts/amcharts5'])
             ->and($files->exists($output.'/lang/en/linker.php'))->toBeTrue()
             ->and($files->exists($output.'/src/Support/Linker/LinkerHalt.php'))->toBeTrue()
-            ->and($files->get($output.'/config/cg-components.php'))->toContain("'chart' =>");
+            ->and($files->get($output.'/config/cg-components.php'))->toContain("'chart' =>")
+            // renderBlade + Linker 執行環境：端點、指令、設定、樣板與前端入口
+            ->and($files->exists($output.'/resources/js/runtime.js'))->toBeTrue()
+            ->and($files->exists($output.'/resources/js/renderToken.js'))->toBeTrue()
+            ->and($files->exists($output.'/resources/js/notify.js'))->toBeTrue()
+            ->and($files->exists($output.'/src/Http/Controllers/LinkerController.php'))->toBeTrue()
+            ->and($files->exists($output.'/src/Http/Controllers/RenderBladeController.php'))->toBeTrue()
+            ->and($files->exists($output.'/src/Console/Commands/MakeLinkerCommand.php'))->toBeTrue()
+            ->and($files->exists($output.'/src/Console/Commands/MakeLinkerActionCommand.php'))->toBeTrue()
+            ->and($files->exists($output.'/src/Console/Commands/LinkerListCommand.php'))->toBeTrue()
+            ->and($files->exists($output.'/config/linker.php'))->toBeTrue()
+            ->and($files->exists($output.'/stubs/linker.component.stub'))->toBeTrue()
+            ->and($files->exists($output.'/stubs/linker.action.js.stub'))->toBeTrue()
+            ->and($files->get($output.'/routes/web.php'))->toContain("->name('linker.call')")
+            ->and($files->get($output.'/src/ComponentServiceProvider.php'))->toContain('MakeLinkerCommand::class')
+            // 原專案在標記之後加的動作（ui.test）是應用程式的，不能跟著出去
+            ->and($files->get($output.'/resources/js/linker/actions.js'))->not->toContain('make:linker-action')
+            ->and($files->get($output.'/resources/js/linker/actions.js'))->not->toContain("register('ui.test'");
+
+        // 套件 provider 內建的 PHP 動作規格與套件 actions.js 的 JS 實作一對一
+        preg_match_all("/(?<![\\w.])register\\(\\s*'([^']+)'/", $files->get($output.'/resources/js/linker/actions.js'), $jsActions);
+        preg_match('/BUILTIN_ACTIONS = \[(.*?)\n    \];/s', $files->get($output.'/src/ComponentServiceProvider.php'), $block);
+        preg_match_all("/^        '([a-z]+\\.[a-zA-Z]+)' =>/m", $block[1] ?? '', $phpActions);
+        $jsNames = $jsActions[1];
+        $phpNames = $phpActions[1];
+        sort($jsNames);
+        sort($phpNames);
+
+        expect($phpNames)->not->toBe([])
+            ->and($phpNames)->toBe($jsNames);
 
         // 套件內所有 relative import 都要解析得到檔案
         $unresolved = [];

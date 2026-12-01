@@ -37,30 +37,67 @@ final class ComponentPackageBuilder
     /** @var array<string, string> */
     private const PHP_FILES = [
         'app/Console/Commands/ComponentListCommand.php' => 'src/Console/Commands/ComponentListCommand.php',
+        'app/Console/Commands/LinkerListCommand.php' => 'src/Console/Commands/LinkerListCommand.php',
+        'app/Console/Commands/MakeLinkerActionCommand.php' => 'src/Console/Commands/MakeLinkerActionCommand.php',
+        'app/Console/Commands/MakeLinkerCommand.php' => 'src/Console/Commands/MakeLinkerCommand.php',
         'app/Enums/NotifyType.php' => 'src/Enums/NotifyType.php',
         'app/Http/Controllers/Controller.php' => 'src/Http/Controllers/Controller.php',
+        'app/Http/Controllers/LinkerController.php' => 'src/Http/Controllers/LinkerController.php',
+        'app/Http/Controllers/RenderBladeController.php' => 'src/Http/Controllers/RenderBladeController.php',
+        'app/Http/Controllers/RenderTokenController.php' => 'src/Http/Controllers/RenderTokenController.php',
+        'app/Http/Controllers/StatelessLinkerController.php' => 'src/Http/Controllers/StatelessLinkerController.php',
         'app/Http/LinkerComponents/LinkerComponent.php' => 'src/Http/LinkerComponents/LinkerComponent.php',
+        'app/Http/Middleware/CaptureLinkerDumps.php' => 'src/Http/Middleware/CaptureLinkerDumps.php',
+        'app/Http/Requests/LinkerRequest.php' => 'src/Http/Requests/LinkerRequest.php',
+        'app/Http/Requests/RenderBladeRequest.php' => 'src/Http/Requests/RenderBladeRequest.php',
+        'app/Http/Requests/StatelessLinkerRequest.php' => 'src/Http/Requests/StatelessLinkerRequest.php',
+        'app/Rules/ValidatorRenderBladeCSRF.php' => 'src/Rules/ValidatorRenderBladeCSRF.php',
+        'app/Rules/ViewControllerCallableRule.php' => 'src/Rules/ViewControllerCallableRule.php',
+        'app/Support/HtmlMinifier.php' => 'src/Support/HtmlMinifier.php',
         'app/Support/Linker/InstanceStore.php' => 'src/Support/Linker/InstanceStore.php',
+        'app/Support/Linker/LinkerAction.php' => 'src/Support/Linker/LinkerAction.php',
+        'app/Support/Linker/LinkerAttributes.php' => 'src/Support/Linker/LinkerAttributes.php',
+        'app/Support/Linker/LinkerBladeComponentAttributes.php' => 'src/Support/Linker/LinkerBladeComponentAttributes.php',
+        'app/Support/Linker/LinkerDispatchResult.php' => 'src/Support/Linker/LinkerDispatchResult.php',
         'app/Support/Linker/LinkerDumps.php' => 'src/Support/Linker/LinkerDumps.php',
         'app/Support/Linker/LinkerHalt.php' => 'src/Support/Linker/LinkerHalt.php',
         'app/Support/Linker/LinkerHtmlDumper.php' => 'src/Support/Linker/LinkerHtmlDumper.php',
-        'app/Support/Linker/LinkerAction.php' => 'src/Support/Linker/LinkerAction.php',
-        'app/Support/Linker/LinkerAttributes.php' => 'src/Support/Linker/LinkerAttributes.php',
         'app/Support/Linker/LinkerMode.php' => 'src/Support/Linker/LinkerMode.php',
         'app/Support/Linker/LinkerRegistry.php' => 'src/Support/Linker/LinkerRegistry.php',
         'app/Support/Linker/LinkerResponse.php' => 'src/Support/Linker/LinkerResponse.php',
+        'app/Support/Linker/LinkerScaffold.php' => 'src/Support/Linker/LinkerScaffold.php',
+        'app/Support/Linker/RegistrationWriter.php' => 'src/Support/Linker/RegistrationWriter.php',
         'app/Support/Linker/StatelessLinkerToken.php' => 'src/Support/Linker/StatelessLinkerToken.php',
+        'app/Support/MenuContext.php' => 'src/Support/MenuContext.php',
         'app/Support/ModalAttributes.php' => 'src/Support/ModalAttributes.php',
         'app/Support/RenderAttributes.php' => 'src/Support/RenderAttributes.php',
+        'app/Support/SiteEndpoints.php' => 'src/Support/SiteEndpoints.php',
         'app/Traits/CanRenderCallSafely.php' => 'src/Traits/CanRenderCallSafely.php',
     ];
 
     /**
-     * Browser entrypoint. Every relative module it imports (statically or via a
-     * literal dynamic import) is shipped, so the package can never reference a
-     * file that was left behind.
+     * Generator templates used by make:linker / make:linker-action, shipped
+     * verbatim (they carry {{ placeholders }}, not App\ references).
+     *
+     * @var list<string>
      */
-    private const JAVASCRIPT_ENTRY = 'components.js';
+    private const STUBS = ['linker.component.stub', 'linker.action.js.stub'];
+
+    /**
+     * Browser entrypoints: components only, and the full runtime (components +
+     * renderBlade + Linker). Every relative module they import (statically or
+     * via a literal dynamic import) is shipped, so the package can never
+     * reference a file that was left behind.
+     *
+     * @var list<string>
+     */
+    private const JAVASCRIPT_ENTRIES = ['components.js', 'runtime.js'];
+
+    /**
+     * Built-in Linker actions end at this marker in linker/actions.js; what the
+     * source application registered after it is application code, not package.
+     */
+    private const ACTIONS_MARKER = '// make:linker-action';
 
     /** @var list<string> Language files whose keys the packaged PHP uses. */
     private const LANG_FILES = ['linker.php'];
@@ -174,8 +211,20 @@ final class ComponentPackageBuilder
     {
         $root = resource_path('js');
 
-        foreach ($this->javascriptClosure($root, self::JAVASCRIPT_ENTRY) as $relative) {
-            $this->put($staging.'/resources/js/'.$relative, $this->files->get($root.'/'.$relative));
+        $modules = [];
+
+        foreach (self::JAVASCRIPT_ENTRIES as $entry) {
+            array_push($modules, ...$this->javascriptClosure($root, $entry));
+        }
+
+        foreach (array_unique($modules) as $relative) {
+            $source = $this->files->get($root.'/'.$relative);
+
+            if ($relative === 'linker/actions.js') {
+                $source = $this->builtinActions($source);
+            }
+
+            $this->put($staging.'/resources/js/'.$relative, $source);
         }
 
         $css = $this->files->get(resource_path('css/app.css'));
@@ -198,13 +247,34 @@ final class ComponentPackageBuilder
     }
 
     /**
+     * linker/actions.js up to the generator marker: the built-in actions. The
+     * comment block that introduces the marker and every action registered
+     * after it belong to the source application, so they are cut; the host
+     * application registers its own actions in resources/js/linker/actions.js.
+     */
+    private function builtinActions(string $source): string
+    {
+        $marker = strpos($source, self::ACTIONS_MARKER);
+        $export = strpos($source, 'export default');
+
+        if ($marker === false || $export === false || $export < $marker) {
+            throw new RuntimeException('linker/actions.js 找不到 make:linker-action 標記或 export default。');
+        }
+
+        $comment = strrpos(substr($source, 0, $marker), '/*');
+        $cut = $comment === false ? $marker : $comment;
+
+        return rtrim(substr($source, 0, $cut))."\n\n".substr($source, $export);
+    }
+
+    /**
      * The shared sections use a `primary` palette that the source application
      * gets from Filament. `@theme default` lets any host palette (Filament or
      * the app's own @theme) win; hosts without one fall back to indigo.
      */
     private function primaryPaletteFallback(): string
     {
-        $lines = ["/* `primary` 色票預設對應 indigo；在專案的 @theme 定義 --color-primary-* 即可覆蓋 */", '@theme default {'];
+        $lines = ['/* `primary` 色票預設對應 indigo；在專案的 @theme 定義 --color-primary-* 即可覆蓋 */', '@theme default {'];
 
         foreach ([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as $shade) {
             $lines[] = "    --color-primary-{$shade}: var(--color-indigo-{$shade});";
@@ -366,6 +436,12 @@ final class ComponentPackageBuilder
         // The application config is the single source; App\ references in its
         // examples are rewritten like every other shipped file.
         $this->writeTransformed(config_path('cg-components.php'), $staging.'/config/cg-components.php');
+        $this->writeTransformed(config_path('linker.php'), $staging.'/config/linker.php');
+        $this->writeStub('routes.php.stub', $staging.'/routes/web.php', $version);
+
+        foreach (self::STUBS as $stub) {
+            $this->put($staging.'/stubs/'.$stub, $this->files->get(base_path('stubs/'.$stub)));
+        }
 
         $npm = json_decode($this->files->get($staging.'/package.json'), true, 512, JSON_THROW_ON_ERROR);
         $npm['peerDependencies'] = self::NPM_PEERS;
