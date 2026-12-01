@@ -114,4 +114,13 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Default Home route
+    |--------------------------------------------------------------------------
+    |
+    | Here you man define the login after redirect to route name
+    |
+    */
+    'login_after_route' => env('AUTH_LOGIN_AFTER_ROUTE', 'dashboard'),
 ];

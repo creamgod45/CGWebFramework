@@ -33,6 +33,7 @@ class LinkerServiceProvider extends ServiceProvider
     protected function registerComponents(): void
     {
         LinkerRegistry::registerMany([
+            'auth' => \App\Http\LinkerComponents\AuthLinker::class,
             // make:linker
         ]);
     }

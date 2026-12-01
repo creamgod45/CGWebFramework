@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Cg\ComponentFramework\Cluster\Cluster;
+use Cg\ComponentFramework\Component\Card\Card;
+use Cg\ComponentFramework\Component\Chart\Chart;
+use Cg\ComponentFramework\Component\Chart\ChartSeries;
+use Cg\ComponentFramework\Page\Page;
+use Cg\ComponentFramework\Schema\Schema;
+use Cg\ComponentFramework\Traits\CanRenderCallSafely;
+use Illuminate\Contracts\View\View;
+
+class DashboardController extends Controller
+{
+    use CanRenderCallSafely;
+
+    public function index(?string $page = null)
+    {
+        $cluster = Cluster::make('dashboard')->pages([
+            $this->getDashBoardDefault(),
+            $this->getChartDashBoard(),
+        ]);
+
+        // 網址打錯就回 404，不要讓 activePage() 丟例外變成 500
+        abort_if($page !== null && $cluster->page($page) === null, 404);
+
+        return view('page.dashboard.index', [
+            'page' => $cluster->activePage($page ?? 'default-dashboard'),
+        ]);
+    }
+
+    public function renderCallSafely(array $params = [], string $method = 'components'): View
+    {
+       abort_if(!in_array($method, ['page', 'components'], true), 404);
+
+       return view('partials.dashboard.renderCallSafely', []);
+    }
+
+    /**
+     * @return Page
+     */
+    private function getDashBoardDefault(): Page
+    {
+        return Page::make('儀表板')
+            ->key('default-dashboard')
+            ->slug('default-dashboard')
+            ->url(route('dashboard'))
+            ->schemas([
+                Schema::make([
+                    Card::make('1')
+                ])
+            ]);
+    }
+
+    /**
+     * @return Page|string|null
+     */
+    public function getChartDashBoard(): string|null|Page
+    {
+        return Page::make('圖表儀表板')
+            ->key('dashboard-chart')
+            ->slug('dashboard-chart')
+            ->url(route('dashboard', 'dashboard-chart'))
+            ->schemas([
+                Schema::make([
+                    Card::make('2')->body(
+                        Chart::make('season_eps')
+                            ->title('每季 EPS')
+                            ->column()                                  // 或 ->line()
+                            ->categoryField('season')                   // X 軸：每列的 season 欄位
+                            ->series([
+                                ChartSeries::make('eps', 'EPS'),        // Y 值：每列的 eps 欄位
+                            ])
+                            ->data([
+                                ['season' => '2026 Q1', 'eps' => 3.2],
+                                ['season' => '2026 Q2', 'eps' => 3.8],
+                                ['season' => '2026 Q3', 'eps' => 4.1],
+                            ])
+                    ),
+                ])
+            ]);
+    }
+
+
+}
