@@ -201,6 +201,7 @@ return view('page', ['page' => $page]);
 
 ::: details 其餘方法
 - `attribute(string $name, mixed $value = true)`
+- `renderAuto(string $controller, string $method = 'components', array $params = [], array $extra = [])`
 - `renderBlade(string $controller, string $method = 'components', array $params = [], ?string $target = null, array $extra = [])`
 - `stateless(string $alias)`
 :::

@@ -462,6 +462,14 @@ require __DIR__.'/api.php';
 
 $stale = [];
 
+// 原始碼註解切壞多位元組字元（例如正規式少了 /u）時，VitePress 只會默默顯示亂碼，在這裡擋下
+$broken = array_keys(array_filter($outputs, fn (string $contents) => ! mb_check_encoding($contents, 'UTF-8')));
+
+if ($broken !== []) {
+    fwrite(STDERR, "產生的文件不是合法 UTF-8：\n  ".implode("\n  ", $broken)."\n");
+    exit(1);
+}
+
 foreach ($outputs as $path => $contents) {
     $full = $root.'/'.$path;
 

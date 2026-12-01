@@ -15,7 +15,7 @@ The shared base (Node → Component → Action/Field), the four contracts, the S
 | `attribute(string $name, mixed $value = true)` | `static` |  |
 | `attributes(array $attributes)` | `static` |  |
 | `attributesHtml(array $defaults = [], array $except = [])` | `HtmlString` |  |
-| `attributeTokens(string $name, array\|string $tokens)` | `static` | 把 ARIA idref、rel 等空白分隔 token 安� �附加到既有屬性。 |
+| `attributeTokens(string $name, array\|string $tokens)` | `static` | 把 ARIA idref、rel 等空白分隔 token 安全附加到既有屬性。 |
 | `class(array\|string $classes)` | `static` |  |
 | `getAttribute(string $name, mixed $default = null)` | `mixed` |  |
 | `getView()` | `string` |  |
@@ -26,6 +26,7 @@ The shared base (Node → Component → Action/Field), the four contracts, the S
 | `linker(string $alias, array $params = [])` | `static` |  |
 | `nodeType()` | `string` |  |
 | `render()` | `HtmlString` |  |
+| `renderAuto(string $controller, string $method = 'components', array $params = [], array $extra = [])` | `static` | 頁面載入後自動向 controller 要內容，取代這個節點裡面的 HTML（等同 Blade 的 @renderAuto）。 節點裡原本的內容就是載入前的佔位，通常放 Skeleton： |
 | `renderBlade(string $controller, string $method = 'components', array $params = [], ?string $target = null, array $extra = [])` | `static` |  |
 | `renderObject(string $name, array $allow = ['render'])` | `static` |  |
 | `stateless(string $alias)` | `static` |  |
@@ -41,12 +42,12 @@ The shared base (Node → Component → Action/Field), the four contracts, the S
 
 `Cg\ComponentFramework\Component\Component`
 
-> 最小 UI 節點。所有� �體� �件都由這裡開始。
+> 最小 UI 節點。所有具體元件都由這裡開始。
 
 **Extends**：[`Node`](#node) · **Implements**：`Htmlable`、[`RenderableNode`](#renderablenode)
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Action
@@ -78,8 +79,8 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 | `stateToggle(string $key)` | `static` |  |
 | `variant(string $variant)` | `static` |  |
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Field
@@ -106,8 +107,8 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 | `required(Closure\|bool $condition = true)` | `static` |  |
 | `state(string $key)` | `static` |  |
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### RenderableNode
@@ -131,7 +132,7 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 
 `Cg\ComponentFramework\Component\Contracts\ActionComponent`
 
-> Marker contract：只有可被使用� 操作的� �件才能進� � Actions Schema。
+> Marker contract：只有可被使用者操作的元件才能進入 Actions Schema。
 
 **Implements**：[`RenderableNode`](#renderablenode)、`Htmlable`
 
@@ -148,7 +149,7 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 
 `Cg\ComponentFramework\Component\Contracts\FieldComponent`
 
-> Marker contract：可提交或參與表單狀� �的輸� �� �件。
+> Marker contract：可提交或參與表單狀態的輸入元件。
 
 **Implements**：[`RenderableNode`](#renderablenode)、`Htmlable`
 
@@ -165,7 +166,7 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 
 `Cg\ComponentFramework\Component\Contracts\RequiresMultipart`
 
-> � �件本身或� �後代需要由 multipart/form-data 表單提交。
+> 元件本身或其後代需要由 multipart/form-data 表單提交。
 
 **Implements**：[`RenderableNode`](#renderablenode)、`Htmlable`
 
@@ -193,8 +194,8 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 | `push(Component $component)` | `static` |
 | `schemaType()` | `string` |
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Form
@@ -214,8 +215,8 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 | `multipart(bool $condition = true)` | `static` |
 | `novalidate(bool $condition = true)` | `static` |
 
-::: details Inherited methods (26)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (27)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 :::
@@ -232,8 +233,8 @@ from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 |---|---|
 | `static make(iterable $components = [])` | `static` |
 
-::: details Inherited methods (26)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (27)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 :::
@@ -250,8 +251,8 @@ from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 |---|---|
 | `static make(iterable $components = [])` | `static` |
 
-::: details Inherited methods (26)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (27)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 :::
@@ -276,8 +277,8 @@ from [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
 | `slug(?string $slug)` | `static` |
 | `url(?string $url)` | `static` |
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Cluster
@@ -301,8 +302,8 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 | `renderActivePage(bool $condition = true)` | `static` |  |
 | `slug(?string $slug)` | `static` |  |
 
-::: details Inherited methods (22)
-from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details Inherited methods (23)
+from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ComponentCatalog
@@ -363,20 +364,20 @@ from [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeToken
 
 `Cg\ComponentFramework\Component\Chart\ChartDriverManager`
 
-> Chart � 動註冊表（容器 singleton；對外請用 Facade ChartDrivers）。
+> Chart 驅動註冊表（容器 singleton；對外請用 Facade ChartDrivers）。
 
 | Method | Returns | Notes |
 |---|---|---|
 | `default()` | `string` |  |
 | `extend(string $name, ChartDriver\|Closure\|string $driver)` | `static` | register() 的舊名稱。 |
-| `static forgetRegistrations()` | `void` | 測試用：� 掉所有排隊中的註冊。 |
+| `static forgetRegistrations()` | `void` | 測試用：清掉所有排隊中的註冊。 |
 | `get(string $name)` | `ChartDriver` |  |
 | `has(string $name)` | `bool` |  |
 | `names()` | `array` |  |
-| `origin(string $name)` | `?string` | � 動註冊在哪裡（� �建、config 或檔案:行號），除錯用。 |
+| `origin(string $name)` | `?string` | 驅動註冊在哪裡（內建、config 或檔案:行號），除錯用。 |
 | `static queue(string $name, ChartDriver\|Closure\|string $driver, bool $replace = false)` | `void` | 不需要容器也能呼叫（例如 bootstrap 階段）；效果與 register()／replace() 相同。 |
-| `register(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 註冊新� 動；同名已存在（� �建、config 或� �他呼叫）會丟例外。 |
-| `replace(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 明確覆蓋既有� 動（例如換掉� �建的 amcharts）。 |
+| `register(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 註冊新驅動；同名已存在（內建、config 或其他呼叫）會丟例外。 |
+| `replace(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 明確覆蓋既有驅動（例如換掉內建的 amcharts）。 |
 | `setDefault(string $name)` | `static` |  |
 
 ---
