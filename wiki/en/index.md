@@ -26,6 +26,10 @@ features:
     title: Concepts
     details: The mental model, render objects, client state, declarative bindings, Linker attributes and responses, and the two modes.
     link: /en/guide/mental-model
+  - icon: 🧱
+    title: Components
+    details: All 61 built-in components with options and copy-paste examples, from buttons and form fields to tables, charts and modals.
+    link: /en/components/
   - icon: ⚖️
     title: Comparisons
     details: How it differs from Livewire, htmx / Hotwire and Inertia / SPA + API, and where each one fits.

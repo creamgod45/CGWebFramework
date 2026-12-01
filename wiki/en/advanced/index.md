@@ -10,5 +10,6 @@ Once the basics are familiar, these pages cover what real modules run into.
 | [Artisan Commands](./commands) | `make:linker`, `make:linker-action`, `linker:list`, debug dumps |
 | [Governing Actions](./actions) | The action table is a capability list: registration, types, adding custom actions, limits and review |
 | [Execution Order](./timing) | Call queues, revs and locks, state before pipeline, then/catch/always, the re-scan order after a render |
+| [cg-components API Dictionary](./api/) | Signatures, parameter types, defaults, return types, allowed values and inheritance for every component and core class, plus a method index |
 
 Appendix: [Attribute Cheat Sheet](./reference).

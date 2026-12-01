@@ -1,0 +1,384 @@
+# 核心類別
+
+所有元件共同的基底（Node → Component → Action／Field）、四個契約介面、Schema／Page／Cluster 組合層，以及 Catalog 與圖表驅動兩個擴充點。
+
+### Node
+
+<Badge type="info" text="抽象類別" />
+
+`Cg\ComponentFramework\Component\Node`
+
+**實作**：[`RenderableNode`](#renderablenode)、`Htmlable`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `attribute(string $name, mixed $value = true)` | `static` |  |
+| `attributes(array $attributes)` | `static` |  |
+| `attributesHtml(array $defaults = [], array $except = [])` | `HtmlString` |  |
+| `attributeTokens(string $name, array\|string $tokens)` | `static` | 把 ARIA idref、rel 等空白分隔 token 安� �附加到既有屬性。 |
+| `class(array\|string $classes)` | `static` |  |
+| `getAttribute(string $name, mixed $default = null)` | `mixed` |  |
+| `getView()` | `string` |  |
+| `hidden(Closure\|bool $condition = true)` | `static` |  |
+| `interactionAttributes()` | `HtmlString` |  |
+| `isVisible()` | `bool` |  |
+| `key(?string $key = null)` | `static\|string\|null` | 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。 |
+| `linker(string $alias, array $params = [])` | `static` |  |
+| `nodeType()` | `string` |  |
+| `render()` | `HtmlString` |  |
+| `renderBlade(string $controller, string $method = 'components', array $params = [], ?string $target = null, array $extra = [])` | `static` |  |
+| `renderObject(string $name, array $allow = ['render'])` | `static` |  |
+| `stateless(string $alias)` | `static` |  |
+| `toHtml()` | `string` |  |
+| `toView()` | `View` |  |
+| `view(string $view)` | `static` |  |
+| `visible(Closure\|bool $condition = true)` | `static` |  |
+| `withViewData(array $data)` | `static` |  |
+
+### Component
+
+<Badge type="info" text="抽象類別" />
+
+`Cg\ComponentFramework\Component\Component`
+
+> 最小 UI 節點。所有� �體� �件都由這裡開始。
+
+**繼承**：[`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode)
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### Action
+
+<Badge type="info" text="抽象類別" />
+
+`Cg\ComponentFramework\Component\Action\Action`
+
+**繼承**：[`Component`](#component) → [`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode)、[`ActionComponent`](#actioncomponent)
+
+**常數（可用選項值）**
+
+- `COLORS`：`neutral` · `primary` · `success` · `warning` · `danger` · `info`
+- `SIZES`：`sm` · `md` · `lg`
+- `VARIANTS`：`solid` · `outline` · `ghost`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `closesModal(string $key)` | `static` |  |
+| `color(string $color)` | `static` |  |
+| `disabled(Closure\|bool $condition = true)` | `static` |  |
+| `icon(Icon\|Closure\|string\|null $icon, string $position = 'before')` | `static` |  |
+| `iconOnly(?string $accessibleLabel = null)` | `static` |  |
+| `linkerCall(string $method, array\|string\|null $args = null, array $extra = [], array\|string\|null $confirm = null, string $on = 'click', ?int $debounce = null, bool $prevent = true)` | `static` | 呼叫最近一層 Linker host。參數直接交給既有 LinkerAttributes 驗證， Component 層不建立另一種 binding wire format。 |
+| `static make(Htmlable\|Closure\|string $label)` | `static` |  |
+| `opensModal(string $key)` | `static` |  |
+| `size(string $size)` | `static` |  |
+| `stateSet(string $key, mixed $value)` | `static` |  |
+| `stateToggle(string $key)` | `static` |  |
+| `variant(string $variant)` | `static` |  |
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### Field
+
+<Badge type="info" text="抽象類別" />
+
+`Cg\ComponentFramework\Component\Field\Field`
+
+**繼承**：[`Component`](#component) → [`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode)、[`FieldComponent`](#fieldcomponent)
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `disabled(Closure\|bool $condition = true)` | `static` |  |
+| `error(Closure\|string\|null $message, string $bag = 'default')` | `static` |  |
+| `errorBag(string $bag)` | `static` |  |
+| `getId()` | `string` |  |
+| `getName()` | `string` |  |
+| `helperText(Closure\|string\|null $text)` | `static` |  |
+| `id(?string $id)` | `static` |  |
+| `label(Htmlable\|Closure\|string\|null $label)` | `static` |  |
+| `linkerCall(string $method, array\|string\|null $args = null, array $extra = [], array\|string\|null $confirm = null, string $on = 'click', ?int $debounce = null, bool $prevent = true)` | `static` | 呼叫最近一層 Linker host。參數直接交給既有 LinkerAttributes 驗證， Component 層不建立另一種 binding wire format。 |
+| `live(string $method, array\|string\|null $args = null, ?int $debounce = 300, array $extra = [])` | `static` |  |
+| `readOnly(Closure\|bool $condition = true)` | `static` |  |
+| `required(Closure\|bool $condition = true)` | `static` |  |
+| `state(string $key)` | `static` |  |
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### RenderableNode
+
+<Badge type="info" text="介面" />
+
+`Cg\ComponentFramework\Component\Contracts\RenderableNode`
+
+**實作**：`Htmlable`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `key(?string $key = null)` | `static\|string\|null` | 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。 |
+| `nodeType()` | `string` |  |
+| `render()` | `HtmlString` |  |
+| `toHtml()` | `—` | Get content as a string of HTML. |
+
+### ActionComponent
+
+<Badge type="info" text="介面" />
+
+`Cg\ComponentFramework\Component\Contracts\ActionComponent`
+
+> Marker contract：只有可被使用� 操作的� �件才能進� � Actions Schema。
+
+**實作**：[`RenderableNode`](#renderablenode)、`Htmlable`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `key(?string $key = null)` | `static\|string\|null` | 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。 |
+| `nodeType()` | `string` |  |
+| `render()` | `HtmlString` |  |
+| `toHtml()` | `—` | Get content as a string of HTML. |
+
+### FieldComponent
+
+<Badge type="info" text="介面" />
+
+`Cg\ComponentFramework\Component\Contracts\FieldComponent`
+
+> Marker contract：可提交或參與表單狀� �的輸� �� �件。
+
+**實作**：[`RenderableNode`](#renderablenode)、`Htmlable`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `key(?string $key = null)` | `static\|string\|null` | 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。 |
+| `nodeType()` | `string` |  |
+| `render()` | `HtmlString` |  |
+| `toHtml()` | `—` | Get content as a string of HTML. |
+
+### RequiresMultipart
+
+<Badge type="info" text="介面" />
+
+`Cg\ComponentFramework\Component\Contracts\RequiresMultipart`
+
+> � �件本身或� �後代需要由 multipart/form-data 表單提交。
+
+**實作**：[`RenderableNode`](#renderablenode)、`Htmlable`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `key(?string $key = null)` | `static\|string\|null` | 不帶參數＝讀取 key；帶參數＝設定 key 並回傳自己（可串接）。 |
+| `nodeType()` | `string` |  |
+| `render()` | `HtmlString` |  |
+| `requiresMultipart()` | `bool` |  |
+| `toHtml()` | `—` | Get content as a string of HTML. |
+
+### Schema
+
+<Badge type="info" text="類別" />
+
+`Cg\ComponentFramework\Schema\Schema`
+
+**繼承**：[`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode) · **View**：`cg-schema::SchemaView`
+
+| 方法 | 回傳 |
+|---|---|
+| `components(iterable $components)` | `static` |
+| `getComponents()` | `NodeCollection` |
+| `static make(iterable $components = [])` | `static` |
+| `push(Component $component)` | `static` |
+| `schemaType()` | `string` |
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### Form
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Schema\Form`
+
+**繼承**：[`Schema`](#schema) → [`Node`](#node) · **實作**：[`RenderableNode`](#renderablenode)、`Htmlable` · **View**：`cg-schema::SchemaView`
+
+| 方法 | 回傳 |
+|---|---|
+| `action(?string $action)` | `static` |
+| `csrf(bool $condition = true)` | `static` |
+| `static make(iterable $components = [])` | `static` |
+| `method(string $method)` | `static` |
+| `multipart(bool $condition = true)` | `static` |
+| `novalidate(bool $condition = true)` | `static` |
+
+::: details 繼承來的方法 (26)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+
+來自 [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
+:::
+
+### Entries
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Schema\Entries`
+
+**繼承**：[`Schema`](#schema) → [`Node`](#node) · **實作**：[`RenderableNode`](#renderablenode)、`Htmlable` · **View**：`cg-schema::SchemaView`
+
+| 方法 | 回傳 |
+|---|---|
+| `static make(iterable $components = [])` | `static` |
+
+::: details 繼承來的方法 (26)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+
+來自 [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
+:::
+
+### Actions
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Schema\Actions`
+
+**繼承**：[`Schema`](#schema) → [`Node`](#node) · **實作**：[`RenderableNode`](#renderablenode)、`Htmlable` · **View**：`cg-schema::SchemaView`
+
+| 方法 | 回傳 |
+|---|---|
+| `static make(iterable $components = [])` | `static` |
+
+::: details 繼承來的方法 (26)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+
+來自 [`Schema`](#schema)：`components` `getComponents` `push` `schemaType`
+:::
+
+### Page
+
+<Badge type="info" text="類別" />
+
+`Cg\ComponentFramework\Page\Page`
+
+**繼承**：[`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode) · **View**：`cg-page::PageView`
+
+| 方法 | 回傳 |
+|---|---|
+| `getSchemas()` | `NodeCollection` |
+| `getSlug()` | `string` |
+| `getTitle()` | `string` |
+| `getUrl()` | `?string` |
+| `static make(Closure\|string $title)` | `static` |
+| `push(Schema $schema)` | `static` |
+| `schemas(iterable $schemas)` | `static` |
+| `slug(?string $slug)` | `static` |
+| `url(?string $url)` | `static` |
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### Cluster
+
+<Badge type="info" text="類別" />
+
+`Cg\ComponentFramework\Cluster\Cluster`
+
+**繼承**：[`Node`](#node) · **實作**：`Htmlable`、[`RenderableNode`](#renderablenode) · **View**：`cg-cluster::ClusterView`
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `activePage(?string $key, bool $render = true)` | `static` | Select one page and opt in to rendering it below the cluster navigation. |
+| `getLabel()` | `string` |  |
+| `getPages()` | `NodeCollection` |  |
+| `getSlug()` | `string` |  |
+| `static make(Closure\|string $label)` | `static` |  |
+| `page(string $key)` | `?Page` |  |
+| `pages(iterable $pages)` | `static` |  |
+| `push(Page $page)` | `static` |  |
+| `renderActivePage(bool $condition = true)` | `static` |  |
+| `slug(?string $slug)` | `static` |  |
+
+::: details 繼承來的方法 (22)
+來自 [`Node`](#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+:::
+
+### ComponentCatalog
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Component\Catalog\ComponentCatalog`
+
+| 方法 | 回傳 |
+|---|---|
+| `all(ComponentCategory\|string\|null $category = null)` | `array` |
+| `count()` | `int` |
+| `find(string $id)` | `?ComponentDefinition` |
+| `get(string $id)` | `ComponentDefinition` |
+| `grouped()` | `array` |
+| `has(string $id)` | `bool` |
+| `register(ComponentDefinition $definition, bool $replace = false)` | `self` |
+| `registerMany(iterable $definitions, bool $replace = false)` | `self` |
+| `search(string $query)` | `array` |
+
+### ComponentDefinition
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Component\Catalog\ComponentDefinition`
+
+| 方法 | 回傳 |
+|---|---|
+| `category()` | `ComponentCategory` |
+| `componentClass()` | `string` |
+| `description()` | `string` |
+| `static fromArray(string $id, array $definition)` | `self` |
+| `id()` | `string` |
+| `isAction()` | `bool` |
+| `isField()` | `bool` |
+| `label()` | `string` |
+| `package()` | `string` |
+| `since()` | `string` |
+| `tags()` | `array` |
+| `toArray()` | `array` |
+
+### ComponentCategory
+
+<Badge type="info" text="列舉" />
+
+`Cg\ComponentFramework\Component\Catalog\ComponentCategory`
+
+**列舉值**：`Primitive` = `primitive` · `Action` = `action` · `Field` = `field` · `Data` = `data` · `Feedback` = `feedback` · `Navigation` = `navigation` · `Status` = `status` · `Content` = `content` · `Overlay` = `overlay` · `Structure` = `structure` · `Accessibility` = `accessibility`
+
+| 方法 | 回傳 |
+|---|---|
+| `label()` | `string` |
+| `static resolve(self\|string $category)` | `self` |
+
+### ChartDriverManager
+
+<Badge type="info" text="final 類別" /> <Badge type="warning" text="不可繼承" />
+
+`Cg\ComponentFramework\Component\Chart\ChartDriverManager`
+
+> Chart � 動註冊表（容器 singleton；對外請用 Facade ChartDrivers）。
+
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `default()` | `string` |  |
+| `extend(string $name, ChartDriver\|Closure\|string $driver)` | `static` | register() 的舊名稱。 |
+| `static forgetRegistrations()` | `void` | 測試用：� 掉所有排隊中的註冊。 |
+| `get(string $name)` | `ChartDriver` |  |
+| `has(string $name)` | `bool` |  |
+| `names()` | `array` |  |
+| `origin(string $name)` | `?string` | � 動註冊在哪裡（� �建、config 或檔案:行號），除錯用。 |
+| `static queue(string $name, ChartDriver\|Closure\|string $driver, bool $replace = false)` | `void` | 不需要容器也能呼叫（例如 bootstrap 階段）；效果與 register()／replace() 相同。 |
+| `register(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 註冊新� 動；同名已存在（� �建、config 或� �他呼叫）會丟例外。 |
+| `replace(string $name, ChartDriver\|Closure\|string $driver)` | `static` | 明確覆蓋既有� 動（例如換掉� �建的 amcharts）。 |
+| `setDefault(string $name)` | `static` |  |
+
+---
+
+<small>這一頁由 `scripts/wiki-components/generate.php` 從原始碼反射產生，請勿手動修改。</small>

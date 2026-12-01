@@ -26,6 +26,10 @@ features:
     title: 學習概念
     details: 心智模型、render 物件、客戶端狀態、宣告式綁定、Linker 屬性與回應、兩種模式。
     link: /guide/mental-model
+  - icon: 🧱
+    title: 元件
+    details: 61 個內建元件的說明、可用選項與可直接複製的範例，從按鈕、表單欄位到表格、圖表與對話框。
+    link: /components/
   - icon: ⚖️
     title: 比較其他框架
     details: 與 Livewire、htmx / Hotwire、Inertia / SPA + API 的差異與各自適合的場景。
