@@ -1851,8 +1851,15 @@
                 "class",
                 "columns",
                 "compact",
+                "defaultSort",
+                "detail",
+                "eagerLoadRelations",
                 "emptyState",
+                "filters",
+                "filtersLayout",
                 "getAttribute",
+                "getPageName",
+                "getState",
                 "getView",
                 "hidden",
                 "hoverable",
@@ -1862,19 +1869,29 @@
                 "label",
                 "linker",
                 "make",
+                "model",
                 "nodeType",
+                "paginate",
                 "pagination",
+                "paramName",
                 "pushColumn",
+                "query",
+                "queryStringIdentifier",
                 "records",
                 "render",
                 "renderAuto",
                 "renderBlade",
                 "renderObject",
+                "request",
                 "rowKey",
+                "searchPlaceholder",
+                "simplePagination",
+                "state",
                 "stateless",
                 "striped",
                 "toHtml",
                 "toView",
+                "urlFor",
                 "view",
                 "visible",
                 "withViewData"
@@ -10777,6 +10794,65 @@
                 ]
             },
             {
+                "name": "defaultSort",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "column",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "direction",
+                        "type": "string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": "asc"
+                    }
+                ]
+            },
+            {
+                "name": "detail",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "content",
+                        "type": "?Closure",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": "詳細資料"
+                    }
+                ]
+            },
+            {
+                "name": "eagerLoadRelations",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "condition",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
                 "name": "emptyState",
                 "static": false,
                 "return": "static",
@@ -10789,6 +10865,46 @@
                         "byReference": false
                     }
                 ]
+            },
+            {
+                "name": "filters",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "filters",
+                        "type": "iterable",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "filtersLayout",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "layout",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "getPageName",
+                "static": false,
+                "return": "string",
+                "parameters": []
+            },
+            {
+                "name": "getState",
+                "static": false,
+                "return": "App\\Component\\Table\\TableState",
+                "parameters": []
             },
             {
                 "name": "hoverable",
@@ -10835,15 +10951,66 @@
                 ]
             },
             {
+                "name": "model",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "model",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "paginate",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "perPage",
+                        "type": "int",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": 15
+                    },
+                    {
+                        "name": "options",
+                        "type": "array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": []
+                    }
+                ]
+            },
+            {
                 "name": "pagination",
                 "static": false,
                 "return": "static",
                 "parameters": [
                     {
                         "name": "pagination",
-                        "type": "?App\\Component\\Pagination\\Pagination",
+                        "type": "App\\Component\\Pagination\\Pagination|Closure|null",
                         "optional": false,
                         "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "paramName",
+                "static": false,
+                "return": "string",
+                "parameters": [
+                    {
+                        "name": "segments",
+                        "type": "string",
+                        "optional": true,
+                        "variadic": true,
                         "byReference": false
                     }
                 ]
@@ -10863,13 +11030,55 @@
                 ]
             },
             {
+                "name": "query",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "type": "Illuminate\\Database\\Eloquent\\Builder|Illuminate\\Database\\Eloquent\\Relations\\Relation|Illuminate\\Database\\Query\\Builder|Closure",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "queryStringIdentifier",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "identifier",
+                        "type": "?string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "records",
                 "static": false,
                 "return": "static",
                 "parameters": [
                     {
                         "name": "records",
-                        "type": "Traversable|Closure|array",
+                        "type": "mixed",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "request",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "type": "?Illuminate\\Http\\Request",
                         "optional": false,
                         "variadic": false,
                         "byReference": false
@@ -10891,6 +11100,49 @@
                 ]
             },
             {
+                "name": "searchPlaceholder",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "placeholder",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
+                "name": "simplePagination",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "condition",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": true
+                    }
+                ]
+            },
+            {
+                "name": "state",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "state",
+                        "type": "App\\Component\\Table\\TableState|Closure|array|null",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    }
+                ]
+            },
+            {
                 "name": "striped",
                 "static": false,
                 "return": "static",
@@ -10902,6 +11154,28 @@
                         "variadic": false,
                         "byReference": false,
                         "default": true
+                    }
+                ]
+            },
+            {
+                "name": "urlFor",
+                "static": false,
+                "return": "string",
+                "parameters": [
+                    {
+                        "name": "state",
+                        "type": "App\\Component\\Table\\TableState",
+                        "optional": false,
+                        "variadic": false,
+                        "byReference": false
+                    },
+                    {
+                        "name": "keepPage",
+                        "type": "bool",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": false
                     }
                 ]
             }
@@ -11876,5 +12150,5 @@
             }
         ]
     },
-    "checksum": "97bac2214e185405b943537d30eb7495d0de8abac8a095f4c1ea78295f4a63c2"
+    "checksum": "23df359849370d7d1647ca301618a839e7ad67869e9e1bd857d363374deafb8b"
 }

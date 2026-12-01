@@ -2480,6 +2480,122 @@
     @apply px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400;
 }
 
+.cg-table-toolbar {
+    @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+.cg-table-toolbar__form {
+    @apply flex min-w-0 flex-1 flex-wrap items-center gap-2;
+}
+
+.cg-table-toolbar__search {
+    @apply w-auto min-w-48 flex-1 sm:max-w-sm;
+}
+
+.cg-table-toolbar__per-page {
+    @apply w-auto;
+}
+
+.cg-table-toolbar__count {
+    @apply inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-semibold text-white dark:bg-indigo-500;
+}
+
+.cg-table-filters__panel,
+.cg-table-columns__panel {
+    @apply grid gap-3 p-3;
+}
+
+.cg-table-filters--inline {
+    @apply flex flex-wrap items-end gap-3;
+}
+
+.cg-table-filters--inline .cg-table-filter {
+    @apply min-w-40;
+}
+
+.cg-table-columns__list {
+    @apply grid gap-2;
+}
+
+.cg-table-indicators {
+    @apply flex flex-wrap items-center gap-2 text-sm;
+}
+
+.cg-table-indicators__item {
+    @apply inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 py-0.5 pl-3 pr-1 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200;
+}
+
+.cg-table-indicators__remove {
+    @apply inline-flex size-5 items-center justify-center rounded-full text-inherit no-underline hover:bg-indigo-100 dark:hover:bg-indigo-900;
+}
+
+.cg-table__description {
+    @apply mt-0.5 block text-xs text-slate-500 dark:text-slate-400;
+}
+
+.cg-table-boolean { @apply inline-flex; }
+.cg-table-boolean--true { @apply text-emerald-600 dark:text-emerald-400; }
+.cg-table-boolean--false { @apply text-rose-600 dark:text-rose-400; }
+
+.cg-table__toggle-cell {
+    @apply w-px px-2;
+}
+
+.cg-table__toggle {
+    @apply inline-flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white;
+}
+
+.cg-table__toggle .cg-icon {
+    @apply transition-transform motion-reduce:transition-none;
+}
+
+.cg-table__toggle[aria-expanded='true'] .cg-icon {
+    @apply rotate-90;
+}
+
+/* 用 class 而不是 hidden 屬性：Tailwind preflight 的 [hidden] 帶 !important，會蓋掉 :target 後援。 */
+.cg-table__detail-row {
+    display: none;
+}
+
+.cg-table__detail-row.is-open,
+.cg-table__detail-row:target {
+    display: table-row;
+}
+
+.cg-table__detail {
+    @apply border-b border-slate-200 bg-slate-50/60 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/40;
+}
+
+.cg-table__detail-list {
+    @apply grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.cg-table__detail-entry dt {
+    @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
+}
+
+.cg-table__detail-entry dd {
+    @apply mt-0.5 text-sm text-slate-800 dark:text-slate-200;
+}
+
+.cg-table__detail-content:not(:first-child) {
+    @apply mt-3;
+}
+
+/* 有展開列時每筆資料是一個 tbody：斑馬紋與分隔線改以 tbody 為單位。 */
+.cg-table--grouped.cg-table--striped tbody tr:nth-child(even) {
+    @apply bg-transparent;
+}
+
+.cg-table--grouped.cg-table--striped tbody.cg-table__group:nth-of-type(even) > tr:first-child {
+    @apply bg-slate-50/75 dark:bg-slate-900/60;
+}
+
+.cg-table--grouped tbody.cg-table__group:not(:last-of-type) > tr:last-child .cg-table__cell {
+    @apply border-b;
+}
+
 .cg-pagination {
     @apply flex flex-wrap items-center justify-between gap-3 text-sm;
 }

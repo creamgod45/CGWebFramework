@@ -40,11 +40,12 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 
 | Method | Class |
 |---|---|
-| `badge()` | [`NavigationItem`](./helpers#navigationitem) |
+| `badge()` | [`Column`](./helpers#column) [`NavigationItem`](./helpers#navigationitem) |
 | `bar()` | [`Chart`](./components#chart) |
 | `block()` | [`SegmentedControl`](./components#segmentedcontrol) |
 | `body()` | [`Card`](./components#card) [`Hero`](./components#hero) [`Modal`](./components#modal) |
 | `bodyId()` | [`Modal`](./components#modal) |
+| `boolean()` | [`Column`](./helpers#column) |
 | `bordered()` | [`Footer`](./components#footer) [`Header`](./components#header) |
 | `brand()` | [`Header`](./components#header) |
 
@@ -62,7 +63,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `clearable()` | [`Combobox`](./components#combobox) [`DatePicker`](./components#datepicker) [`Rating`](./components#rating) [`SearchInput`](./components#searchinput) |
 | `closeButton()` | [`Modal`](./components#modal) |
 | `closesModal()` | [`Action`](./core#action) |
-| `collapsible()` | [`Card`](./components#card) |
+| `collapsible()` | [`Card`](./components#card) [`Column`](./helpers#column) |
 | `color()` | [`Action`](./core#action) [`Badge`](./components#badge) [`Card`](./components#card) [`ChartSeries`](./helpers#chartseries) [`ProgressBar`](./components#progressbar) [`ProgressIndicator`](./components#progressindicator) [`Spinner`](./components#spinner) [`Toggle`](./components#toggle) |
 | `column()` | [`Chart`](./components#chart) |
 | `columns()` | [`FieldSet`](./components#fieldset) [`Footer`](./components#footer) [`Table`](./components#table) |
@@ -87,12 +88,16 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `danger()` | [`Alert`](./components#alert) |
 | `dashed()` | [`ChartSeries`](./helpers#chartseries) |
 | `data()` | [`Chart`](./components#chart) |
+| `date()` | [`Column`](./helpers#column) |
 | `dateField()` | [`Chart`](./components#chart) |
+| `dateTime()` | [`Column`](./helpers#column) |
 | `decorative()` | [`Avatar`](./components#avatar) [`Skeleton`](./components#skeleton) [`Spinner`](./components#spinner) |
 | `default()` | [`ChartDriverManager`](./core#chartdrivermanager) [`SoundTrack`](./helpers#soundtrack) [`VideoTrack`](./helpers#videotrack) |
+| `defaultSort()` | [`Table`](./components#table) |
 | `definePreset()` | [`Chart`](./components#chart) |
 | `delay()` | [`Toast`](./components#toast) [`Tooltip`](./components#tooltip) |
-| `description()` | [`Card`](./components#card) [`ComboboxOption`](./helpers#comboboxoption) [`ComponentDefinition`](./core#componentdefinition) [`FieldSet`](./components#fieldset) [`File`](./components#file) [`Heading`](./components#heading) [`Hero`](./components#hero) [`ListItem`](./helpers#listitem) [`Modal`](./components#modal) [`NavigationItem`](./helpers#navigationitem) [`Step`](./helpers#step) [`TreeNode`](./helpers#treenode) |
+| `description()` | [`Card`](./components#card) [`Column`](./helpers#column) [`ComboboxOption`](./helpers#comboboxoption) [`ComponentDefinition`](./core#componentdefinition) [`FieldSet`](./components#fieldset) [`File`](./components#file) [`Heading`](./components#heading) [`Hero`](./components#hero) [`ListItem`](./helpers#listitem) [`Modal`](./components#modal) [`NavigationItem`](./helpers#navigationitem) [`Step`](./helpers#step) [`TreeNode`](./helpers#treenode) |
+| `detail()` | [`Table`](./components#table) |
 | `dimensions()` | [`Image`](./components#image) [`Skeleton`](./components#skeleton) [`Video`](./components#video) |
 | `direction()` | [`Stack`](./components#stack) |
 | `disabled()` | [`Action`](./core#action) [`ComboboxOption`](./helpers#comboboxoption) [`Field`](./core#field) [`FieldSet`](./components#fieldset) [`File`](./components#file) [`ListItem`](./helpers#listitem) [`NavigationItem`](./helpers#navigationitem) [`Step`](./helpers#step) [`Tab`](./helpers#tab) [`TreeNode`](./helpers#treenode) |
@@ -111,6 +116,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | Method | Class |
 |---|---|
 | `eager()` | [`Avatar`](./components#avatar) [`Image`](./components#image) |
+| `eagerLoadRelations()` | [`Table`](./components#table) |
 | `effect()` | [`Carousel`](./components#carousel) |
 | `emptyMessage()` | [`Combobox`](./components#combobox) |
 | `emptyState()` | [`Table`](./components#table) |
@@ -126,6 +132,8 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 
 | Method | Class |
 |---|---|
+| `filters()` | [`Table`](./components#table) |
+| `filtersLayout()` | [`Table`](./components#table) |
 | `find()` | [`ComponentCatalog`](./core#componentcatalog) |
 | `fit()` | [`Image`](./components#image) |
 | `flushMacros()` | [`Chart`](./components#chart) [`ChartSeries`](./helpers#chartseries) |
@@ -157,11 +165,19 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `getId()` | [`Field`](./core#field) [`RadioButton`](./components#radiobutton) |
 | `getImage()` | [`Card`](./components#card) |
 | `getItems()` | [`Accordion`](./components#accordion) |
-| `getLabel()` | [`AccordionItem`](./helpers#accordionitem) [`Cluster`](./core#cluster) [`Tab`](./helpers#tab) [`TreeNode`](./helpers#treenode) |
+| `getLabel()` | [`AccordionItem`](./helpers#accordionitem) [`Cluster`](./core#cluster) [`Column`](./helpers#column) [`Tab`](./helpers#tab) [`TreeNode`](./helpers#treenode) |
 | `getName()` | [`Field`](./core#field) [`Icon`](./components#icon) [`Modal`](./components#modal) |
+| `getPageName()` | [`Table`](./components#table) |
 | `getPages()` | [`Cluster`](./core#cluster) |
 | `getSchemas()` | [`Page`](./core#page) |
+| `getSearchAttributes()` | [`Column`](./helpers#column) |
+| `getSearchQueryCallback()` | [`Column`](./helpers#column) |
+| `getSearchValues()` | [`Column`](./helpers#column) |
 | `getSlug()` | [`Cluster`](./core#cluster) [`Page`](./core#page) |
+| `getSortAttribute()` | [`Column`](./helpers#column) |
+| `getSortQueryCallback()` | [`Column`](./helpers#column) |
+| `getSortValue()` | [`Column`](./helpers#column) |
+| `getState()` | [`Column`](./helpers#column) [`Table`](./components#table) |
 | `getTabs()` | [`Tabs`](./components#tabs) |
 | `getTitle()` | [`Card`](./components#card) [`Page`](./core#page) |
 | `getUrl()` | [`Card`](./components#card) [`Page`](./core#page) [`TreeNode`](./helpers#treenode) |
@@ -202,13 +218,18 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `isAction()` | [`ComponentDefinition`](./core#componentdefinition) |
 | `isCollapsed()` | [`Card`](./components#card) |
 | `isCollapseServerControlled()` | [`Card`](./components#card) |
-| `isCollapsible()` | [`Card`](./components#card) |
+| `isCollapsible()` | [`Card`](./components#card) [`Column`](./helpers#column) |
 | `isDisabled()` | [`Tab`](./helpers#tab) [`TreeNode`](./helpers#treenode) |
 | `isExpanded()` | [`TreeNode`](./helpers#treenode) |
 | `isField()` | [`ComponentDefinition`](./core#componentdefinition) |
+| `isManagedSortable()` | [`Column`](./helpers#column) |
 | `isOpen()` | [`AccordionItem`](./helpers#accordionitem) |
 | `isSafeUrl()` | [`Card`](./components#card) |
+| `isSearchable()` | [`Column`](./helpers#column) |
 | `isSelected()` | [`TreeNode`](./helpers#treenode) |
+| `isSortable()` | [`Column`](./helpers#column) |
+| `isToggleable()` | [`Column`](./helpers#column) |
+| `isToggledHiddenByDefault()` | [`Column`](./helpers#column) |
 | `isVisible()` | [`Node`](./core#node) |
 | `items()` | [`Accordion`](./components#accordion) [`Breadcrumbs`](./components#breadcrumbs) [`ItemList`](./components#itemlist) [`Navigation`](./components#navigation) |
 
@@ -234,6 +255,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `legend()` | [`Chart`](./components#chart) |
 | `legendValues()` | [`Chart`](./components#chart) |
 | `level()` | [`Heading`](./components#heading) |
+| `limit()` | [`Column`](./helpers#column) |
 | `line()` | [`Chart`](./components#chart) |
 | `lines()` | [`Skeleton`](./components#skeleton) |
 | `lineWidth()` | [`ChartSeries`](./helpers#chartseries) |
@@ -268,7 +290,9 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `mixin()` | [`Chart`](./components#chart) [`ChartSeries`](./helpers#chartseries) |
 | `modalAttributes()` | [`Modal`](./components#modal) |
 | `mode()` | [`DateInput`](./components#dateinput) |
+| `model()` | [`Table`](./components#table) |
 | `modifiedAt()` | [`File`](./components#file) |
+| `money()` | [`Column`](./helpers#column) |
 | `multipart()` | [`Form`](./core#form) |
 | `multiple()` | [`FileUpload`](./components#fileupload) [`Select`](./components#select) |
 | `muted()` | [`Sound`](./components#sound) [`Video`](./components#video) |
@@ -286,6 +310,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `novalidate()` | [`Form`](./core#form) |
 | `numbered()` | [`Stepper`](./components#stepper) |
 | `numberFormat()` | [`Chart`](./components#chart) |
+| `numeric()` | [`Column`](./helpers#column) |
 
 ## O
 
@@ -309,14 +334,17 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `page()` | [`Cluster`](./core#cluster) |
 | `pageAttributes()` | [`Pagination`](./components#pagination) |
 | `pages()` | [`Cluster`](./core#cluster) |
+| `paginate()` | [`Table`](./components#table) |
 | `pagination()` | [`Table`](./components#table) |
 | `palette()` | [`Chart`](./components#chart) |
+| `paramName()` | [`Table`](./components#table) |
 | `pie()` | [`Chart`](./components#chart) |
 | `placeholder()` | [`Column`](./helpers#column) [`Combobox`](./components#combobox) [`DatePicker`](./components#datepicker) [`RichTextEditor`](./components#richtexteditor) [`Select`](./components#select) [`TextArea`](./components#textarea) [`TextInput`](./components#textinput) |
 | `placement()` | [`DropdownMenu`](./components#dropdownmenu) [`Popover`](./components#popover) [`Tooltip`](./components#tooltip) |
 | `playsInline()` | [`Video`](./components#video) |
 | `position()` | [`SkipLink`](./components#skiplink) |
 | `poster()` | [`Video`](./components#video) |
+| `prefix()` | [`Column`](./helpers#column) |
 | `preload()` | [`Sound`](./components#sound) [`Video`](./components#video) |
 | `preset()` | [`Chart`](./components#chart) |
 | `presets()` | [`ColorPicker`](./components#colorpicker) |
@@ -327,6 +355,8 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 
 | Method | Class |
 |---|---|
+| `query()` | [`Table`](./components#table) |
+| `queryStringIdentifier()` | [`Table`](./components#table) |
 | `queue()` | [`ChartDriverManager`](./core#chartdrivermanager) |
 
 ## R
@@ -349,6 +379,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `renderObject()` | [`Node`](./core#node) |
 | `renderPagesWith()` | [`Pagination`](./components#pagination) |
 | `replace()` | [`ChartDriverManager`](./core#chartdrivermanager) |
+| `request()` | [`Table`](./components#table) |
 | `required()` | [`Field`](./core#field) [`Label`](./components#label) |
 | `requiresMultipart()` | [`FieldSet`](./components#fieldset) [`FileUpload`](./components#fileupload) [`RequiresMultipart`](./core#requiresmultipart) [`Stack`](./components#stack) |
 | `requireSupport()` | [`Chart`](./components#chart) |
@@ -372,6 +403,9 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `schemaType()` | [`Schema`](./core#schema) |
 | `scrollbar()` | [`Chart`](./components#chart) |
 | `search()` | [`ComponentCatalog`](./core#componentcatalog) |
+| `searchable()` | [`Column`](./helpers#column) |
+| `searchPlaceholder()` | [`Table`](./components#table) |
+| `searchUsing()` | [`Column`](./helpers#column) |
 | `selected()` | [`Combobox`](./components#combobox) [`SegmentedControl`](./components#segmentedcontrol) [`Select`](./components#select) [`TreeNode`](./helpers#treenode) [`TreeView`](./components#treeview) |
 | `selection()` | [`TreeView`](./components#treeview) |
 | `separator()` | [`Breadcrumbs`](./components#breadcrumbs) |
@@ -384,6 +418,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `showText()` | [`ColorPicker`](./components#colorpicker) |
 | `showValue()` | [`ProgressBar`](./components#progressbar) [`ProgressIndicator`](./components#progressindicator) [`Rating`](./components#rating) [`Slider`](./components#slider) |
 | `side()` | [`Drawer`](./components#drawer) |
+| `simplePagination()` | [`Table`](./components#table) |
 | `since()` | [`ComponentDefinition`](./core#componentdefinition) |
 | `single()` | [`Accordion`](./components#accordion) [`Navigation`](./components#navigation) |
 | `size()` | [`Action`](./core#action) [`Avatar`](./components#avatar) [`Badge`](./components#badge) [`Heading`](./components#heading) [`Hero`](./components#hero) [`Icon`](./components#icon) [`ProgressBar`](./components#progressbar) [`ProgressIndicator`](./components#progressindicator) [`Quote`](./components#quote) [`SegmentedControl`](./components#segmentedcontrol) [`Spinner`](./components#spinner) [`Toggle`](./components#toggle) |
@@ -392,14 +427,16 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `slug()` | [`Cluster`](./core#cluster) [`Page`](./core#page) |
 | `smooth()` | [`ChartSeries`](./helpers#chartseries) |
 | `sortable()` | [`Column`](./helpers#column) |
+| `sortAttribute()` | [`Column`](./helpers#column) |
 | `sortDirection()` | [`Column`](./helpers#column) |
 | `sortUrl()` | [`Column`](./helpers#column) |
+| `sortUsing()` | [`Column`](./helpers#column) |
 | `source()` | [`Avatar`](./components#avatar) [`Chart`](./components#chart) [`Quote`](./components#quote) [`Sound`](./components#sound) [`Video`](./components#video) |
 | `sources()` | [`Sound`](./components#sound) [`Video`](./components#video) |
 | `spacing()` | [`ItemList`](./components#itemlist) |
 | `spec()` | [`Chart`](./components#chart) |
 | `stacked()` | [`ChartSeries`](./helpers#chartseries) |
-| `state()` | [`Field`](./core#field) |
+| `state()` | [`Field`](./core#field) [`Table`](./components#table) |
 | `stateKey()` | [`Carousel`](./components#carousel) [`Popover`](./components#popover) [`Tabs`](./components#tabs) |
 | `stateKeys()` | [`TreeView`](./components#treeview) |
 | `stateless()` | [`Node`](./core#node) |
@@ -416,6 +453,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `style()` | [`Chart`](./components#chart) |
 | `submitButton()` | [`SearchInput`](./components#searchinput) |
 | `success()` | [`Alert`](./components#alert) |
+| `suffix()` | [`Column`](./helpers#column) |
 | `syncZoom()` | [`Chart`](./components#chart) |
 
 ## T
@@ -432,6 +470,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `timeout()` | [`Toast`](./components#toast) |
 | `title()` | [`Alert`](./components#alert) [`Card`](./components#card) [`Chart`](./components#chart) [`Popover`](./components#popover) |
 | `toArray()` | [`ChartSeries`](./helpers#chartseries) [`ComponentDefinition`](./core#componentdefinition) |
+| `toggleable()` | [`Column`](./helpers#column) |
 | `toHtml()` | [`ActionComponent`](./core#actioncomponent) [`FieldComponent`](./core#fieldcomponent) [`Node`](./core#node) [`RenderableNode`](./core#renderablenode) [`RequiresMultipart`](./core#requiresmultipart) |
 | `tone()` | [`Hero`](./components#hero) |
 | `tools()` | [`RichTextEditor`](./components#richtexteditor) |
@@ -451,6 +490,7 @@ Methods A–Z with the classes that define them. Parameters can differ between c
 | `unsupported()` | [`Chart`](./components#chart) |
 | `uppercase()` | [`ColorPicker`](./components#colorpicker) |
 | `url()` | [`BreadcrumbItem`](./helpers#breadcrumbitem) [`Card`](./components#card) [`ListItem`](./helpers#listitem) [`NavigationItem`](./helpers#navigationitem) [`Page`](./core#page) [`Step`](./helpers#step) [`TreeNode`](./helpers#treenode) |
+| `urlFor()` | [`Table`](./components#table) |
 
 ## V
 

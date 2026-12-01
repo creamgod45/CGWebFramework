@@ -1,5 +1,6 @@
 import { bindModals } from './modal.js';
 import { bindTabs } from './tabs.js';
+import { bindTables } from './table.js';
 import { bindTreeViews } from './treeView.js';
 import { bindFloating } from './floating.js';
 import { bindSearchInputs } from './searchInput.js';
@@ -24,6 +25,7 @@ import { bindState } from './stateBind.js';
 export function bindComponents(root = document) {
     bindModals(root);
     bindTabs(root);
+    bindTables(root);
     bindTreeViews(root);
     bindFloating(root);
     bindSearchInputs(root);
@@ -53,6 +55,7 @@ export {
     bindSkipLinks,
     bindSliders,
     bindState,
+    bindTables,
     bindTabs,
     bindToggles,
     bindTreeViews,

@@ -8,6 +8,7 @@
 
 ## 未發行
 
+- **Table 擴充（Filament 風格）**：資料源 adapter 可直接接 Eloquent Model／Builder／Relation、Query Builder、Collection、array 與 Paginator；欄位新增 `searchable()`、受管 `sortable()`、`toggleable()`、`collapsible()` 與 `date`/`money`/`badge`/`boolean` 等格式；新增 `Filter`、`SelectFilter`、`TernaryFilter`。狀態全部走 GET query string，無 JavaScript 可用。傳入 Paginator 時會自動附上分頁導覽。詳見 [Table 文件](docs/Component/table.md)。
 - RenderBlade、render token、Stateful 與 Stateless Linker 改用網站專屬路由前綴，舊固定端點已移除。Blade 將三個共用 URL 合併至單一 JSON meta。路由名稱、簽章網址來源及快取遷移步驟見[網站專屬端點](docs/site-endpoints.md)。
 
 ## 2026-08-31 — 彈出視窗與步驟卡片

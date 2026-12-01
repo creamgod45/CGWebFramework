@@ -292,6 +292,7 @@ $table->pagination(
 - 排序可使用真實 `sortUrl()`，或以 `linkerSort()` 傳送 column 與下一個 direction。
 - Pagination 同時支援 LengthAwarePaginator 與 simple Paginator；真實 href 永遠保留，無 JavaScript 仍能導頁。
 - `renderPagesWith()` 可局部替換結果區；`linkerPaginate()` 則交由 Stateful 或 Stateless Linker 處理。
+- 資料源（Eloquent、Query Builder、Relation、Collection、array、Paginator）、搜尋、篩選器、可切換與可摺疊欄位見 [Table 文件](table.md)。
 
 ## TreeView
 

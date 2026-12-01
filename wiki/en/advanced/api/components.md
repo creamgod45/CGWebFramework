@@ -1407,22 +1407,45 @@ from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attribut
 
 `Cg\ComponentFramework\Component\Table\Table`
 
+> 資料表。
+
 **Extends**：[`Component`](./core#component) → [`Node`](./core#node) · **Implements**：[`RenderableNode`](./core#renderablenode)、`Htmlable` · **Catalog ID**：`table` · **Category**：Data · [Usage & example →](../../components/data#table) · **View**：`cg-component::Table.TableView`
 
-| Method | Returns |
-|---|---|
-| `caption(Htmlable\|Closure\|string\|null $caption)` | `static` |
-| `columns(iterable $columns)` | `static` |
-| `compact(bool $condition = true)` | `static` |
-| `emptyState(Htmlable\|Closure\|string $content)` | `static` |
-| `hoverable(bool $condition = true)` | `static` |
-| `label(string $label)` | `static` |
-| `static make(iterable $columns = [])` | `static` |
-| `pagination(?Pagination $pagination)` | `static` |
-| `pushColumn(Column $column)` | `static` |
-| `records(Traversable\|Closure\|array $records)` | `static` |
-| `rowKey(Closure\|string\|null $key)` | `static` |
-| `striped(bool $condition = true)` | `static` |
+**Constants (allowed values)**
+
+- `FILTER_LAYOUTS`：`dropdown` · `inline`
+
+| Method | Returns | Notes |
+|---|---|---|
+| `caption(Htmlable\|Closure\|string\|null $caption)` | `static` |  |
+| `columns(iterable $columns)` | `static` |  |
+| `compact(bool $condition = true)` | `static` |  |
+| `defaultSort(string $column, string $direction = 'asc')` | `static` |  |
+| `detail(?Closure $content, string $label = '詳細資料')` | `static` | 每列可展開的自訂內容；收合欄位（Column::collapsible()）會排在它前面。 |
+| `eagerLoadRelations(bool $condition = true)` | `static` | Eloquent 資料源預設會 eager load 點號欄位用到的關聯。 |
+| `emptyState(Htmlable\|Closure\|string $content)` | `static` |  |
+| `filters(iterable $filters)` | `static` |  |
+| `filtersLayout(string $layout)` | `static` |  |
+| `getPageName()` | `string` |  |
+| `getState()` | `TableState` |  |
+| `hoverable(bool $condition = true)` | `static` |  |
+| `label(string $label)` | `static` |  |
+| `static make(iterable $columns = [])` | `static` |  |
+| `model(string $model)` | `static` |  |
+| `paginate(int $perPage = 15, array $options = [])` | `static` |  |
+| `pagination(Pagination\|Closure\|null $pagination)` | `static` | 外部提供的 Pagination；Table 自行分頁時可傳 Closure 客製： fn (Paginator $paginator, Table $table) => Pagination::make($paginator)->renderPagesWith(...) |
+| `paramName(string ...$segments)` | `string` | 表格參數的 input name：paramName('filters', 'status') → filters[status] 或 orders[filters][status]。 |
+| `pushColumn(Column $column)` | `static` |  |
+| `query(Builder\|Relation\|Builder\|Closure $query)` | `static` | records() 的語意化別名：交給資料庫搜尋、篩選、排序與分頁。 |
+| `queryStringIdentifier(?string $identifier)` | `static` | 同頁有多個 Table 時，用它把 query string 分開：orders[search]、orders_page。 |
+| `records(mixed $records)` | `static` | 資料來源：array、Collection、LazyCollection、任何 iterable、Paginator、 Eloquent／Query Builder、Relation，或回傳上述任一者的 Closure（收到 Table）。 |
+| `request(?Request $request)` | `static` |  |
+| `rowKey(Closure\|string\|null $key)` | `static` |  |
+| `searchPlaceholder(string $placeholder)` | `static` |  |
+| `simplePagination(bool $condition = true)` | `static` |  |
+| `state(TableState\|Closure\|array\|null $state)` | `static` | 直接指定狀態而不讀 request（測試、renderBlade 片段或伺服器端重新導向時使用）。 |
+| `striped(bool $condition = true)` | `static` |  |
+| `urlFor(TableState $state, bool $keepPage = false)` | `string` | 以指定狀態產生目前頁面的 URL；保留其他 query 參數（例如同頁另一張表）。 |
 
 ::: details Inherited methods (23)
 from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`

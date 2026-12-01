@@ -179,10 +179,25 @@ Table::make([
 
 **建構**：`Table::make(iterable $columns = [])`
 
-::: details 方法一覽 (11)
+::: details 方法一覽 (26)
 - `columns(iterable $columns)`
 - `pushColumn(Column $column)`
-- `records(Traversable|Closure|array $records)`
+- `records(mixed $records)`
+- `query(Builder|Relation|Builder|Closure $query)`
+- `model(string $model)`
+- `filters(iterable $filters)`
+- `filtersLayout(string $layout)`
+- `defaultSort(string $column, string $direction = 'asc')`
+- `paginate(int $perPage = 15, array $options = [])`
+- `simplePagination(bool $condition = true)`
+- `queryStringIdentifier(?string $identifier)`
+- `state(TableState|Closure|array|null $state)`
+- `request(?Request $request)`
+- `detail(?Closure $content, string $label = '詳細資料')`
+- `searchPlaceholder(string $placeholder)`
+- `eagerLoadRelations(bool $condition = true)`
+- `paramName(string ...$segments)`
+- `urlFor(TableState $state, bool $keepPage = false)`
 - `rowKey(Closure|string|null $key)`
 - `caption(Htmlable|Closure|string|null $caption)`
 - `label(string $label)`
@@ -190,7 +205,7 @@ Table::make([
 - `striped(bool $condition = true)`
 - `hoverable(bool $condition = true)`
 - `compact(bool $condition = true)`
-- `pagination(?Pagination $pagination)`
+- `pagination(Pagination|Closure|null $pagination)`
 :::
 
 ## Tabs

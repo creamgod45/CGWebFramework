@@ -113,21 +113,51 @@
 - `ALIGNS`：`start` · `center` · `end`
 - `SORT_DIRECTIONS`：`asc` · `desc`
 
-| 方法 | 回傳 |
-|---|---|
-| `align(string $align)` | `static` |
-| `formatStateUsing(?Closure $formatter)` | `static` |
-| `headingData()` | `array` |
-| `label(Htmlable\|Closure\|string $label)` | `static` |
-| `linkerSort(string $method, array $extra = [])` | `static` |
-| `static make(string $key, Htmlable\|Closure\|string\|null $label = null)` | `static` |
-| `placeholder(Htmlable\|Closure\|string\|null $placeholder)` | `static` |
-| `resolveCell(mixed $record, string\|int $rowKey, int $rowIndex)` | `HtmlString` |
-| `sortable(Closure\|string\|null $url = null)` | `static` |
-| `sortDirection(?string $direction)` | `static` |
-| `sortUrl(Closure\|string\|null $url)` | `static` |
-| `stateUsing(?Closure $resolver)` | `static` |
-| `wrap(bool $condition = true)` | `static` |
+| 方法 | 回傳 | 說明 |
+|---|---|---|
+| `align(string $align)` | `static` |  |
+| `badge(Closure\|array\|bool $colors = true)` | `static` | 以 Badge 呈現。$colors 可為「原始值 → 顏色」對照表，或 fn ($state, $record) => 'success'。 |
+| `boolean(string $trueLabel = '是', string $falseLabel = '否')` | `static` | 以圖示呈現真偽值，並保留可被螢幕閱讀器讀出的文字。 |
+| `collapsible(bool $condition = true)` | `static` | 收進每列的展開面板，以「標籤：值」呈現，不佔主表格的欄寬。 |
+| `date(string $format = 'Y-m-d', ?string $timezone = null)` | `static` |  |
+| `dateTime(string $format = 'Y-m-d H:i', ?string $timezone = null)` | `static` |  |
+| `description(Htmlable\|Closure\|string\|null $description)` | `static` | cell 下方的次要說明；Closure 收到 ($record, $column)。 |
+| `formatStateUsing(?Closure $formatter)` | `static` |  |
+| `getLabel()` | `Htmlable\|string` |  |
+| `getSearchAttributes()` | `array` |  |
+| `getSearchQueryCallback()` | `?Closure` |  |
+| `getSearchValues(mixed $record)` | `array` | 未格式化的原始 state，供記憶體資料源搜尋。 |
+| `getSortAttribute()` | `string` |  |
+| `getSortQueryCallback()` | `?Closure` |  |
+| `getSortValue(mixed $record)` | `mixed` | 未格式化的原始 state，供記憶體資料源排序。 |
+| `getState(mixed $record, string\|int\|null $rowKey = null, int $rowIndex = 0)` | `mixed` |  |
+| `headingData(array $context = [])` | `array` |  |
+| `isCollapsible()` | `bool` |  |
+| `isManagedSortable()` | `bool` | 由 Table 依 query string 排序（相對於 sortUrl／linkerSort 的外部排序）。 |
+| `isSearchable()` | `bool` |  |
+| `isSortable()` | `bool` |  |
+| `isToggleable()` | `bool` |  |
+| `isToggledHiddenByDefault()` | `bool` |  |
+| `label(Htmlable\|Closure\|string $label)` | `static` |  |
+| `limit(?int $length, string $end = '…')` | `static` |  |
+| `linkerSort(string $method, array $extra = [])` | `static` |  |
+| `static make(string $key, Htmlable\|Closure\|string\|null $label = null)` | `static` |  |
+| `money(string $currency = 'TWD', int $decimals = 0, ?string $locale = null)` | `static` |  |
+| `numeric(int $decimals = 0, string $decimalSeparator = '.', string $thousandsSeparator = ',')` | `static` |  |
+| `placeholder(Htmlable\|Closure\|string\|null $placeholder)` | `static` |  |
+| `prefix(Closure\|string\|null $prefix)` | `static` |  |
+| `resolveCell(mixed $record, string\|int $rowKey, int $rowIndex)` | `HtmlString` |  |
+| `searchable(array\|bool $condition = true)` | `static` | 加入表格全域搜尋。傳入陣列可指定實際搜尋的欄位（可含關聯點號）。 |
+| `searchUsing(Closure $callback)` | `static` |  |
+| `sortable(Closure\|string\|null $url = null)` | `static` |  |
+| `sortAttribute(string $attribute)` | `static` | 排序實際使用的欄位，預設與 key 相同；Eloquent 關聯點號會轉成子查詢排序。 |
+| `sortDirection(?string $direction)` | `static` |  |
+| `sortUrl(Closure\|string\|null $url)` | `static` |  |
+| `sortUsing(Closure $callback)` | `static` |  |
+| `stateUsing(?Closure $resolver)` | `static` |  |
+| `suffix(Closure\|string\|null $suffix)` | `static` |  |
+| `toggleable(bool $condition = true, bool $hiddenByDefault = false)` | `static` | 讓使用者在「欄位」選單切換顯示；hiddenByDefault 決定初始狀態。 |
+| `wrap(bool $condition = true)` | `static` |  |
 
 ::: details 繼承來的方法 (23)
 來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
