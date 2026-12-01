@@ -1,0 +1,14 @@
+/**
+ * {{ name }}
+ *
+ * 參數規格在 LinkerServiceProvider::registerActions()，與這裡一對一：
+ * {{ spec }}
+ *
+ * 三條規則：
+ *   - **不准出現 innerHTML / insertAdjacentHTML / eval**（要換 HTML 是 render.fragment 的事）
+ *   - 選擇器型參數一律走 within()，限制在該 linker 實例的子樹內
+ *   - 回 Promise 的話 pipeline 會等它
+ */
+register('{{ name }}', (args, context) => {
+    // TODO: 實作。context.host 是掛載點，context.element 是觸發的元素
+});

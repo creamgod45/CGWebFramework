@@ -14,6 +14,7 @@
 - [開發](#開發)
 - [專案結構](#專案結構)
 - [建立第一個頁面](#建立第一個頁面)
+- [Linker：不寫路由的互動](#linker不寫路由的互動)
 - [覆寫框架](#覆寫框架不改-vendor)
 - [測試](#測試)
 - [部署](#部署)
@@ -64,6 +65,10 @@ composer run dev
 ```text
 .
 ├── app/                        標準 Laravel 結構；頁面類別建議放在 app/Pages/
+│   ├── Http/LinkerComponents/  Linker 元件（make:linker 產生）
+│   └── Providers/
+│       └── LinkerServiceProvider.php Linker 元件別名表與自訂動作表
+├── bootstrap/providers.php     已註冊 LinkerServiceProvider
 ├── config/
 │   ├── cg-components.php       註冊自訂元件、覆蓋框架設定
 │   └── cg-starter.php          歡迎頁的連結
@@ -71,9 +76,10 @@ composer run dev
 │   └── cg-component-framework/ 框架套件的來源，composer install 從這裡安裝
 ├── resources/
 │   ├── css/app.css             載入框架樣式；專案樣式寫在這裡
-│   ├── js/app.js               載入框架的瀏覽器端程式
+│   ├── js/app.js               載入框架的瀏覽器端程式（元件 + renderBlade + Linker）
+│   ├── js/linker/actions.js    專案自己的 Linker 動作（make:linker-action 寫進這裡）
 │   └── views/
-│       ├── layouts/app.blade.php 版型（載入 CSS／JS）
+│       ├── layouts/app.blade.php 版型（載入 CSS／JS；@cgEndpoints、@cgRuntime 輸出端點設定）
 │       ├── page.blade.php      輸出一個框架 Page 的通用 view
 │       └── welcome.blade.php   歡迎頁
 ├── routes/web.php
@@ -122,6 +128,36 @@ composer run dev
 每個元件都實作 `Htmlable`，可以直接在 Blade 輸出。元件清單與參數見
 [官方文件](https://creamgod45.github.io/CGWebFramework/quick-start/first-component) 或 `php artisan component:list`。
 
+## Linker：不寫路由的互動
+
+Linker 讓頁面直接呼叫伺服器上元件的方法：狀態留在伺服器，回應寫進前端狀態，
+不用為每個動作開一條路由、一個 controller。端點、Blade 指令與前端程式都已經接好。
+
+```bash
+php artisan make:linker Order             # 建立 app/Http/LinkerComponents/OrderLinker.php 並註冊別名 order
+php artisan make:linker-action ui.spinner target:string 'on:bool?'   # 新增自訂動作（PHP 規格 + JS 實作）
+php artisan linker:list                   # 列出元件與動作，檢查 PHP 與 JS 的動作表一對一
+```
+
+產生的元件附一個 `example` 方法，模板這樣掛：
+
+```blade
+<div @linker('order') @renderObject('orderPanel', ['render', 'state:read', 'state:write'])>
+    <input name="keyword">
+    <button data-linker-call="example" data-linker-args="keyword">送出</button>
+    <span data-state-text="keyword"></span>
+</div>
+```
+
+- **Linker 端點要求登入**：`@linker` 會把伺服器端實例綁在目前使用者上，未登入時會丟出例外。
+  空白專案沒有附登入介面，請先裝 Laravel 的登入套件（例如 Breeze、Fortify）或自己寫。
+- 方法要標 `#[Computable]` 前端才叫得到，要標 `#[Validate]` 才收得到參數；
+  授權用 `#[RequiresAuth]`、`#[Authorize('ability')]` 與 policy。
+- 設定檔：`php artisan vendor:publish --tag=cg-linker-config`（`config/linker.php`）。
+- 要改產生器樣板：`php artisan vendor:publish --tag=cg-linker-stubs`，改 `stubs/` 下的檔案。
+
+詳細說明見 [官方文件](https://creamgod45.github.io/CGWebFramework/)。
+
 ## 覆寫框架（不改 vendor）
 
 `vendor/` 會在更新時被整份換掉，所以不要直接修改。由小到大四種方式，能用前面的就不要用後面的：
@@ -150,7 +186,8 @@ class StatusBadge extends Badge
 ```
 
 發佈 view 後只保留改過的檔案、其餘刪掉，升級框架時沒改過的 view 才會跟著更新。
-其他發佈標籤：`cg-component-config`（整份設定檔）、`cg-component-lang`（Linker 訊息語系）。
+其他發佈標籤：`cg-component-config`（整份設定檔）、`cg-component-lang`（Linker 訊息語系）、
+`cg-linker-config`（Linker 設定）、`cg-linker-stubs`（make:linker 樣板）。
 
 ## 測試
 

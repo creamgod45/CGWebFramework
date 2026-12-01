@@ -51,12 +51,13 @@
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark" @cgEndpoints>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="app-debug" content="{{ config('app.debug') ? '1' : '0' }}">
+    @cgRuntime
     <meta name="description" content="CG Web Framework：狀態留在伺服器、不做 DOM diff 的 Laravel 框架。">
     <meta name="theme-color" content="#05070d">
     <title>{{ config('app.name') }} · CG Web Framework</title>

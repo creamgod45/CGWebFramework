@@ -44,7 +44,7 @@ export function run(name, args, context) {
  * 不限制的話，伺服器可以操作頁面上任何節點 —— 那等於把整頁的控制權
  * 交給某一個元件。要跨出去必須另外開一個明確的動作。
  */
-function within(context, selector) {
+export function within(context, selector) {
     const root = context.host || document;
 
     return root.querySelector(selector);
@@ -202,29 +202,4 @@ register('dom.repeat', (args, context) => {
     return clones.length;
 });
 
-/*
- * 新的動作插在這一行上面。標記不要刪 —— 產生器靠它定位，找不到就只會
- * 印出該貼的程式碼要你自己貼。
- *
- * PHP 那邊的參數規格在 LinkerServiceProvider::registerActions()，兩邊一對一。
- * 對不對得起來用 `php artisan linker:list` 檢查。
- */
-
-// make:linker-action
-/**
- * ui.test
- *
- * 參數規格在 LinkerServiceProvider::registerActions()，與這裡一對一：
- * []
- *
- * 三條規則：
- *   - **不准出現 innerHTML / insertAdjacentHTML / eval**（要換 HTML 是 render.fragment 的事）
- *   - 選擇器型參數一律走 within()，限制在該 linker 實例的子樹內
- *   - 回 Promise 的話 pipeline 會等它
- */
-register('ui.test', (args, context) => {
-    // TODO: 實作。context.host 是掛載點，context.element 是觸發的元素
-    console.log('test', args, context);
-});
-
-export default { register, has, run };
+export default { register, has, run, within };

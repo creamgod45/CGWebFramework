@@ -4,10 +4,16 @@
     "description": "Browser runtime and Tailwind source for CG Component Framework.",
     "type": "module",
     "sideEffects": [
-        "./resources/css/components.css"
+        "./resources/css/components.css",
+        "./resources/js/runtime.js",
+        "./resources/js/debug.js",
+        "./resources/js/progress.js",
+        "./resources/js/linker.js",
+        "./resources/js/notify.js"
     ],
     "exports": {
         ".": "./resources/js/components.js",
+        "./runtime": "./resources/js/runtime.js",
         "./styles": "./resources/css/components.css"
     },
     "files": [
@@ -16,7 +22,9 @@
         "resources/js",
         "resources/css",
         "resources/views",
-        "lang"
+        "lang",
+        "routes",
+        "stubs"
     ],
     "peerDependencies": {
         "@amcharts/amcharts5": "^5.21.5",
