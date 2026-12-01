@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\LinkerComponents;
+namespace {{ namespace }};
 
-use App\Attributes\Linker\Computable;
-use App\Attributes\Linker\Validate;
-use App\Support\Linker\LinkerResponse;
+use {{ framework }}Attributes\Linker\Computable;
+use {{ framework }}Attributes\Linker\Validate;
+use {{ framework }}Http\LinkerComponents\LinkerComponent;
+use {{ framework }}Support\Linker\LinkerResponse;
 
 /**
  * {{ alias }} 的業務方法。

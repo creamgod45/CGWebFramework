@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Linker\LinkerScaffold;
 use App\Support\Linker\RegistrationWriter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -48,7 +49,7 @@ class MakeLinkerCommand extends Command
         }
 
         $path = app_path('Http/LinkerComponents/'.$class.'.php');
-        $stub = base_path('stubs/linker.component.stub');
+        $stub = LinkerScaffold::stub('linker.component.stub');
 
         if (! is_file($stub)) {
             $this->components->error("找不到樣板：{$stub}");
@@ -62,15 +63,17 @@ class MakeLinkerCommand extends Command
             return self::FAILURE;
         }
 
+        $namespace = LinkerScaffold::componentNamespace();
+
         $contents = str_replace(
-            ['{{ class }}', '{{ alias }}'],
-            [$class, $alias],
+            ['{{ namespace }}', '{{ framework }}', '{{ class }}', '{{ alias }}'],
+            [$namespace, LinkerScaffold::frameworkNamespace(), $class, $alias],
             (string) file_get_contents($stub)
         );
 
         // 產生器寫的那一行用完整命名空間：不用去動 provider 的 use 區塊，
         // 也就不會跟 pint 的 import 排序打架
-        $registration = "'{$alias}' => \\App\\Http\\LinkerComponents\\{$class}::class,";
+        $registration = "'{$alias}' => \\{$namespace}\\{$class}::class,";
 
         if ($this->option('dry-run')) {
             $this->components->info('--dry-run：什麼都沒寫。實際會做的是：');

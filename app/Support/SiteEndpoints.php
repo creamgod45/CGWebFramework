@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\RenderBladeController;
 use RuntimeException;
 
 /**
@@ -48,6 +49,33 @@ class SiteEndpoints
             't' => route('renderBlade.token'),
             'l' => route('linker.call'),
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * <html> 上的屬性（含開頭空白）：告訴前端要讀哪一個 meta。
+     * renderBlade 關閉時不輸出 —— 前端讀不到設定就不會去打端點。
+     */
+    public static function htmlAttribute(): string
+    {
+        if (! config('app.render_blade')) {
+            return '';
+        }
+
+        return ' data-cg-endpoints="'.e(self::metaName()).'"';
+    }
+
+    /**
+     * <head> 裡的兩個 meta：一次性 render token 與端點網址。
+     * 與 layouts/base-ui-layout.blade.php 手寫的那兩行相同，給套件使用者一行搞定。
+     */
+    public static function headTags(): string
+    {
+        if (! config('app.render_blade')) {
+            return '';
+        }
+
+        return '<meta name="render-token" content="'.e(RenderBladeController::renderBefore()).'">'."\n"
+            .'<meta name="'.e(self::metaName()).'" content="'.e(self::metaPayload()).'">';
     }
 
     protected static function derive(string $purpose, ?string $key): string

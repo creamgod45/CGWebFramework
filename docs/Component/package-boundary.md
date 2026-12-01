@@ -103,10 +103,30 @@ Symfony 7.4（Laravel 13 接受 `^7.4 || ^8.0`），不會裝到要求 PHP 8.4.1
 `composer.json`，使用者之後的 `composer update` 也受同樣限制；README「需求」的 PHP 版本由同一個變數填入。
 
 範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本刻意維持標準 Laravel 專案的樣子：
-只多了歡迎頁（官方文件入口）、版型與通用 `page` view；覆寫方式（發佈 view、繼承類別、註冊新元件）寫在 README。
+只多了歡迎頁（官方文件入口）、版型與通用 `page` view，以及 Linker 的註冊表
+（`app/Providers/LinkerServiceProvider.php`、`resources/js/linker/actions.js`）；覆寫方式（發佈 view、繼承類別、註冊新元件）寫在 README。
 
 空白專案同時發佈在 `create-project` 分支（獨立歷史，只含空白專案），使用者可以直接 clone 或下載該分支的 zip。
 
 前端建置注意：套件 CSS 的 `primary` 色票以 `@theme default` 預設對應 indigo，專案或 Filament 定義了
 `--color-primary-*` 時以它們為準。Chart 的 amCharts 字型會產生數 MB 的 chunk，所以壓縮檔約 40 MB。
-Chart 的即時更新、Linker 與 renderBlade 需要伺服器端路由，目前不在套件內，Starter 只涵蓋靜態伺服器渲染元件。
+## renderBlade 與 Linker
+
+套件同時帶著 renderBlade 與 Linker 的執行環境：
+
+| 部分 | 套件內容 |
+|---|---|
+| 路由 | `routes/web.php`：render、render token、linker、stateless linker（`web` middleware，路徑前綴由 APP_KEY 衍生） |
+| Blade 指令 | provider 註冊 `@renderObject`、`@renderBlade`、`@renderAuto`、`@renderInline`、`@cgEvent`、`@modal*`、`@linker`、`@linkerBind`、`@linkerRefSeed`，以及輸出端點設定的 `@cgEndpoints`、`@cgRuntime` |
+| 內建動作 | `ComponentServiceProvider::BUILTIN_ACTIONS`，與套件 `resources/js/linker/actions.js` 一對一（ComponentPackageTest 檢查） |
+| 指令 | `make:linker`、`make:linker-action`、`linker:list`；位置與命名空間由 `LinkerScaffold` 在執行期推出，同一份程式碼在本專案與套件裡都能用 |
+| 設定與樣板 | `config/linker.php`（`cg-linker-config`）、`stubs/linker.*.stub`（`cg-linker-stubs`；專案根目錄的 `stubs/` 優先） |
+| 前端 | `resources/js/runtime.js`：元件 + renderBlade + Linker 的入口，`boot()` 一次啟動 |
+
+打包時 `linker/actions.js` 只保留 `// make:linker-action` 標記之前的內建動作；本專案在標記之後加的動作屬於應用程式，不會出去。
+`config('app.render_blade')` 等開關在新專案裡不存在，provider 會補上預設值（`render_blade`、`render_blade_fingerprint` 為 true，`minify_html` 為 false）。
+
+renderBlade 的白名單只看 controller 是否使用 `CanRenderCallSafely` trait，不要求繼承框架的 `Controller`：
+套件使用者的 controller 繼承的是自己專案的基底類別。
+
+Linker 端點要求登入（實例綁在使用者上），空白專案沒有附登入介面。Chart 的即時更新仍不在套件內。

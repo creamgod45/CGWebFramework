@@ -44,7 +44,7 @@ export function run(name, args, context) {
  * 不限制的話，伺服器可以操作頁面上任何節點 —— 那等於把整頁的控制權
  * 交給某一個元件。要跨出去必須另外開一個明確的動作。
  */
-function within(context, selector) {
+export function within(context, selector) {
     const root = context.host || document;
 
     return root.querySelector(selector);
@@ -227,4 +227,4 @@ register('ui.test', (args, context) => {
     console.log('test', args, context);
 });
 
-export default { register, has, run };
+export default { register, has, run, within };
