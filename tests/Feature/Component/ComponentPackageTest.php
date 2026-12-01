@@ -121,6 +121,20 @@ it('builds a deterministic namespace-isolated Composer and npm package', functio
             $definitions = $builtinClass::definitions();
             $badge = $badgeClass::make('Ready');
 
+            // 內建 chart 驅動的 manifest 要從套件自己的 resources/ 讀，不是使用者專案的
+            $driverNames = [];
+            foreach (['AmChartsDriver', 'ChartJsDriver'] as $driver) {
+                $driverClass = 'Cg\\ComponentFramework\\Component\\Chart\\Drivers\\'.$driver;
+                $instance = new $driverClass;
+                $driverNames[] = $instance->name();
+                $manifest = (new ReflectionMethod($instance, 'manifestPath'))->invoke($instance);
+
+                expect($manifest)->toStartWith($output.'/resources/js/chart/drivers/')
+                    ->and($instance->capabilities())->not->toBe([]);
+            }
+
+            expect($driverNames)->toBe(['amcharts', 'chartjs']);
+
             expect($definitions)->toHaveCount(61)
                 ->and($definitions[0]->componentClass())
                 ->toStartWith('Cg\\ComponentFramework\\Component\\')
