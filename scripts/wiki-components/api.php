@@ -107,8 +107,8 @@ function docSummary(ReflectionMethod|ReflectionClass $reflection): ?string
 
     $lines = [];
 
-    foreach (preg_split('/\R/', $doc) as $line) {
-        $line = trim(preg_replace('#^\s*(/\*\*|\*/|\*)\s?#', '', $line));
+    foreach (preg_split('/\R/u', $doc) as $line) {
+        $line = trim(preg_replace('#^\s*(/\*\*|\*/|\*)\s?#u', '', $line));
 
         if ($line === '' && $lines !== []) {
             break;

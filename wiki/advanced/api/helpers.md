@@ -22,8 +22,8 @@
 | `static make(string $key, Htmlable\|Closure\|string $label)` | `static` |
 | `open(Closure\|bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### BreadcrumbItem
@@ -42,8 +42,8 @@
 | `resolve()` | `array` |
 | `url(Closure\|string\|null $url)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### CarouselSlide
@@ -62,8 +62,8 @@
 | `static make(string $key, mixed $content = null)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ChartSeries
@@ -72,7 +72,7 @@
 
 `Cg\ComponentFramework\Component\Chart\ChartSeries`
 
-> Chart 的一條資料序列。純值物件：所有欄位在建構時驗證， 輸出成 Chart 規格（data-chart）的 series � 目。
+> Chart 的一條資料序列。純值物件：所有欄位在建構時驗證， 輸出成 Chart 規格（data-chart）的 series 項目。
 
 **常數（可用選項值）**
 
@@ -96,8 +96,8 @@
 | `smooth(bool $condition = true)` | `self` |  |
 | `stacked(bool $condition = true)` | `self` |  |
 | `toArray()` | `array` |  |
-| `tooltip(string $template)` | `self` | 自訂 tooltip 範本；中立佔位 {name} {category} {date} {value}，各� 動自行轉成原生語法。 |
-| `type(string $type)` | `self` | 單條序列覆寫圖表型� �，用來做折線＋柱狀混合圖。 |
+| `tooltip(string $template)` | `self` | 自訂 tooltip 範本；中立佔位 {name} {category} {date} {value}，各驅動自行轉成原生語法。 |
+| `type(string $type)` | `self` | 單條序列覆寫圖表型態，用來做折線＋柱狀混合圖。 |
 | `y2()` | `self` |  |
 
 ### Column
@@ -129,8 +129,8 @@
 | `stateUsing(?Closure $resolver)` | `static` |
 | `wrap(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ComboboxOption
@@ -149,8 +149,8 @@
 | `static make(string\|int\|float $value, Closure\|string $label)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ListItem
@@ -172,8 +172,8 @@
 | `resolve()` | `array` |
 | `url(Closure\|string\|null $url)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### NavigationItem
@@ -199,8 +199,8 @@
 | `resolve()` | `array` |
 | `url(Closure\|string\|null $url)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### SoundSource
@@ -216,8 +216,8 @@
 | `static make(Closure\|string $source, ?string $type = null)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### SoundTrack
@@ -238,8 +238,8 @@
 | `static make(Closure\|string $source, string $kind, string $label, ?string $language = null)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Step
@@ -267,8 +267,8 @@
 | `status(Closure\|string $status)` | `static` |
 | `url(Closure\|string\|null $url)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Tab
@@ -291,8 +291,8 @@
 | `label(Htmlable\|Closure\|string $label)` | `static` |
 | `static make(string $key, Htmlable\|Closure\|string $label)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### TreeNode
@@ -324,8 +324,8 @@
 | `selected(Closure\|bool $condition = true)` | `static` |
 | `url(Closure\|string\|null $url)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### VideoSource
@@ -341,8 +341,8 @@
 | `static make(Closure\|string $source, ?string $type = null)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### VideoTrack
@@ -363,8 +363,8 @@
 | `static make(Closure\|string $source, string $kind, string $label, ?string $language = null)` | `static` |
 | `resolve()` | `array` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ---

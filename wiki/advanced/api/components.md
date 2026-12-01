@@ -23,8 +23,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(AccordionItem $item)` | `static` |
 | `single(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Alert
@@ -50,8 +50,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `visibilityState(string $key)` | `static` |
 | `warning()` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Avatar
@@ -79,8 +79,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `source(Closure\|string\|null $source)` | `static` |
 | `status(?string $status)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Badge
@@ -104,8 +104,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `rounded(bool $condition = true)` | `static` |
 | `size(string $size)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Breadcrumbs
@@ -124,8 +124,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(BreadcrumbItem $item)` | `static` |
 | `separator(Htmlable\|string $separator)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Button
@@ -150,8 +150,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `type(string $type)` | `static` |
 | `value(string\|int\|float\|bool\|null $value)` | `static` |
 
-::: details 繼承來的方法 (33)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (34)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Action`](./core#action)：`closesModal` `color` `disabled` `icon` `iconOnly` `linkerCall` `opensModal` `size` `stateSet` `stateToggle` `variant`
 :::
@@ -178,8 +178,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `orientation(string $orientation)` | `static` |
 | `push(ActionComponent $action)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Callout
@@ -194,10 +194,10 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 |---|---|
 | `static make(Htmlable\|Closure\|string $message)` | `static` |
 
-::: details 繼承來的方法 (33)
+::: details 繼承來的方法 (34)
 來自 [`Alert`](#alert)：`actions` `danger` `dismissible` `icon` `info` `message` `success` `title` `type` `visibilityState` `warning`
 
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Card
@@ -233,12 +233,12 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static isSafeUrl(?string $url)` | `bool` |  |
 | `static make(Htmlable\|Closure\|string\|null $title = null)` | `static` |  |
 | `schema(Schema $schema)` | `static` |  |
-| `serverCollapsible(bool $collapsed = false)` | `static` | 用 CardLinker 保存展開狀� �；只有需要伺服器 guard 時才使用。 |
+| `serverCollapsible(bool $collapsed = false)` | `static` | 用 CardLinker 保存展開狀態；只有需要伺服器 guard 時才使用。 |
 | `title(Htmlable\|Closure\|string\|null $title)` | `static` |  |
 | `url(?string $url)` | `static` |  |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Carousel
@@ -270,8 +270,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `stateKey(string $key)` | `static` |
 | `withoutAutoplay()` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Chart
@@ -280,7 +280,7 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 
 `Cg\ComponentFramework\Component\Chart\Chart`
 
-> 圖表� �件。繪圖由「� 動」負責（預設 amCharts 5，� �建 Chart.js，可自行擴�
+> 圖表元件。繪圖由「驅動」負責（預設 amCharts 5，內建 Chart.js，可自行擴充；見 ChartDriver）。
 
 **繼承**：[`Component`](./core#component) → [`Node`](./core#node) · **實作**：[`RenderableNode`](./core#renderablenode)、`Htmlable` · **Catalog ID**：`chart` · **分類**：資料組合 · [用法與範例 →](../../components/data#chart) · **View**：`cg-component::Chart.ChartView`
 
@@ -300,7 +300,7 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `area()` | `static` |  |
 | `static assertColor(string $color, string $what)` | `string` |  |
 | `axis(int $axis, ?string $title = null, int\|float\|null $min = null, int\|float\|null $max = null, ?string $format = null, bool $logarithmic = false)` | `static` | Y1／Y2 軸：標題、範圍、數字格式（amCharts 格式字串，例如 "#,###.0"）。 |
-| `axisTooltips(bool $x = true, bool $y = true)` | `static` | 【amCharts 專屬】游標在水平軸（x）／垂直軸（y）上的值標籤，各自獨立。 � �站預設見 config('cg-components.chart.driver_options.amcharts')。 |
+| `axisTooltips(bool $x = true, bool $y = true)` | `static` | 【amCharts 專屬】游標在水平軸（x）／垂直軸（y）上的值標籤，各自獨立。 全站預設見 config('cg-components.chart.driver_options.amcharts')。 |
 | `bar()` | `static` |  |
 | `categoryField(string $field)` | `static` |  |
 | `column()` | `static` |  |
@@ -310,22 +310,22 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `dateField(string $field, string $unit = 'day', int $count = 1)` | `static` | 以時間軸呈現。日期欄位的值可以是 Carbon／字串／毫秒時間戳，輸出時統一轉毫秒。 |
 | `static definePreset(string $name, Closure $configure)` | `void` | 註冊命名預設，之後 ->preset('dashboard') 一行套用整組設定。 |
 | `donut()` | `static` |  |
-| `driver(string $name)` | `static` | 選擇繪圖� 動（預設見 config cg-components.chart.driver）。 規格裡不支援的能力會在前端安� �降級；要在伺服器端就擋下請用 requireSupport()。 |
+| `driver(string $name)` | `static` | 選擇繪圖驅動（預設見 config cg-components.chart.driver）。 規格裡不支援的能力會在前端安全降級；要在伺服器端就擋下請用 requireSupport()。 |
 | `driverName()` | `string` |  |
-| `driverOptions(string $driver, array $options)` | `static` | � 動專屬選� （遞迴合併）。通用規格以外的東西都放這裡，例如 driverOptions('chartjs', ['merge' => ['options' => […]]])。 |
-| `emptyText(string $text, ?string $hint = null)` | `static` | 沒有可畫資料時顯示的文字（預設「無資料」）。 資料來自 source() 時，第一次載� �完成前不會顯示。 |
-| `exportable(?array $formats = null, ?string $filename = null)` | `static` | 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印、 html＝單檔互動 HTML（離線打開仍可 tooltip、縮放、切換序列；需要� 動支援 export:html）。 |
+| `driverOptions(string $driver, array $options)` | `static` | 驅動專屬選項（遞迴合併）。通用規格以外的東西都放這裡，例如 driverOptions('chartjs', ['merge' => ['options' => […]]])。 |
+| `emptyText(string $text, ?string $hint = null)` | `static` | 沒有可畫資料時顯示的文字（預設「無資料」）。 資料來自 source() 時，第一次載入完成前不會顯示。 |
+| `exportable(?array $formats = null, ?string $filename = null)` | `static` | 匯出：圖片（png/jpg/svg）、PDF、資料（csv/json/xlsx）、列印、 html＝單檔互動 HTML（離線打開仍可 tooltip、縮放、切換序列；需要驅動支援 export:html）。 |
 | `static flushMacros()` | `—` | Flush the existing macros. |
 | `static flushPresets()` | `void` |  |
-| `font(string $family, ?string $pdfFont = null)` | `static` | 圖表字型，同時用於 PDF 匯出（需� �嵌字型才能輸出中日韓文字）。 |
-| `static gantt(string $name)` | `static` | 甘特圖� �口：自動建立任務階層、進度、相依連線。 |
+| `font(string $family, ?string $pdfFont = null)` | `static` | 圖表字型，同時用於 PDF 匯出（需內嵌字型才能輸出中日韓文字）。 |
+| `static gantt(string $name)` | `static` | 甘特圖入口：自動建立任務階層、進度、相依連線。 |
 | `ganttOptions(array $options)` | `static` |  |
 | `static hasMacro($name)` | `—` | Checks if macro is registered. |
 | `height(string $height)` | `static` |  |
-| `hook(string $name)` | `static` | 宣告前端註冊的擴� |
+| `hook(string $name)` | `static` | 宣告前端註冊的擴充 hook 名稱（registerChartHook）。只能引用名稱， 不接受任何伺服器傳來的程式碼。 |
 | `label(string $label)` | `static` |  |
 | `legend(bool $condition = true)` | `static` |  |
-| `legendValues(bool $show = true)` | `static` | 圖例跟著游標顯示該點每個序列的數值（數字格式依序列所在軸的 format）。 需要游標（cursor 不是 none）；會一併開啟圖例。� 動不支援時只顯示名稱。 |
+| `legendValues(bool $show = true)` | `static` | 圖例跟著游標顯示該點每個序列的數值（數字格式依序列所在軸的 format）。 需要游標（cursor 不是 none）；會一併開啟圖例。驅動不支援時只顯示名稱。 |
 | `line()` | `static` |  |
 | `static macro($name, $macro)` | `—` | Register a custom macro. |
 | `static make(string $name)` | `static` |  |
@@ -334,15 +334,15 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `markLine(int\|float $value, ?string $label = null, ?string $color = null, int $axis = 1, bool $dashed = true)` | `static` | 水平參考線（目標值、警戒線）。橫向 bar 時是垂直線。 |
 | `markPeriod(mixed $from, mixed $to, ?string $label = null, ?string $color = null)` | `static` | 時間區間底色（活動期間、維護時段）。需要 dateField()。 |
 | `static mixin($mixin, $replace = true)` | `—` | Mix another object into the class. |
-| `native(array $settings)` | `static` | 目前� 動的原生設定合併（amCharts：chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}； Chart.js：直接深度合併進 config）。換� 動時這些設定不會跟著套用到別的� 動。 |
-| `numberFormat(string $format)` | `static` | � �圖數字格式（中立語法，例如 "#,###.##"、"#.#%"、"$#,###"；各� 動自行轉譯）；個別軸用 axis(format:) 覆寫。 |
+| `native(array $settings)` | `static` | 目前驅動的原生設定合併（amCharts：chart／xAxis／yAxis／yAxis2／cursor／legend／series.{key}； Chart.js：直接深度合併進 config）。換驅動時這些設定不會跟著套用到別的驅動。 |
+| `numberFormat(string $format)` | `static` | 全圖數字格式（中立語法，例如 "#,###.##"、"#.#%"、"$#,###"；各驅動自行轉譯）；個別軸用 axis(format:) 覆寫。 |
 | `palette(array $colors)` | `static` |  |
 | `pie()` | `static` |  |
 | `preset(string $name)` | `static` |  |
-| `rawConfig(array $config)` | `static` | 【amCharts 專屬】直接使用 amCharts 5 JSON config（JsonParser 格式），� �學習／� �遷移。 � �件仍然負責資料載� �、工� �列、縮放同步、匯出與更新； rows 會自動寫� � config 中 ref 名稱為 "data" 的資料。 |
+| `rawConfig(array $config)` | `static` | 【amCharts 專屬】直接使用 amCharts 5 JSON config（JsonParser 格式），免學習／免遷移。 元件仍然負責資料載入、工具列、縮放同步、匯出與更新； rows 會自動寫入 config 中 ref 名稱為 "data" 的資料。 |
 | `refresh(int $seconds)` | `static` | 每 N 秒重新呼叫 source；分頁隱藏時暫停。 |
-| `renderer(string $renderer)` | `static` | 【amCharts 專屬】繪圖方式：canvas（預設；大量資料、即時更新較快）或 svg （向量、列印銳利，點擊判斷不讀像素，不受瀏覽器防指紋雜訊影響）。 � �站預設見 config('cg-components.chart.driver_options.amcharts.renderer')。 |
-| `requireSupport()` | `static` | 嚴格模式：� 動缺任何一� 能力就丟例外，而不是讓前端靜默降級。 |
+| `renderer(string $renderer)` | `static` | 【amCharts 專屬】繪圖方式：canvas（預設；大量資料、即時更新較快）或 svg （向量、列印銳利，點擊判斷不讀像素，不受瀏覽器防指紋雜訊影響）。 全站預設見 config('cg-components.chart.driver_options.amcharts.renderer')。 |
+| `requireSupport()` | `static` | 嚴格模式：驅動缺任何一項能力就丟例外，而不是讓前端靜默降級。 |
 | `resolvedDriver()` | `ChartDriver` |  |
 | `resolvedRows()` | `array` |  |
 | `scatter()` | `static` |  |
@@ -352,23 +352,23 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `spec()` | `array` |  |
 | `step()` | `static` |  |
 | `style(array $style)` | `static` | 完整樣式：fontFamily fontSize textColor gridColor background lineWidth areaOpacity columnRadius columnGap strokeColor tooltipFill。 |
-| `syncZoom(string $group, ?string $call = null)` | `static` | 縮放範圍同步。同一頁、同一瀏覽器的� �他分頁（BroadcastChannel）皆� �用 group； 給 $call 時，範圍也會經 Linker 方法存到伺服器，� �他客戶端靠 refresh() 輪詢套用。 |
-| `tapSpec(Closure $tap)` | `static` | 對最終規格做最後修改（單一實例的擴� |
+| `syncZoom(string $group, ?string $call = null)` | `static` | 縮放範圍同步。同一頁、同一瀏覽器的其他分頁（BroadcastChannel）皆共用 group； 給 $call 時，範圍也會經 Linker 方法存到伺服器，其他客戶端靠 refresh() 輪詢套用。 |
+| `tapSpec(Closure $tap)` | `static` | 對最終規格做最後修改（單一實例的擴充點）。Closure 收到規格陣列、回傳規格陣列。 |
 | `tasks(array $tasks)` | `static` | 每個任務：id、name、start、duration（工作日，0＝里程碑）、 progress（0–100）、parent、link（後續任務 id）、color。 |
 | `theme(string $theme)` | `static` |  |
 | `time(array $ranges = ['1M', '3M', '6M', '1Y', 'all'], array $granularity = [])` | `static` | 時間導覽：預設範圍按鈕與資料彙總粒度（本地運算，不打伺服器）。 |
 | `title(string $title, ?string $subtitle = null)` | `static` | 圖表上方的可見標題（accessible label 另用 label()）。 |
 | `type(string $type)` | `static` |  |
 | `unless($value = null, ?callable $callback = null, ?callable $default = null)` | `—` | Apply the callback if the given "value" is (or resolves to) falsy. |
-| `unsupported()` | `array` | 規格需要、但目前� 動沒有的能力（空陣列＝完整支援）。 |
+| `unsupported()` | `array` | 規格需要、但目前驅動沒有的能力（空陣列＝完整支援）。 |
 | `when($value = null, ?callable $callback = null, ?callable $default = null)` | `—` | Apply the callback if the given "value" is (or resolves to) truthy. |
 | `window(int $points)` | `static` | 滾動視窗：追加資料時只保留最後 N 筆。 |
 | `withoutZoom()` | `static` |  |
-| `zoom(bool $x = true, bool $y = false, string $mode = 'select', bool $wheel = false)` | `static` | 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避� �捲動頁面時 被圖表劫持），要開請傳 wheel: true。 |
-| `zoomOutButton(bool $show = true)` | `static` | 【amCharts 專屬】藍色圓形還原縮放按鈕。� �站預設見 config('cg-components.chart.driver_options.amcharts.zoomOutButton')；這裡覆寫單張圖。 |
+| `zoom(bool $x = true, bool $y = false, string $mode = 'select', bool $wheel = false)` | `static` | 縮放：select＝拖曳框選放大、pan＝拖曳平移。滾輪縮放預設關閉（避免捲動頁面時 被圖表劫持），要開請傳 wheel: true。 |
+| `zoomOutButton(bool $show = true)` | `static` | 【amCharts 專屬】藍色圓形還原縮放按鈕。全站預設見 config('cg-components.chart.driver_options.amcharts.zoomOutButton')；這裡覆寫單張圖。 |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Checkbox
@@ -386,8 +386,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `uncheckedValue(string\|int\|float\|bool\|null $value)` | `static` |
 | `value(string\|int\|float\|bool $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -408,8 +408,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `uppercase(bool $condition = true)` | `static` |
 | `value(Closure\|string $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -432,8 +432,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `placeholder(Closure\|string\|null $placeholder)` | `static` |
 | `selected(Closure\|string\|int\|float\|null $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -460,8 +460,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `step(string\|int\|float\|null $step)` | `static` |
 | `value(Closure\|string\|null $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -489,8 +489,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `value(Closure\|string\|null $value)` | `static` |
 | `weekStartsOn(int $day)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -509,8 +509,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `side(string $side)` | `static` |
 | `variant(string $variant)` | `static` |
 
-::: details 繼承來的方法 (33)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (34)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Modal`](#modal)：`autofocus` `body` `bodyId` `closeButton` `description` `footer` `getName` `label` `modalAttributes` `openButton` `static`
 :::
@@ -542,8 +542,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(ActionComponent $action)` | `static` |
 | `width(string $width)` | `static` |
 
-::: details 繼承來的方法 (33)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (34)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Action`](./core#action)：`closesModal` `color` `disabled` `icon` `iconOnly` `linkerCall` `opensModal` `size` `stateSet` `stateToggle` `variant`
 :::
@@ -567,8 +567,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(Component $component)` | `static` |
 | `requiresMultipart()` | `bool` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### File
@@ -597,8 +597,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `sizeBytes(Closure\|int\|null $bytes)` | `static` |
 | `variant(string $variant)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### FileUpload
@@ -620,8 +620,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `multiple(Closure\|bool $condition = true)` | `static` |
 | `requiresMultipart()` | `bool` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -648,8 +648,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(Component $component)` | `static` |
 | `variant(string $variant)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Header
@@ -676,8 +676,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `sticky(bool $condition = true)` | `static` |
 | `variant(string $variant)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Heading
@@ -699,8 +699,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(Htmlable\|Closure\|string $content)` | `static` |
 | `size(?string $size)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Hero
@@ -730,8 +730,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `size(string $size)` | `static` |
 | `tone(string $tone)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Icon
@@ -753,8 +753,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(Closure\|string $name)` | `static` |  |
 | `size(string $size)` | `static` |  |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Image
@@ -776,8 +776,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `fit(string $fit)` | `static` |
 | `static make(Closure\|string $source, Closure\|string $alt = '')` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ItemList
@@ -802,8 +802,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(ListItem $item)` | `static` |
 | `spacing(string $spacing)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Label
@@ -821,8 +821,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `required(bool $condition = true)` | `static` |
 | `visuallyHidden(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Link
@@ -848,8 +848,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `rel(array\|string $relations)` | `static` |
 | `target(string $target)` | `static` |
 
-::: details 繼承來的方法 (33)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (34)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Action`](./core#action)：`closesModal` `color` `disabled` `icon` `iconOnly` `linkerCall` `opensModal` `size` `stateSet` `stateToggle` `variant`
 :::
@@ -878,8 +878,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static(bool $condition = true)` | `static` |
 | `variant(string $variant)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Navigation
@@ -903,8 +903,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(NavigationItem $item)` | `static` |
 | `single(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Pagination
@@ -927,8 +927,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `safePageUrl(Paginator $paginator, int $page)` | `string` |
 | `showSummary(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Popover
@@ -959,8 +959,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `title(Htmlable\|Closure\|string\|null $title)` | `static` |
 | `width(string $width)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ProgressBar
@@ -988,8 +988,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `unit(string $suffix, string $prefix = '')` | `static` |
 | `value(Closure\|int\|float\|null $value)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### ProgressIndicator
@@ -1016,8 +1016,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `unit(string $suffix, string $prefix = '')` | `static` |
 | `value(Closure\|int\|float\|null $value)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Quote
@@ -1041,8 +1041,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `size(string $size)` | `static` |
 | `source(Htmlable\|Closure\|string\|null $title, Closure\|string\|null $url = null)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### RadioButton
@@ -1059,8 +1059,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `getId()` | `string` |
 | `static make(string $name, string\|int\|float\|bool $value, Htmlable\|Closure\|string\|null $label = null)` | `static` |
 
-::: details 繼承來的方法 (34)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (35)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1081,8 +1081,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `showValue(Closure\|bool $condition = true)` | `static` |
 | `value(Closure\|int\|null $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1110,8 +1110,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `tools(array $tools)` | `static` |
 | `value(Closure\|string\|null $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1135,8 +1135,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `submitButton(Htmlable\|Closure\|string\|null $label = '搜尋')` | `static` |
 | `type(string $type)` | `static` |
 
-::: details 繼承來的方法 (44)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (45)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`TextInput`](#textinput)：`autocomplete` `inputMode` `max` `maxLength` `min` `minLength` `placeholder` `step` `value`
 
@@ -1164,8 +1164,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `selected(mixed $value)` | `static` |
 | `size(string $size)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1186,8 +1186,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `placeholder(Closure\|string\|null $placeholder)` | `static` |
 | `selected(mixed $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1209,8 +1209,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(Closure\|string\|null $label = null)` | `static` |
 | `orientation(string $orientation)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Skeleton
@@ -1236,8 +1236,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(string $label = '載入中')` | `static` |
 | `shape(string $shape)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### SkipLink
@@ -1259,8 +1259,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `position(string $position)` | `static` |
 | `target(string $target)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Slider
@@ -1280,8 +1280,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `unit(string $suffix, string $prefix = '')` | `static` |
 | `value(Closure\|int\|float\|null $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1314,8 +1314,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `tracks(iterable $tracks)` | `static` |
 | `transcript(mixed $content, string $label = '顯示逐字稿', bool $open = false)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Spinner
@@ -1339,8 +1339,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(string $label = '載入中')` | `static` |
 | `size(string $size)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Stack
@@ -1371,8 +1371,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `requiresMultipart()` | `bool` |
 | `wrap(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Stepper
@@ -1397,8 +1397,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `push(Step $step)` | `static` |
 | `steps(iterable $steps)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Table
@@ -1424,8 +1424,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `rowKey(Closure\|string\|null $key)` | `static` |
 | `striped(bool $condition = true)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Tabs
@@ -1453,8 +1453,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `stateKey(string $key)` | `static` |
 | `tabs(iterable $tabs)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### TextArea
@@ -1474,8 +1474,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `rows(int $rows)` | `static` |
 | `value(mixed $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1506,8 +1506,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `type(string $type)` | `static` |
 | `value(mixed $value)` | `static` |
 
-::: details 繼承來的方法 (35)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (36)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Field`](./core#field)：`disabled` `error` `errorBag` `getId` `getName` `helperText` `id` `label` `linkerCall` `live` `readOnly` `required` `state`
 :::
@@ -1528,10 +1528,10 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `stay(bool $closeable = true)` | `static` |
 | `timeout(int $milliseconds)` | `static` |
 
-::: details 繼承來的方法 (33)
+::: details 繼承來的方法 (34)
 來自 [`Alert`](#alert)：`actions` `danger` `dismissible` `icon` `info` `message` `success` `title` `type` `visibilityState` `warning`
 
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Toggle
@@ -1554,8 +1554,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `static make(string $name, Htmlable\|Closure\|string\|null $label = null)` | `static` |
 | `size(string $size)` | `static` |
 
-::: details 繼承來的方法 (38)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (39)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 
 來自 [`Checkbox`](#checkbox)：`checked` `uncheckedValue` `value`
 
@@ -1582,8 +1582,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `offset(int $pixels)` | `static` |
 | `placement(string $placement)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### TreeView
@@ -1609,8 +1609,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `selection(string $mode)` | `static` |
 | `stateKeys(string $selection, string $expanded)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### Video
@@ -1644,8 +1644,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `sources(iterable $sources)` | `static` |
 | `tracks(iterable $tracks)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ### VisuallyHidden
@@ -1666,8 +1666,8 @@ Catalog 中公開的 61 個頂層元件，依類別名稱 A–Z 排列。每個�
 | `focusable(bool $condition = true)` | `static` |
 | `static make(Htmlable\|Closure\|string $content)` | `static` |
 
-::: details 繼承來的方法 (22)
-來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
+::: details 繼承來的方法 (23)
+來自 [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
 :::
 
 ---

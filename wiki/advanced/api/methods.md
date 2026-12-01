@@ -343,6 +343,7 @@
 | `rel()` | [`Link`](./components#link) |
 | `render()` | [`ActionComponent`](./core#actioncomponent) [`FieldComponent`](./core#fieldcomponent) [`Node`](./core#node) [`RenderableNode`](./core#renderablenode) [`RequiresMultipart`](./core#requiresmultipart) |
 | `renderActivePage()` | [`Cluster`](./core#cluster) |
+| `renderAuto()` | [`Node`](./core#node) |
 | `renderBlade()` | [`Node`](./core#node) |
 | `renderer()` | [`Chart`](./components#chart) |
 | `renderObject()` | [`Node`](./core#node) |

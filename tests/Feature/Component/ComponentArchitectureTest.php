@@ -5,6 +5,7 @@ use App\Component\Button\Button;
 use App\Component\Card\Card;
 use App\Component\Card\CardController;
 use App\Component\Card\CardLinker;
+use App\Component\Skeleton\Skeleton;
 use App\Http\Controllers\CalculatorDemoController;
 use App\Page\Page;
 use App\Schema\Actions;
@@ -12,6 +13,7 @@ use App\Schema\Entries;
 use App\Schema\Form;
 use App\Schema\Schema;
 use App\Support\Linker\LinkerResponse;
+use App\Support\RenderAttributes;
 use Illuminate\Support\HtmlString;
 
 it('renders a card as the smallest composable node and escapes plain strings', function () {
@@ -126,6 +128,35 @@ it('exposes renderBlade as a fluent component capability', function () {
         ->toContain('data-cg-event="renderBlade"')
         ->toContain('data-render-name="App\\Http\\Controllers\\CalculatorDemoController"')
         ->toContain('data-render-target="#result"');
+});
+
+it('exposes renderAuto as a fluent capability with the placeholder inside', function () {
+    $html = Schema::make([Skeleton::make('載入結果')->lines(2)])
+        ->attribute('id', 'result')
+        ->renderObject('calculator', ['render'])
+        ->renderAuto(CalculatorDemoController::class, params: ['a' => 1, 'b' => 2, 'op' => '+'])
+        ->toHtml();
+
+    // 與 Blade 的 @renderAuto 輸出同一組屬性
+    $expected = (string) RenderAttributes::auto(CalculatorDemoController::class, params: ['a' => 1, 'b' => 2, 'op' => '+']);
+
+    expect($html)
+        ->toContain('id="result"')
+        ->toContain($expected)
+        ->toContain('data-render-auto=""')
+        ->not->toContain('data-cg-event="renderBlade"')
+        ->toContain('data-component="skeleton"');
+});
+
+it('rejects renderAuto without an id or combined with renderBlade', function () {
+    expect(fn () => Schema::make([])->renderAuto(CalculatorDemoController::class)->toHtml())
+        ->toThrow('renderAuto() 需要節點 id')
+        ->and(fn () => Schema::make([])
+            ->attribute('id', 'x')
+            ->renderBlade(CalculatorDemoController::class)
+            ->renderAuto(CalculatorDemoController::class)
+            ->toHtml())
+        ->toThrow('不能用在同一個節點');
 });
 
 it('keeps card linker state on the server', function () {
