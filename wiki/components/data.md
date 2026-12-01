@@ -158,54 +158,94 @@ ItemList::make([
 
 <Badge type="info" text="table" /> 
 
-資料表格。欄位用 Column 定義，資料可以是陣列或 Eloquent 集合。
+資料表格（Filament 風格）：資料源可直接接 Eloquent、Query Builder、Collection、array 或 Paginator；支援搜尋、篩選、排序、分組、彙總、類 Excel 公式、欄位群組、可切換／可摺疊欄位與窄螢幕堆疊。完整說明見[進階：Table 資料表](../advanced/table)。
 
 ```php
 use Cg\ComponentFramework\Component\Table\Column;
+use Cg\ComponentFramework\Component\Table\ColumnGroup;
+use Cg\ComponentFramework\Component\Table\Filters\SelectFilter;
+use Cg\ComponentFramework\Component\Table\Summaries\Sum;
 use Cg\ComponentFramework\Component\Table\Table;
 
 Table::make([
-    Column::make('name', '姓名'),
-    Column::make('email', 'Email'),
+    Column::make('number', '單號')->searchable()->sortable()->copyable(),
+    Column::make('customer', '客戶')->searchable(),
+    Column::make('status', '狀態')->badge(['paid' => 'success', 'pending' => 'warning']),
+    ColumnGroup::make('金額', [
+        Column::make('price', '單價')->numeric()->align('end'),
+        Column::make('qty', '數量')->align('end'),
+        Column::make('subtotal', '小計')->formula('=price * qty')->numeric()->align('end')
+            ->summarize(Sum::make()),
+    ])->key('amount'),
+    Column::make('note', '備註')->collapsible()->placeholder('—'),
 ])
     ->records([
-        ['name' => '王小明', 'email' => 'ming@example.com'],
-        ['name' => '陳美玲', 'email' => 'mei@example.com'],
+        ['number' => 'SO-1001', 'customer' => '王小明', 'status' => 'paid', 'price' => 120, 'qty' => 3, 'note' => null],
+        ['number' => 'SO-1002', 'customer' => '陳美玲', 'status' => 'pending', 'price' => 980, 'qty' => 1, 'note' => '需要發票'],
     ])
-    ->rowKey('email')
-    ->striped()
-    ->emptyState('目前沒有資料');
+    ->rowKey('number')
+    ->filters([
+        SelectFilter::make('status', '狀態')->options(['paid' => '已付款', 'pending' => '待付款']),
+    ])
+    ->paginate(25, [10, 25, 50])
+    ->stackOn('md')
+    ->striped();
 ```
 
 **建構**：`Table::make(iterable $columns = [])`
 
-::: details 方法一覽 (26)
+::: details 方法一覽 (51)
+- `copy()`
 - `columns(iterable $columns)`
-- `pushColumn(Column $column)`
+- `pushColumn(TableColumnNode $column)`
 - `records(mixed $records)`
 - `query(Builder|Relation|Builder|Closure $query)`
 - `model(string $model)`
-- `filters(iterable $filters)`
-- `filtersLayout(string $layout)`
-- `defaultSort(string $column, string $direction = 'asc')`
-- `paginate(int $perPage = 15, array $options = [])`
-- `simplePagination(bool $condition = true)`
-- `queryStringIdentifier(?string $identifier)`
-- `state(TableState|Closure|array|null $state)`
-- `request(?Request $request)`
-- `detail(?Closure $content, string $label = '詳細資料')`
-- `searchPlaceholder(string $placeholder)`
-- `eagerLoadRelations(bool $condition = true)`
-- `paramName(string ...$segments)`
-- `urlFor(TableState $state, bool $keepPage = false)`
 - `rowKey(Closure|string|null $key)`
+- `modifyQueryUsing(Closure $callback)`
+- `afterResolve(Closure $callback)`
 - `caption(Htmlable|Closure|string|null $caption)`
 - `label(string $label)`
 - `emptyState(Htmlable|Closure|string $content)`
 - `striped(bool $condition = true)`
 - `hoverable(bool $condition = true)`
 - `compact(bool $condition = true)`
+- `stickyHeader(bool $condition = true)`
+- `stickyFooter(bool $condition = true)`
+- `maxHeight(?string $height)`
+- `stackOn(?string $breakpoint = 'md')`
+- `transpose(bool $condition = true)`
+- `recordTitle(Closure|string|null $title)`
+- `detail(?Closure $content, string $label = '詳細資料')`
+- `summaryLabels(array $labels)`
+- `filters(iterable $filters)`
+- `filtersLayout(string $layout)`
+- `searchPlaceholder(string $placeholder)`
+- `defaultSort(string $column, string $direction = 'asc')`
+- `groups(array $groups)`
+- `groupBy(Group|string $group)`
+- `defaultGroup(?string $group)`
+- `paginate(int $perPage = 15, array $options = [])`
+- `perPageOptions(array $options)`
+- `paginationMode(string $mode)`
+- `simplePagination(bool $condition = true)`
+- `cursorPagination(bool $condition = true)`
+- `queryStringIdentifier(?string $identifier)`
+- `state(TableState|Closure|array|null $state)`
+- `request(?Request $request)`
+- `eagerLoadRelations(bool $condition = true)`
+- `reorderableColumns(bool $condition = true)`
+- `reorderable(string $column, string $linkerMethod, array $extra = [])`
+- `paramName(string ...$segments)`
+- `urlFor(TableState $state, bool $keepPage = false)`
 - `pagination(Pagination|Closure|null $pagination)`
+- `resolve()`
+- `config(string $name)`
+- `currentRequest()`
+- `tableId()`
+- `foreignQuery(array $without = [])`
+- `wrapTableQuery(array $tableQuery)`
+- `activeLeaves(TableColumnNode $node, array $shown, TableState $state)`
 :::
 
 ## Tabs

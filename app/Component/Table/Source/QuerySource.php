@@ -3,7 +3,9 @@
 namespace App\Component\Table\Source;
 
 use App\Component\Table\Column;
+use App\Component\Table\ColumnSet;
 use Closure;
+use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -27,6 +29,9 @@ final class QuerySource extends TableSource
 {
     private EloquentBuilder|Relation|QueryBuilder $query;
 
+    /** 排序中用了 select alias（關聯排序、關聯聚合），cursor 分頁無法以 alias 做 WHERE。 */
+    private bool $ordersByAlias = false;
+
     public function __construct(EloquentBuilder|Relation|QueryBuilder $query)
     {
         $this->query = clone $query;
@@ -37,8 +42,27 @@ final class QuerySource extends TableSource
         return $this->query;
     }
 
-    public function search(array $columns, string $search): void
+    public function modify(Closure $callback): void
     {
+        $result = $callback($this->query);
+
+        if ($result instanceof EloquentBuilder || $result instanceof Relation || $result instanceof QueryBuilder) {
+            $this->query = $result;
+        }
+    }
+
+    public function search(array $columns, string $search, ?ColumnSet $set = null): void
+    {
+        foreach ($columns as $column) {
+            if ($column->getSearchQueryCallback() === null && $column->getDatabaseAttribute() === null && $column->hasFormula()) {
+                throw new InvalidArgumentException("公式欄位 [{$column->key()}] 無法在資料庫搜尋；請用 searchable([...]) 指定實際欄位或改用記憶體資料源。");
+            }
+
+            if ($column->getRelationAggregate() !== null && $column->getSearchQueryCallback() === null) {
+                throw new InvalidArgumentException("關聯聚合欄位 [{$column->key()}] 無法搜尋；請用 searchUsing() 自訂。");
+            }
+        }
+
         $operator = $this->likeOperator();
 
         $this->query->where(function ($query) use ($columns, $search, $operator): void {
@@ -64,8 +88,16 @@ final class QuerySource extends TableSource
         });
     }
 
-    public function sort(Column|string $column, string $direction): void
+    public function sort(Column|string $column, string $direction, ?ColumnSet $set = null): void
     {
+        if ($column instanceof Column && $column->hasFormula() && $column->getSortQueryCallback() === null) {
+            throw new InvalidArgumentException("公式欄位 [{$column->key()}] 無法在資料庫排序；請用 sortUsing()／sortAttribute() 或改用記憶體資料源。");
+        }
+
+        if ($column instanceof Column && $column->getRelationAggregate() !== null) {
+            $this->ordersByAlias = true;
+        }
+
         $base = $this->baseQuery();
         $existing = $base->orders ?? [];
         $base->orders = null;
@@ -126,11 +158,88 @@ final class QuerySource extends TableSource
         return $this->query->get();
     }
 
-    public function paginate(int $perPage, string $pageName, bool $simple = false): PaginatorContract
+    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
     {
-        return $simple
-            ? $this->query->simplePaginate($perPage, ['*'], $pageName)
-            : $this->query->paginate($perPage, ['*'], $pageName);
+        return match ($mode) {
+            'simple' => $this->query->simplePaginate($perPage, ['*'], $pageName),
+            'cursor' => $this->cursorPaginate($perPage, $pageName),
+            default => $this->query->paginate($perPage, ['*'], $pageName),
+        };
+    }
+
+    /**
+     * 對已篩選、尚未分頁的查詢做聚合（不載入紀錄）。
+     */
+    public function aggregate(string $function, string $attribute): mixed
+    {
+        $builder = $this->eloquentBuilder();
+
+        if ($builder !== null && self::relationPath($builder, $attribute) !== null) {
+            throw new InvalidArgumentException("關聯欄位 [{$attribute}] 無法直接在資料庫彙總；請改用 ->page()。");
+        }
+
+        // toBase() 會套用 global scope（例如 SoftDeletes）；clone 後清掉排序與分頁。
+        $query = clone ($this->query instanceof QueryBuilder ? $this->query : $this->query->toBase());
+        $query->reorder();
+        $query->limit = null;
+        $query->offset = null;
+
+        return match ($function) {
+            'count' => $query->count($attribute),
+            'sum' => $query->sum($attribute) + 0,
+            'avg' => ($avg = $query->avg($attribute)) === null ? null : $avg + 0,
+            'min' => $query->min($attribute),
+            'max' => $query->max($attribute),
+            default => throw new InvalidArgumentException("不支援的聚合 [{$function}]。"),
+        };
+    }
+
+    /**
+     * 套用欄位宣告的關聯聚合（counts、sum、avg…），結果放在欄位 key 上。
+     *
+     * @param  list<Column>  $columns
+     */
+    public function applyRelationAggregates(array $columns): void
+    {
+        foreach ($columns as $column) {
+            $aggregate = $column->getRelationAggregate();
+
+            if ($aggregate === null) {
+                continue;
+            }
+
+            if ($this->eloquentBuilder() === null) {
+                throw new InvalidArgumentException("Column [{$column->key()}] 的關聯聚合只適用 Eloquent 資料源。");
+            }
+
+            $this->query->withAggregate(
+                $aggregate['relation'].' as '.$column->key(),
+                $aggregate['column'] ?? '*',
+                $aggregate['function'],
+            );
+        }
+    }
+
+    private function cursorPaginate(int $perPage, string $cursorName): CursorPaginatorContract
+    {
+        if ($this->ordersByAlias) {
+            throw new InvalidArgumentException('cursor 分頁無法搭配關聯排序或關聯聚合排序；請改用 simple 分頁或 sortUsing()。');
+        }
+
+        $builder = $this->eloquentBuilder();
+
+        // 游標需要唯一且穩定的排序；排序欄位可能重複，補上主鍵當最後的 tie-breaker。
+        if ($builder !== null) {
+            $key = $builder->getModel()->getQualifiedKeyName();
+            $orders = $this->baseQuery()->orders ?? [];
+            $hasKey = array_filter($orders, static fn (array $order): bool => in_array($order['column'] ?? null, [$key, $builder->getModel()->getKeyName()], true));
+
+            if ($hasKey === []) {
+                $this->query->orderBy($key);
+            }
+        }
+
+        return $this->query->cursorPaginate($perPage, ['*'], $cursorName);
     }
 
     /**
@@ -215,6 +324,7 @@ final class QuerySource extends TableSource
         }
 
         [$relation, $column] = $resolved;
+        $this->ordersByAlias = true;
 
         if (str_contains($relation, '.')) {
             throw new InvalidArgumentException(

@@ -3,7 +3,9 @@
 namespace App\Component\Table\Source;
 
 use App\Component\Table\Column;
+use App\Component\Table\ColumnSet;
 use Closure;
+use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 
 /**
@@ -15,16 +17,18 @@ use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
  */
 final class PaginatorSource extends TableSource
 {
-    public function __construct(private readonly PaginatorContract $paginator) {}
+    public function __construct(private readonly PaginatorContract|CursorPaginatorContract $paginator) {}
 
     public function isManaged(): bool
     {
         return false;
     }
 
-    public function search(array $columns, string $search): void {}
+    public function modify(Closure $callback): void {}
 
-    public function sort(Column|string $column, string $direction): void {}
+    public function search(array $columns, string $search, ?ColumnSet $set = null): void {}
+
+    public function sort(Column|string $column, string $direction, ?ColumnSet $set = null): void {}
 
     public function filter(?Closure $query, ?Closure $record, string $label): void {}
 
@@ -33,12 +37,12 @@ final class PaginatorSource extends TableSource
         return $this->paginator->items();
     }
 
-    public function paginate(int $perPage, string $pageName, bool $simple = false): PaginatorContract
+    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
     {
         return $this->paginator;
     }
 
-    public function paginator(): PaginatorContract
+    public function paginator(): PaginatorContract|CursorPaginatorContract
     {
         return $this->paginator;
     }

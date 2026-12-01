@@ -915,17 +915,17 @@ from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attribut
 
 **Extends**：[`Component`](./core#component) → [`Node`](./core#node) · **Implements**：[`RenderableNode`](./core#renderablenode)、`Htmlable` · **Catalog ID**：`pagination` · **Category**：Navigation · [Usage & example →](../../components/navigation#pagination) · **View**：`cg-component::Pagination.PaginationView`
 
-| Method | Returns |
-|---|---|
-| `hideWhenSinglePage(bool $condition = true)` | `static` |
-| `label(string $label)` | `static` |
-| `linkerPaginate(string $method, array $extra = [])` | `static` |
-| `static make(Paginator\|Closure $paginator)` | `static` |
-| `onEachSide(int $pages)` | `static` |
-| `pageAttributes(int $page)` | `HtmlString` |
-| `renderPagesWith(string $controller, string $target, string $method = 'components', array $params = [], array $extra = [])` | `static` |
-| `safePageUrl(Paginator $paginator, int $page)` | `string` |
-| `showSummary(bool $condition = true)` | `static` |
+| Method | Returns | Notes |
+|---|---|---|
+| `hideWhenSinglePage(bool $condition = true)` | `static` |  |
+| `label(string $label)` | `static` |  |
+| `linkerPaginate(string $method, array $extra = [])` | `static` |  |
+| `static make(Paginator\|CursorPaginator\|Closure $paginator)` | `static` |  |
+| `onEachSide(int $pages)` | `static` |  |
+| `pageAttributes(string\|int\|null $page)` | `HtmlString` | int＝頁碼；string＝cursor 分頁的游標，參數名稱改為 cursor。 |
+| `renderPagesWith(string $controller, string $target, string $method = 'components', array $params = [], array $extra = [])` | `static` |  |
+| `safePageUrl(Paginator $paginator, int $page)` | `string` |  |
+| `showSummary(bool $condition = true)` | `static` |  |
 
 ::: details Inherited methods (23)
 from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`
@@ -1414,38 +1414,66 @@ from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attribut
 **Constants (allowed values)**
 
 - `FILTER_LAYOUTS`：`dropdown` · `inline`
+- `MAX_HEIGHTS`：`sm` · `md` · `lg` · `xl` · `screen`
 
 | Method | Returns | Notes |
 |---|---|---|
+| `activeLeaves(TableColumnNode $node, array $shown, TableState $state)` | `array` |  |
+| `afterResolve(Closure $callback)` | `static` |  |
 | `caption(Htmlable\|Closure\|string\|null $caption)` | `static` |  |
 | `columns(iterable $columns)` | `static` |  |
 | `compact(bool $condition = true)` | `static` |  |
+| `config(string $name)` | `mixed` |  |
+| `copy()` | `static` | 深層複製：欄位、篩選器都是新的實例，修改副本不會影響原本的表格。 |
+| `currentRequest()` | `Request` |  |
+| `cursorPagination(bool $condition = true)` | `static` | 游標分頁：以排序欄位的值定位，大資料表不需要 OFFSET 掃描也不計算總數。 |
+| `defaultGroup(?string $group)` | `static` |  |
 | `defaultSort(string $column, string $direction = 'asc')` | `static` |  |
 | `detail(?Closure $content, string $label = '詳細資料')` | `static` | 每列可展開的自訂內容；收合欄位（Column::collapsible()）會排在它前面。 |
 | `eagerLoadRelations(bool $condition = true)` | `static` | Eloquent 資料源預設會 eager load 點號欄位用到的關聯。 |
 | `emptyState(Htmlable\|Closure\|string $content)` | `static` |  |
 | `filters(iterable $filters)` | `static` |  |
 | `filtersLayout(string $layout)` | `static` |  |
+| `foreignQuery(array $without = [])` | `array` | 目前 request 中不屬於這張表的 query 參數。 |
 | `getPageName()` | `string` |  |
+| `getRecords()` | `array` |  |
 | `getState()` | `TableState` |  |
+| `groupBy(Group\|string $group)` | `static` | 直接依某欄分組；等同 groups([$group])->defaultGroup(...)。 |
+| `groups(array $groups)` | `static` |  |
 | `hoverable(bool $condition = true)` | `static` |  |
 | `label(string $label)` | `static` |  |
 | `static make(iterable $columns = [])` | `static` |  |
+| `maxHeight(?string $height)` | `static` |  |
 | `model(string $model)` | `static` |  |
-| `paginate(int $perPage = 15, array $options = [])` | `static` |  |
+| `modifyQueryUsing(Closure $callback)` | `static` | 在搜尋、篩選、排序之前修改查詢。查詢資料源收到 Builder，記憶體資料源收到 Collection （回傳新的 iterable 會取代原資料）。可呼叫多次，依序執行。 |
+| `paginate(int $perPage = 15, array $options = [])` | `static` | 啟用分頁並定義每頁筆數。 |
 | `pagination(Pagination\|Closure\|null $pagination)` | `static` | 外部提供的 Pagination；Table 自行分頁時可傳 Closure 客製： fn (Paginator $paginator, Table $table) => Pagination::make($paginator)->renderPagesWith(...) |
+| `paginationMode(string $mode)` | `static` | length（COUNT 總數）、simple（LIMIT/OFFSET 不計數）、cursor（游標，不計數也不 OFFSET）。 |
 | `paramName(string ...$segments)` | `string` | 表格參數的 input name：paramName('filters', 'status') → filters[status] 或 orders[filters][status]。 |
-| `pushColumn(Column $column)` | `static` |  |
+| `perPageOptions(array $options)` | `static` |  |
+| `static persistOrder(Builder\|Relation\|Builder $query, array $keys, string $column = 'sort', int $offset = 0, ?string $keyName = null)` | `int` | 把拖曳後的順序寫回資料庫。只會更新 $query 範圍內、且在 $keys 中的紀錄， 竄改的 key 不會影響其他資料。 |
+| `pushColumn(TableColumnNode $column)` | `static` |  |
 | `query(Builder\|Relation\|Builder\|Closure $query)` | `static` | records() 的語意化別名：交給資料庫搜尋、篩選、排序與分頁。 |
 | `queryStringIdentifier(?string $identifier)` | `static` | 同頁有多個 Table 時，用它把 query string 分開：orders[search]、orders_page。 |
-| `records(mixed $records)` | `static` | 資料來源：array、Collection、LazyCollection、任何 iterable、Paginator、 Eloquent／Query Builder、Relation，或回傳上述任一者的 Closure（收到 Table）。 |
+| `records(mixed $records)` | `static` | 資料來源：array、Collection、LazyCollection、任何 iterable、Paginator、CursorPaginator、 Eloquent／Query Builder、Relation，或回傳上述任一者的 Closure（收到 Table）。 |
+| `recordTitle(Closure\|string\|null $title)` | `static` |  |
+| `reorderable(string $column, string $linkerMethod, array $extra = [])` | `static` | 讓使用者拖曳列重新排序，放開時呼叫 Linker 方法，參數： {order: [rowKey, ...], offset: 本頁第一筆的位置, column: 排序欄位, ...extra}。 伺服器端可直接用 Table::persistOrder() 寫回。表格需放在該 Linker 的掛載點內。 |
+| `reorderableColumns(bool $condition = true)` | `static` | 讓使用者拖曳表頭調整欄位順序（ColumnGroup 內只能在群組內移動）；順序寫進 URL。 |
 | `request(?Request $request)` | `static` |  |
+| `resolve()` | `TableResult` | 執行查詢並回傳與渲染無關的結果。每次呼叫都會重新查詢。 |
 | `rowKey(Closure\|string\|null $key)` | `static` |  |
 | `searchPlaceholder(string $placeholder)` | `static` |  |
-| `simplePagination(bool $condition = true)` | `static` |  |
+| `simplePagination(bool $condition = true)` | `static` | 傳統 LIMIT/OFFSET，但不執行 COUNT 查詢。 |
+| `stackOn(?string $breakpoint = 'md')` | `static` | 容器寬度小於斷點時，每筆資料改成「標籤：值」的卡片堆疊。 使用 container query，表格放在窄側欄也會正確堆疊，不需要 JavaScript。 |
 | `state(TableState\|Closure\|array\|null $state)` | `static` | 直接指定狀態而不讀 request（測試、renderBlade 片段或伺服器端重新導向時使用）。 |
+| `stickyFooter(bool $condition = true)` | `static` | 捲動時固定 tfoot（彙總列）。 |
+| `stickyHeader(bool $condition = true)` | `static` | 捲動時固定表頭。搭配 maxHeight() 讓表格在自己的容器內捲動。 |
 | `striped(bool $condition = true)` | `static` |  |
+| `summaryLabels(array $labels)` | `static` |  |
+| `tableId()` | `string` |  |
+| `transpose(bool $condition = true)` | `static` | 轉置輸出方向：欄位變成列、紀錄變成欄（適合規格比較表）。 不支援 groups()、detail()、reorderable()；collapsible 欄位會當成一般列輸出。 |
 | `urlFor(TableState $state, bool $keepPage = false)` | `string` | 以指定狀態產生目前頁面的 URL；保留其他 query 參數（例如同頁另一張表）。 |
+| `wrapTableQuery(array $tableQuery)` | `array` |  |
 
 ::: details Inherited methods (23)
 from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attributeTokens` `class` `getAttribute` `getView` `hidden` `interactionAttributes` `isVisible` `key` `linker` `nodeType` `render` `renderAuto` `renderBlade` `renderObject` `stateless` `toHtml` `toView` `view` `visible` `withViewData`

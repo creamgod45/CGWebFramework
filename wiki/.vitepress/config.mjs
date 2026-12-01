@@ -117,6 +117,7 @@ const structure = {
             zh: '進階篇幅', en: 'Advanced',
             items: [
                 ['advanced/', '總覽', 'Overview'],
+                ['advanced/table', 'Table 資料表（篩選、分組、彙總、公式）', 'Tables (filters, groups, summaries, formulas)'],
                 ['advanced/table-repeat', 'Table：隱藏模板與重複結構', 'Tables: Hidden Templates & Repeats'],
                 ['advanced/triggers', '動作監聽與觸發', 'Triggers & Listeners'],
                 ['advanced/chart', '圖表（amCharts）', 'Charts (amCharts)'],

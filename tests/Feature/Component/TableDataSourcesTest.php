@@ -303,8 +303,8 @@ it('moves collapsible columns into expandable detail rows with a no-js anchor fa
         ->toHtml();
 
     expect($html)
-        ->toContain('cg-table--grouped')
-        ->toContain('<tbody class="cg-table__group">')
+        ->toContain('class="cg-table__detail-row"')
+        ->toContain('cg-table__row--even')
         ->toContain('data-table-detail-toggle')
         ->toMatch('/href="#(cg-table-[a-f0-9]+-detail-0)" role="button"\s+aria-expanded="false" aria-controls="\1"/')
         ->toContain('<dt>備註</dt>')

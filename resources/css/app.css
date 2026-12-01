@@ -2431,7 +2431,8 @@
 }
 
 .cg-table-scroll {
-    @apply min-w-0 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700;
+    /* 表格自帶背景：不依賴頁面底色，奇偶列與固定表頭在任何容器裡都一致 */
+    @apply min-w-0 overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950;
 }
 
 .cg-table {
@@ -2454,11 +2455,11 @@
     @apply border-b-0;
 }
 
-.cg-table--striped tbody tr:nth-child(even) {
+.cg-table--striped .cg-table__row--even {
     @apply bg-slate-50/75 dark:bg-slate-900/60;
 }
 
-.cg-table--hoverable tbody tr {
+.cg-table--hoverable .cg-table__row {
     @apply hover:bg-indigo-50/60 dark:hover:bg-indigo-950/20;
 }
 
@@ -2492,7 +2493,7 @@
     @apply w-auto min-w-48 flex-1 sm:max-w-sm;
 }
 
-.cg-table-toolbar__per-page {
+.cg-table-toolbar__select {
     @apply w-auto;
 }
 
@@ -2554,7 +2555,8 @@
 }
 
 /* 用 class 而不是 hidden 屬性：Tailwind preflight 的 [hidden] 帶 !important，會蓋掉 :target 後援。 */
-.cg-table__detail-row {
+.cg-table .cg-table__detail-row:not(.is-open):not(:target) {
+    /* 特異度刻意高於堆疊模式的 tr { display: block }，收合列不會被意外顯示 */
     display: none;
 }
 
@@ -2583,17 +2585,230 @@
     @apply mt-3;
 }
 
-/* 有展開列時每筆資料是一個 tbody：斑馬紋與分隔線改以 tbody 為單位。 */
-.cg-table--grouped.cg-table--striped tbody tr:nth-child(even) {
-    @apply bg-transparent;
+/* ── 捲動與固定表頭／表尾 ───────────────────────────────────────── */
+.cg-table-scroll--sm { @apply max-h-64 overflow-y-auto; }
+.cg-table-scroll--md { @apply max-h-96 overflow-y-auto; }
+.cg-table-scroll--lg { @apply max-h-[36rem] overflow-y-auto; }
+.cg-table-scroll--xl { @apply max-h-[48rem] overflow-y-auto; }
+.cg-table-scroll--screen { @apply max-h-[calc(100dvh-12rem)] overflow-y-auto; }
+
+.cg-table--sticky-header thead {
+    @apply sticky top-0 z-10;
 }
 
-.cg-table--grouped.cg-table--striped tbody.cg-table__group:nth-of-type(even) > tr:first-child {
-    @apply bg-slate-50/75 dark:bg-slate-900/60;
+.cg-table--sticky-footer tfoot {
+    @apply sticky bottom-0 z-10;
 }
 
-.cg-table--grouped tbody.cg-table__group:not(:last-of-type) > tr:last-child .cg-table__cell {
-    @apply border-b;
+.cg-table--sticky-header thead .cg-table__heading {
+    /* 固定後需要不透明背景，捲過去的內容才不會透出來 */
+    @apply bg-slate-50 dark:bg-slate-900;
+}
+
+/* ── 欄位群組、群組列、彙總 ───────────────────────────────────────── */
+.cg-table__heading--group {
+    @apply border-x border-slate-200 text-center dark:border-slate-700;
+}
+
+.cg-table__group-header > th {
+    @apply border-b border-slate-200 bg-slate-100/80 px-4 py-2 text-left text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100;
+}
+
+.cg-table__group-label {
+    @apply font-normal text-slate-500 dark:text-slate-400;
+}
+
+.cg-table__group-count {
+    @apply ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-900 dark:text-slate-300;
+}
+
+.cg-table__group-toggle {
+    @apply mr-1 align-middle;
+}
+
+.cg-table__group-toggle[aria-expanded='true'] .cg-icon {
+    @apply rotate-90;
+}
+
+.cg-table .cg-table__group.is-collapsed > tr:not(.cg-table__group-header) {
+    display: none;
+}
+
+.cg-table__summary-row > *,
+.cg-table__group-summary > * {
+    @apply border-t border-slate-200 bg-slate-50 font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white;
+}
+
+.cg-table__summary-label {
+    @apply text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
+}
+
+.cg-table__summary-list {
+    @apply grid gap-0.5;
+}
+
+.cg-table__summary {
+    @apply flex items-baseline justify-between gap-2 whitespace-nowrap;
+}
+
+.cg-table-cell--end .cg-table__summary { @apply justify-end; }
+
+.cg-table__summary-value {
+    @apply tabular-nums;
+}
+
+.cg-table__formula-error {
+    @apply font-mono text-xs font-semibold text-rose-600 dark:text-rose-400;
+}
+
+/* ── 複製、拖曳、圖示按鈕 ─────────────────────────────────────────── */
+.cg-table__icon-button {
+    @apply inline-flex size-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white;
+}
+
+.cg-table__copyable {
+    @apply inline-flex items-center gap-1;
+}
+
+.cg-table__copy {
+    @apply inline-flex size-6 items-center justify-center rounded text-slate-400 opacity-60 hover:bg-slate-100 hover:text-slate-900 hover:opacity-100 focus-visible:opacity-100 dark:hover:bg-slate-800 dark:hover:text-white;
+}
+
+.cg-table__copy.is-copied {
+    @apply text-emerald-600 opacity-100 dark:text-emerald-400;
+}
+
+.cg-table__handle-cell {
+    @apply w-px px-2;
+}
+
+.cg-table__handle {
+    @apply cursor-grab active:cursor-grabbing;
+}
+
+.cg-table [data-table-column][draggable='true'] {
+    @apply cursor-grab;
+}
+
+.cg-table .is-dragging {
+    @apply opacity-40;
+}
+
+.cg-table .is-drop-target {
+    @apply outline-2 -outline-offset-2 outline-indigo-500;
+}
+
+.cg-table-columns__item {
+    @apply flex items-center justify-between gap-2;
+}
+
+.cg-table-columns__move {
+    @apply inline-flex gap-0.5;
+}
+
+/* ── 預覽與編輯型欄位 ─────────────────────────────────────────────── */
+.cg-table-images {
+    @apply inline-flex items-center -space-x-2;
+}
+
+.cg-table-image {
+    @apply inline-block rounded-md object-cover ring-2 ring-white dark:ring-slate-900;
+}
+
+.cg-table-image--circular {
+    @apply rounded-full;
+}
+
+.cg-table-image__more {
+    @apply ml-3 text-xs text-slate-500 dark:text-slate-400;
+}
+
+.cg-table__input {
+    @apply min-h-8 min-w-24 py-1 text-sm;
+}
+
+/* ── 轉置 ─────────────────────────────────────────────────────────── */
+.cg-table--transposed tbody th[scope='row'] {
+    @apply whitespace-nowrap border-b border-r border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900;
+}
+
+.cg-table__summary-cell {
+    @apply bg-slate-50 font-medium dark:bg-slate-900;
+}
+
+/* ── RWD：容器變窄時隱藏欄位或堆疊成卡片（container query，不靠 JavaScript）── */
+.cg-table-shell {
+    container-type: inline-size;
+    container-name: cg-table;
+}
+
+@container cg-table (max-width: 40rem) { .cg-table .cg-table-col--from-sm { display: none; } }
+@container cg-table (max-width: 48rem) { .cg-table .cg-table-col--from-md { display: none; } }
+@container cg-table (max-width: 64rem) { .cg-table .cg-table-col--from-lg { display: none; } }
+@container cg-table (max-width: 80rem) { .cg-table .cg-table-col--from-xl { display: none; } }
+
+@container cg-table (max-width: 40rem) {
+    .cg-table--stack-sm { @apply block; }
+    .cg-table--stack-sm caption { @apply block w-full; }
+    .cg-table--stack-sm thead { @apply sr-only; }
+    .cg-table--stack-sm tbody, .cg-table--stack-sm tfoot, .cg-table--stack-sm tr { @apply block; }
+    .cg-table--stack-sm tfoot { @apply static; }
+    .cg-table--stack-sm tr { @apply border-b border-slate-200 py-2 dark:border-slate-700; }
+    .cg-table--stack-sm td, .cg-table--stack-sm tfoot th { @apply grid grid-cols-[minmax(6rem,40%)_1fr] gap-3 border-0 px-4 py-1.5 text-left; }
+    .cg-table--stack-sm td[data-label]::before { content: attr(data-label); @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400; }
+    .cg-table--stack-sm .cg-table__toggle-cell, .cg-table--stack-sm .cg-table__handle-cell { @apply flex; }
+    .cg-table--stack-sm .cg-table__detail-row.is-open, .cg-table--stack-sm .cg-table__detail-row:target { @apply block; }
+    .cg-table--stack-sm .cg-table__detail, .cg-table--stack-sm .cg-table__group-header > th, .cg-table--stack-sm .cg-table__empty { @apply block; }
+    .cg-table--stack-sm .cg-table__summary-empty { @apply hidden; }
+    .cg-table-scroll:has(> .cg-table--stack-sm) { @apply max-h-none; }
+}
+
+@container cg-table (max-width: 48rem) {
+    .cg-table--stack-md { @apply block; }
+    .cg-table--stack-md caption { @apply block w-full; }
+    .cg-table--stack-md thead { @apply sr-only; }
+    .cg-table--stack-md tbody, .cg-table--stack-md tfoot, .cg-table--stack-md tr { @apply block; }
+    .cg-table--stack-md tfoot { @apply static; }
+    .cg-table--stack-md tr { @apply border-b border-slate-200 py-2 dark:border-slate-700; }
+    .cg-table--stack-md td, .cg-table--stack-md tfoot th { @apply grid grid-cols-[minmax(6rem,40%)_1fr] gap-3 border-0 px-4 py-1.5 text-left; }
+    .cg-table--stack-md td[data-label]::before { content: attr(data-label); @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400; }
+    .cg-table--stack-md .cg-table__toggle-cell, .cg-table--stack-md .cg-table__handle-cell { @apply flex; }
+    .cg-table--stack-md .cg-table__detail-row.is-open, .cg-table--stack-md .cg-table__detail-row:target { @apply block; }
+    .cg-table--stack-md .cg-table__detail, .cg-table--stack-md .cg-table__group-header > th, .cg-table--stack-md .cg-table__empty { @apply block; }
+    .cg-table--stack-md .cg-table__summary-empty { @apply hidden; }
+    .cg-table-scroll:has(> .cg-table--stack-md) { @apply max-h-none; }
+}
+
+@container cg-table (max-width: 64rem) {
+    .cg-table--stack-lg { @apply block; }
+    .cg-table--stack-lg caption { @apply block w-full; }
+    .cg-table--stack-lg thead { @apply sr-only; }
+    .cg-table--stack-lg tbody, .cg-table--stack-lg tfoot, .cg-table--stack-lg tr { @apply block; }
+    .cg-table--stack-lg tfoot { @apply static; }
+    .cg-table--stack-lg tr { @apply border-b border-slate-200 py-2 dark:border-slate-700; }
+    .cg-table--stack-lg td, .cg-table--stack-lg tfoot th { @apply grid grid-cols-[minmax(6rem,40%)_1fr] gap-3 border-0 px-4 py-1.5 text-left; }
+    .cg-table--stack-lg td[data-label]::before { content: attr(data-label); @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400; }
+    .cg-table--stack-lg .cg-table__toggle-cell, .cg-table--stack-lg .cg-table__handle-cell { @apply flex; }
+    .cg-table--stack-lg .cg-table__detail-row.is-open, .cg-table--stack-lg .cg-table__detail-row:target { @apply block; }
+    .cg-table--stack-lg .cg-table__detail, .cg-table--stack-lg .cg-table__group-header > th, .cg-table--stack-lg .cg-table__empty { @apply block; }
+    .cg-table--stack-lg .cg-table__summary-empty { @apply hidden; }
+    .cg-table-scroll:has(> .cg-table--stack-lg) { @apply max-h-none; }
+}
+
+@container cg-table (max-width: 80rem) {
+    .cg-table--stack-xl { @apply block; }
+    .cg-table--stack-xl caption { @apply block w-full; }
+    .cg-table--stack-xl thead { @apply sr-only; }
+    .cg-table--stack-xl tbody, .cg-table--stack-xl tfoot, .cg-table--stack-xl tr { @apply block; }
+    .cg-table--stack-xl tfoot { @apply static; }
+    .cg-table--stack-xl tr { @apply border-b border-slate-200 py-2 dark:border-slate-700; }
+    .cg-table--stack-xl td, .cg-table--stack-xl tfoot th { @apply grid grid-cols-[minmax(6rem,40%)_1fr] gap-3 border-0 px-4 py-1.5 text-left; }
+    .cg-table--stack-xl td[data-label]::before { content: attr(data-label); @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400; }
+    .cg-table--stack-xl .cg-table__toggle-cell, .cg-table--stack-xl .cg-table__handle-cell { @apply flex; }
+    .cg-table--stack-xl .cg-table__detail-row.is-open, .cg-table--stack-xl .cg-table__detail-row:target { @apply block; }
+    .cg-table--stack-xl .cg-table__detail, .cg-table--stack-xl .cg-table__group-header > th, .cg-table--stack-xl .cg-table__empty { @apply block; }
+    .cg-table--stack-xl .cg-table__summary-empty { @apply hidden; }
+    .cg-table-scroll:has(> .cg-table--stack-xl) { @apply max-h-none; }
 }
 
 .cg-pagination {

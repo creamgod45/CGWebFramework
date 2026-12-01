@@ -1,5 +1,28 @@
 # Table：資料源、篩選、可切換與可摺疊欄位
 
+> 完整的使用者文件（含分組、彙總、類 Excel 公式、欄位群組、欄位子類別、轉置、cursor 分頁、拖曳排序、RWD）在 wiki：[進階 › Table 資料表](../../wiki/advanced/table.md)。本文件保留設計決策與內部結構。
+
+## 內部結構
+
+```text
+Table（設定、狀態、resolve）
+├── TableState            query string ⇄ 狀態值物件
+├── Source/TableSource    QuerySource / CollectionSource / PaginatorSource
+├── ColumnSet             單次 resolve 的欄位索引，解析公式參照與循環偵測
+├── Formula/Expression    類 Excel 公式：tokenizer → Pratt parser → AST 白名單求值
+├── Summaries/*           Sum / Average / Min / Max / Count / Formula
+├── Grouping/Group        分組
+├── TableResult           resolve() 的結果，與渲染無關
+└── TableLayout           TableResult → Blade 結構（表頭列、區段、彙總列、轉置、工具列）
+```
+
+設計原則：
+
+- **無共享可變狀態**：Column、Filter、Group 宣告後在渲染中只被讀取；每次 `resolve()` 建立新的資料源（clone 查詢）與 `ColumnSet`。同一個 Column 實例放進多張表、同一張表渲染多次都安全。
+- **資料與呈現分離**：`resolve()` 回傳 `TableResult`，匯出／API／測試不必經過 HTML。
+- **伺服器是狀態的權威**：所有互動都有 GET URL；JavaScript 只做即時化，遇到跨欄版面（`data-table-layout="complex"`）就導向新 URL 由伺服器重算。
+- **白名單**：排序、分組、篩選值、每頁筆數、公式函式都必須事先宣告。
+
 設計參考 Filament Tables：宣告欄位與篩選器，Table 負責從 query string 讀狀態、交給資料源執行、再渲染。和 Filament 不同的是，這裡沒有 Livewire：每一種狀態都是真實的 GET URL，可加入書籤、可分享，**無 JavaScript 也能搜尋、篩選、排序、分頁與切換欄位**。
 
 ## 完整範例

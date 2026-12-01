@@ -26,6 +26,14 @@ final class IconRegistry
             'viewBox' => '0 0 24 24',
             'paths' => ['m9 18 6-6-6-6'],
         ],
+        'copy' => [
+            'viewBox' => '0 0 24 24',
+            'paths' => ['M9 9h10v10H9z', 'M5 15V5h10'],
+        ],
+        'grip' => [
+            'viewBox' => '0 0 24 24',
+            'paths' => ['M9 6h.01', 'M15 6h.01', 'M9 12h.01', 'M15 12h.01', 'M9 18h.01', 'M15 18h.01'],
+        ],
         'search' => [
             'viewBox' => '0 0 24 24',
             'paths' => ['m21 21-4.35-4.35', 'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z'],

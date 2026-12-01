@@ -6,11 +6,15 @@ use App\Component\Component;
 use App\Component\Pagination\Pagination;
 use App\Component\Support\NodeCollection;
 use App\Component\Support\SafeUrl;
+use App\Component\Table\Contracts\TableColumnNode;
 use App\Component\Table\Filters\BaseFilter;
+use App\Component\Table\Grouping\Group;
+use App\Component\Table\Source\CollectionSource;
 use App\Component\Table\Source\QuerySource;
 use App\Component\Table\Source\TableSource;
+use App\Component\Table\Summaries\SummaryContext;
+use App\Support\Linker\LinkerAttributes;
 use Closure;
-use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,25 +22,29 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
 /**
  * 資料表。
  *
  * 只給 records(array) 時是純呈現表格；加上 searchable／sortable 欄位、filters()、
- * paginate() 後，Table 會從 query string 讀狀態，並交給資料源執行：
+ * paginate()、groups()、summarize() 後，Table 會從 query string 讀狀態並交給資料源執行：
  *
  *   Table::make([...])->query(Order::query())      // Eloquent，資料庫端處理
  *   Table::make([...])->records(DB::table('orders')) // Query Builder
  *   Table::make([...])->records($collection)         // 記憶體處理
  *   Table::make([...])->records($paginator)          // 已分頁，只負責呈現
  *
- * 所有狀態都有真實 GET URL，無 JavaScript 也能搜尋、篩選、排序、分頁與切換欄位。
+ * 生命週期：Table 是一般的值物件，沒有初始化環境、沒有全域狀態。可以在任何地方建立、
+ * 設定、resolve()、渲染任意次；每次 resolve() 都建立新的資料源與 ColumnSet，
+ * 所以同頁多張表、同一張表渲染兩次、共用同一組 Column 都不會互相影響。
+ * 用 queryStringIdentifier() 把每張表的 query string 分開，用 copy() 取得獨立副本。
  */
 class Table extends Component
 {
     public const FILTER_LAYOUTS = ['dropdown', 'inline'];
+
+    public const MAX_HEIGHTS = ['sm', 'md', 'lg', 'xl', 'screen'];
 
     protected string $view = 'cg-component::Table.TableView';
 
@@ -73,7 +81,7 @@ class Table extends Component
     /** @var list<int> */
     protected array $perPageOptions = [];
 
-    protected bool $simplePagination = false;
+    protected string $paginationMode = 'length';
 
     protected ?string $queryStringIdentifier = null;
 
@@ -89,9 +97,40 @@ class Table extends Component
 
     protected ?Request $request = null;
 
+    /** @var list<Group> */
+    protected array $groups = [];
+
+    protected ?string $defaultGroup = null;
+
+    protected bool $stickyHeader = false;
+
+    protected bool $stickyFooter = false;
+
+    protected ?string $maxHeight = null;
+
+    protected ?string $stackOn = null;
+
+    protected bool $transposed = false;
+
+    protected string|Closure|null $recordTitle = null;
+
+    protected bool $reorderableColumns = false;
+
+    /** @var array{column: string, method: string, extra: array<string, mixed>}|null */
+    protected ?array $recordReorder = null;
+
+    /** @var list<Closure> */
+    protected array $queryModifiers = [];
+
+    /** @var list<Closure> */
+    protected array $resolvedCallbacks = [];
+
+    /** @var array{page: string, all: string} */
+    protected array $summaryLabels = ['page' => '本頁小計', 'all' => '總計'];
+
     final protected function __construct(iterable $columns = [])
     {
-        $this->columns = new NodeCollection($this, Column::class, $columns);
+        $this->columns = new NodeCollection($this, TableColumnNode::class, $columns);
         $this->filters = new NodeCollection($this, BaseFilter::class);
     }
 
@@ -100,14 +139,36 @@ class Table extends Component
         return new static($columns);
     }
 
+    /** 深層複製：欄位、篩選器都是新的實例，修改副本不會影響原本的表格。 */
+    public function copy(): static
+    {
+        return clone $this;
+    }
+
+    public function __clone()
+    {
+        $this->columns = new NodeCollection($this, TableColumnNode::class, array_map(
+            static fn (TableColumnNode $node): TableColumnNode => clone $node,
+            $this->columns->all(),
+        ));
+        $this->filters = new NodeCollection($this, BaseFilter::class, array_map(
+            static fn (BaseFilter $filter): BaseFilter => clone $filter,
+            $this->filters->all(),
+        ));
+        $this->groups = array_map(static fn (Group $group): Group => clone $group, $this->groups);
+    }
+
+    // ── 欄位與資料 ─────────────────────────────────────────────────────────
+
+    /** @param iterable<TableColumnNode|Closure> $columns Column 或 ColumnGroup */
     public function columns(iterable $columns): static
     {
-        $this->columns = new NodeCollection($this, Column::class, $columns);
+        $this->columns = new NodeCollection($this, TableColumnNode::class, $columns);
 
         return $this;
     }
 
-    public function pushColumn(Column $column): static
+    public function pushColumn(TableColumnNode $column): static
     {
         $this->columns->add($column);
 
@@ -115,7 +176,7 @@ class Table extends Component
     }
 
     /**
-     * 資料來源：array、Collection、LazyCollection、任何 iterable、Paginator、
+     * 資料來源：array、Collection、LazyCollection、任何 iterable、Paginator、CursorPaginator、
      * Eloquent／Query Builder、Relation，或回傳上述任一者的 Closure（收到 Table）。
      */
     public function records(mixed $records): static
@@ -145,178 +206,37 @@ class Table extends Component
         return $this->records($model::query());
     }
 
-    /** @param  iterable<BaseFilter|Closure>  $filters */
-    public function filters(iterable $filters): static
-    {
-        $this->filters = new NodeCollection($this, BaseFilter::class, $filters);
-
-        return $this;
-    }
-
-    public function filtersLayout(string $layout): static
-    {
-        if (! in_array($layout, self::FILTER_LAYOUTS, true)) {
-            throw new InvalidArgumentException('Table filtersLayout 只接受 dropdown 或 inline。');
-        }
-
-        $this->filtersLayout = $layout;
-
-        return $this;
-    }
-
-    public function defaultSort(string $column, string $direction = 'asc'): static
-    {
-        if (! in_array($direction, Column::SORT_DIRECTIONS, true)) {
-            throw new InvalidArgumentException('Table defaultSort direction 只接受 asc 或 desc。');
-        }
-
-        $this->defaultSortColumn = $column;
-        $this->defaultSortDirection = $direction;
-
-        return $this;
-    }
-
-    /** @param  array<array-key, mixed>  $options  使用者可選的每頁筆數（整數）；空陣列＝不提供選擇 */
-    public function paginate(int $perPage = 15, array $options = []): static
-    {
-        foreach ([$perPage, ...$options] as $value) {
-            if (! is_int($value) || $value < 1 || $value > 500) {
-                throw new InvalidArgumentException('Table 每頁筆數必須介於 1 到 500。');
-            }
-        }
-
-        $this->perPage = $perPage;
-        $this->perPageOptions = array_values(array_unique($options));
-
-        if ($this->perPageOptions !== [] && ! in_array($perPage, $this->perPageOptions, true)) {
-            throw new InvalidArgumentException('Table paginate 預設筆數必須包含在 options 中。');
-        }
-
-        return $this;
-    }
-
-    public function simplePagination(bool $condition = true): static
-    {
-        $this->simplePagination = $condition;
-
-        return $this;
-    }
-
-    /** 同頁有多個 Table 時，用它把 query string 分開：orders[search]、orders_page。 */
-    public function queryStringIdentifier(?string $identifier): static
-    {
-        if ($identifier !== null && ! preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $identifier)) {
-            throw new InvalidArgumentException("Table queryStringIdentifier 不合法 [{$identifier}]。");
-        }
-
-        $this->queryStringIdentifier = $identifier;
-
-        return $this;
-    }
-
-    /**
-     * 直接指定狀態而不讀 request（測試、renderBlade 片段或伺服器端重新導向時使用）。
-     *
-     * @param  TableState|array<string, mixed>|Closure|null  $state
-     */
-    public function state(TableState|array|Closure|null $state): static
-    {
-        $this->state = is_array($state) ? TableState::fromArray($state) : $state;
-
-        return $this;
-    }
-
-    public function request(?Request $request): static
-    {
-        $this->request = $request;
-
-        return $this;
-    }
-
-    /**
-     * 每列可展開的自訂內容；收合欄位（Column::collapsible()）會排在它前面。
-     *
-     * @param  (Closure(mixed $record, static $table): (string|Htmlable|null))|null  $content
-     */
-    public function detail(?Closure $content, string $label = '詳細資料'): static
-    {
-        $this->detail = $content;
-        $this->detailLabel = $label;
-
-        return $this;
-    }
-
-    public function searchPlaceholder(string $placeholder): static
-    {
-        $this->searchPlaceholder = $placeholder;
-
-        return $this;
-    }
-
-    /** Eloquent 資料源預設會 eager load 點號欄位用到的關聯。 */
-    public function eagerLoadRelations(bool $condition = true): static
-    {
-        $this->eagerLoadRelations = $condition;
-
-        return $this;
-    }
-
-    public function getState(): TableState
-    {
-        $state = $this->evaluate($this->state);
-
-        if ($state instanceof TableState) {
-            return $state;
-        }
-
-        return TableState::fromRequest($this->currentRequest(), $this->queryStringIdentifier);
-    }
-
-    public function getPageName(): string
-    {
-        return $this->queryStringIdentifier === null ? 'page' : $this->queryStringIdentifier.'_page';
-    }
-
-    /** 表格參數的 input name：paramName('filters', 'status') → filters[status] 或 orders[filters][status]。 */
-    public function paramName(string ...$segments): string
-    {
-        $name = $this->queryStringIdentifier ?? array_shift($segments);
-
-        foreach ($segments as $segment) {
-            $name .= '['.$segment.']';
-        }
-
-        return $name;
-    }
-
-    /** 以指定狀態產生目前頁面的 URL；保留其他 query 參數（例如同頁另一張表）。 */
-    public function urlFor(TableState $state, bool $keepPage = false): string
-    {
-        $query = $this->foreignQuery($keepPage ? [] : [$this->getPageName()]);
-        $tableQuery = $state->toQuery();
-
-        if ($tableQuery !== []) {
-            $query = $this->queryStringIdentifier === null
-                ? array_merge($query, $tableQuery)
-                : array_merge($query, [$this->queryStringIdentifier => $tableQuery]);
-        }
-
-        $url = $this->currentRequest()->url();
-        $url = $query === [] ? $url : $url.'?'.Arr::query($query);
-
-        if (! SafeUrl::http($url)) {
-            throw new InvalidArgumentException('Table 產生了不安全的 URL。');
-        }
-
-        return $url;
-    }
-
     public function rowKey(string|Closure|null $key): static
     {
         $this->rowKey = $key;
 
         return $this;
     }
+
+    // ── 生命週期掛勾 ───────────────────────────────────────────────────────
+
+    /**
+     * 在搜尋、篩選、排序之前修改查詢。查詢資料源收到 Builder，記憶體資料源收到 Collection
+     * （回傳新的 iterable 會取代原資料）。可呼叫多次，依序執行。
+     *
+     * @param  Closure(mixed $query, TableState $state, static $table): mixed  $callback
+     */
+    public function modifyQueryUsing(Closure $callback): static
+    {
+        $this->queryModifiers[] = $callback;
+
+        return $this;
+    }
+
+    /** @param  Closure(TableResult $result, static $table): void  $callback  resolve() 完成後執行，例如記錄或預載資料 */
+    public function afterResolve(Closure $callback): static
+    {
+        $this->resolvedCallbacks[] = $callback;
+
+        return $this;
+    }
+
+    // ── 呈現 ───────────────────────────────────────────────────────────────
 
     public function caption(string|Htmlable|Closure|null $caption): static
     {
@@ -364,6 +284,351 @@ class Table extends Component
         return $this;
     }
 
+    /** 捲動時固定表頭。搭配 maxHeight() 讓表格在自己的容器內捲動。 */
+    public function stickyHeader(bool $condition = true): static
+    {
+        $this->stickyHeader = $condition;
+
+        return $this;
+    }
+
+    /** 捲動時固定 tfoot（彙總列）。 */
+    public function stickyFooter(bool $condition = true): static
+    {
+        $this->stickyFooter = $condition;
+
+        return $this;
+    }
+
+    public function maxHeight(?string $height): static
+    {
+        if ($height !== null && ! in_array($height, self::MAX_HEIGHTS, true)) {
+            throw new InvalidArgumentException('Table maxHeight 只接受 '.implode('、', self::MAX_HEIGHTS).' 或 null。');
+        }
+
+        $this->maxHeight = $height;
+
+        return $this;
+    }
+
+    /**
+     * 容器寬度小於斷點時，每筆資料改成「標籤：值」的卡片堆疊。
+     * 使用 container query，表格放在窄側欄也會正確堆疊，不需要 JavaScript。
+     */
+    public function stackOn(?string $breakpoint = 'md'): static
+    {
+        if ($breakpoint !== null && ! in_array($breakpoint, Column::BREAKPOINTS, true)) {
+            throw new InvalidArgumentException('Table stackOn 只接受 sm、md、lg、xl 或 null。');
+        }
+
+        $this->stackOn = $breakpoint;
+
+        return $this;
+    }
+
+    /**
+     * 轉置輸出方向：欄位變成列、紀錄變成欄（適合規格比較表）。
+     * 不支援 groups()、detail()、reorderable()；collapsible 欄位會當成一般列輸出。
+     */
+    public function transpose(bool $condition = true): static
+    {
+        $this->transposed = $condition;
+
+        return $this;
+    }
+
+    /** @param string|Closure(mixed $record): string|null $title 轉置時每一欄的標題；字串為欄位 key */
+    public function recordTitle(string|Closure|null $title): static
+    {
+        $this->recordTitle = $title;
+
+        return $this;
+    }
+
+    /**
+     * 每列可展開的自訂內容；收合欄位（Column::collapsible()）會排在它前面。
+     *
+     * @param  (Closure(mixed $record, static $table): (string|Htmlable|null))|null  $content
+     */
+    public function detail(?Closure $content, string $label = '詳細資料'): static
+    {
+        $this->detail = $content;
+        $this->detailLabel = $label;
+
+        return $this;
+    }
+
+    /** @param array{page?: string, all?: string} $labels */
+    public function summaryLabels(array $labels): static
+    {
+        $this->summaryLabels = array_merge($this->summaryLabels, array_intersect_key($labels, $this->summaryLabels));
+
+        return $this;
+    }
+
+    // ── 查詢狀態 ───────────────────────────────────────────────────────────
+
+    /** @param  iterable<BaseFilter|Closure>  $filters */
+    public function filters(iterable $filters): static
+    {
+        $this->filters = new NodeCollection($this, BaseFilter::class, $filters);
+
+        return $this;
+    }
+
+    public function filtersLayout(string $layout): static
+    {
+        if (! in_array($layout, self::FILTER_LAYOUTS, true)) {
+            throw new InvalidArgumentException('Table filtersLayout 只接受 dropdown 或 inline。');
+        }
+
+        $this->filtersLayout = $layout;
+
+        return $this;
+    }
+
+    public function searchPlaceholder(string $placeholder): static
+    {
+        $this->searchPlaceholder = $placeholder;
+
+        return $this;
+    }
+
+    public function defaultSort(string $column, string $direction = 'asc'): static
+    {
+        if (! in_array($direction, Column::SORT_DIRECTIONS, true)) {
+            throw new InvalidArgumentException('Table defaultSort direction 只接受 asc 或 desc。');
+        }
+
+        $this->defaultSortColumn = $column;
+        $this->defaultSortDirection = $direction;
+
+        return $this;
+    }
+
+    /** @param array<array-key, mixed> $groups 可供選擇的 Group；不會自動套用，需 defaultGroup() 或使用者選擇 */
+    public function groups(array $groups): static
+    {
+        foreach ($groups as $group) {
+            if (! $group instanceof Group) {
+                throw new InvalidArgumentException('Table groups 只接受 Group。');
+            }
+        }
+
+        $this->groups = array_values($groups);
+
+        return $this;
+    }
+
+    /** 直接依某欄分組；等同 groups([$group])->defaultGroup(...)。 */
+    public function groupBy(Group|string $group): static
+    {
+        $group = is_string($group) ? Group::make($group) : $group;
+        $this->groups = [$group, ...array_filter($this->groups, static fn (Group $g): bool => $g->getName() !== $group->getName())];
+        $this->defaultGroup = $group->getName();
+
+        return $this;
+    }
+
+    public function defaultGroup(?string $group): static
+    {
+        $this->defaultGroup = $group;
+
+        return $this;
+    }
+
+    /**
+     * 啟用分頁並定義每頁筆數。
+     *
+     * @param  array<array-key, mixed>  $options  使用者可選的每頁筆數（整數）；空陣列＝不提供選擇
+     */
+    public function paginate(int $perPage = 15, array $options = []): static
+    {
+        $this->perPage = $this->assertPerPage($perPage);
+        $this->perPageOptions($options);
+
+        return $this;
+    }
+
+    /** @param array<array-key, mixed> $options */
+    public function perPageOptions(array $options): static
+    {
+        $options = array_values(array_unique(array_map($this->assertPerPage(...), $options)));
+
+        if ($options !== [] && $this->perPage !== null && ! in_array($this->perPage, $options, true)) {
+            throw new InvalidArgumentException('Table paginate 預設筆數必須包含在 options 中。');
+        }
+
+        $this->perPageOptions = $options;
+
+        return $this;
+    }
+
+    /** length（COUNT 總數）、simple（LIMIT/OFFSET 不計數）、cursor（游標，不計數也不 OFFSET）。 */
+    public function paginationMode(string $mode): static
+    {
+        if (! in_array($mode, TableSource::PAGINATION_MODES, true)) {
+            throw new InvalidArgumentException('Table paginationMode 只接受 length、simple 或 cursor。');
+        }
+
+        $this->paginationMode = $mode;
+
+        return $this;
+    }
+
+    /** 傳統 LIMIT/OFFSET，但不執行 COUNT 查詢。 */
+    public function simplePagination(bool $condition = true): static
+    {
+        return $this->paginationMode($condition ? 'simple' : 'length');
+    }
+
+    /** 游標分頁：以排序欄位的值定位，大資料表不需要 OFFSET 掃描也不計算總數。 */
+    public function cursorPagination(bool $condition = true): static
+    {
+        return $this->paginationMode($condition ? 'cursor' : 'length');
+    }
+
+    /** 同頁有多個 Table 時，用它把 query string 分開：orders[search]、orders_page。 */
+    public function queryStringIdentifier(?string $identifier): static
+    {
+        if ($identifier !== null && ! preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $identifier)) {
+            throw new InvalidArgumentException("Table queryStringIdentifier 不合法 [{$identifier}]。");
+        }
+
+        $this->queryStringIdentifier = $identifier;
+
+        return $this;
+    }
+
+    /**
+     * 直接指定狀態而不讀 request（測試、renderBlade 片段或伺服器端重新導向時使用）。
+     *
+     * @param  TableState|array<string, mixed>|Closure|null  $state
+     */
+    public function state(TableState|array|Closure|null $state): static
+    {
+        $this->state = is_array($state) ? TableState::fromArray($state) : $state;
+
+        return $this;
+    }
+
+    public function request(?Request $request): static
+    {
+        $this->request = $request;
+
+        return $this;
+    }
+
+    /** Eloquent 資料源預設會 eager load 點號欄位用到的關聯。 */
+    public function eagerLoadRelations(bool $condition = true): static
+    {
+        $this->eagerLoadRelations = $condition;
+
+        return $this;
+    }
+
+    // ── 互動 ───────────────────────────────────────────────────────────────
+
+    /** 讓使用者拖曳表頭調整欄位順序（ColumnGroup 內只能在群組內移動）；順序寫進 URL。 */
+    public function reorderableColumns(bool $condition = true): static
+    {
+        $this->reorderableColumns = $condition;
+
+        return $this;
+    }
+
+    /**
+     * 讓使用者拖曳列重新排序，放開時呼叫 Linker 方法，參數：
+     * {order: [rowKey, ...], offset: 本頁第一筆的位置, column: 排序欄位, ...extra}。
+     * 伺服器端可直接用 Table::persistOrder() 寫回。表格需放在該 Linker 的掛載點內。
+     *
+     * 啟用後預設依 $column 升冪排序；使用者改以其他欄位排序時會暫停拖曳。
+     */
+    public function reorderable(string $column, string $linkerMethod, array $extra = []): static
+    {
+        if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column)) {
+            throw new InvalidArgumentException("Table reorderable column 不合法 [{$column}]。");
+        }
+
+        LinkerAttributes::bindingValue([['call' => $linkerMethod, 'extra' => $extra]]);
+        $this->recordReorder = ['column' => $column, 'method' => $linkerMethod, 'extra' => $extra];
+        $this->defaultSortColumn ??= $column;
+
+        return $this;
+    }
+
+    /**
+     * 把拖曳後的順序寫回資料庫。只會更新 $query 範圍內、且在 $keys 中的紀錄，
+     * 竄改的 key 不會影響其他資料。
+     *
+     * @param  array<array-key, mixed>  $keys  拖曳後的 row key 順序（來自使用者，會先過濾型別）
+     */
+    public static function persistOrder(EloquentBuilder|Relation|QueryBuilder $query, array $keys, string $column = 'sort', int $offset = 0, ?string $keyName = null): int
+    {
+        if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $column)) {
+            throw new InvalidArgumentException("persistOrder column 不合法 [{$column}]。");
+        }
+
+        $keyName ??= $query instanceof QueryBuilder ? 'id' : $query->getModel()->getKeyName();
+        $keys = array_values(array_filter($keys, static fn (mixed $key): bool => is_int($key) || (is_string($key) && $key !== '')));
+        $updated = 0;
+
+        $query->getConnection()->transaction(function () use ($query, $keys, $column, $offset, $keyName, &$updated): void {
+            foreach ($keys as $position => $key) {
+                $base = clone ($query instanceof QueryBuilder ? $query : $query->toBase());
+                $updated += $base->where($keyName, $key)->update([$column => $offset + $position + 1]);
+            }
+        });
+
+        return $updated;
+    }
+
+    // ── 狀態與 URL ─────────────────────────────────────────────────────────
+
+    public function getState(): TableState
+    {
+        $state = $this->evaluate($this->state);
+
+        if ($state instanceof TableState) {
+            return $state;
+        }
+
+        return TableState::fromRequest($this->currentRequest(), $this->queryStringIdentifier);
+    }
+
+    public function getPageName(): string
+    {
+        $base = $this->paginationMode === 'cursor' ? 'cursor' : 'page';
+
+        return $this->queryStringIdentifier === null ? $base : $this->queryStringIdentifier.'_'.$base;
+    }
+
+    /** 表格參數的 input name：paramName('filters', 'status') → filters[status] 或 orders[filters][status]。 */
+    public function paramName(string ...$segments): string
+    {
+        $name = $this->queryStringIdentifier ?? array_shift($segments);
+
+        foreach ($segments as $segment) {
+            $name .= '['.$segment.']';
+        }
+
+        return $name;
+    }
+
+    /** 以指定狀態產生目前頁面的 URL；保留其他 query 參數（例如同頁另一張表）。 */
+    public function urlFor(TableState $state, bool $keepPage = false): string
+    {
+        $query = array_merge($this->foreignQuery($keepPage ? [] : [$this->getPageName()]), $this->wrapTableQuery($state->toQuery()));
+        $url = $this->currentRequest()->url();
+        $url = $query === [] ? $url : $url.'?'.Arr::query($query);
+
+        if (! SafeUrl::http($url)) {
+            throw new InvalidArgumentException('Table 產生了不安全的 URL。');
+        }
+
+        return $url;
+    }
+
     /**
      * 外部提供的 Pagination；Table 自行分頁時可傳 Closure 客製：
      * fn (Paginator $paginator, Table $table) => Pagination::make($paginator)->renderPagesWith(...)
@@ -375,33 +640,48 @@ class Table extends Component
         return $this;
     }
 
-    protected function viewData(): array
+    // ── 解析 ───────────────────────────────────────────────────────────────
+
+    /**
+     * 執行查詢並回傳與渲染無關的結果。每次呼叫都會重新查詢。
+     */
+    public function resolve(): TableResult
     {
         $state = $this->getState();
 
-        /** @var list<Column> $allColumns */
-        $allColumns = array_values(array_filter(
-            $this->columns->all(),
-            static fn (Column $column): bool => $column->isVisible(),
-        ));
+        /** @var list<TableColumnNode> $nodes */
+        $nodes = array_values(array_filter($this->columns->all(), static fn (TableColumnNode $node): bool => $node->isVisible()));
+        $allColumns = array_merge(...array_map(static fn (TableColumnNode $node): array => $node->leafColumns(), $nodes ?: []));
+        $allColumns = $allColumns ?: [];
+        $columnSet = new ColumnSet($allColumns);
         $shown = $this->shownToggleableColumns($allColumns, $state);
-        $active = array_values(array_filter(
-            $allColumns,
-            static fn (Column $column): bool => ! $column->isToggleable() || in_array($column->key(), $shown, true),
-        ));
-        $tableColumns = array_values(array_filter($active, static fn (Column $column): bool => ! $column->isCollapsible()));
-        $detailColumns = array_values(array_filter($active, static fn (Column $column): bool => $column->isCollapsible()));
+        $tree = $this->orderTree($nodes, $state, $shown);
+        $active = array_merge([], ...array_map(fn (TableColumnNode $node): array => $this->activeLeaves($node, $shown, $state), $tree));
+        $tableColumns = $this->transposed ? $active : array_values(array_filter($active, static fn (Column $column): bool => ! $column->isCollapsible()));
+        $detailColumns = $this->transposed ? [] : array_values(array_filter($active, static fn (Column $column): bool => $column->isCollapsible()));
 
         if ($tableColumns === []) {
             throw new InvalidArgumentException('Table 至少需要一個可見的 Column。');
         }
 
-        $records = $this->evaluate($this->records);
-        $source = TableSource::from($records);
-        /** @var list<BaseFilter> $filters */
+        $source = TableSource::from($this->evaluate($this->records));
         $filters = array_values(array_filter($this->filters->all(), static fn (BaseFilter $filter): bool => $filter->isVisible()));
-        $filtersSubmitted = $state->filters !== [];
         $filterValues = [];
+        $group = $this->resolveGroup($state);
+
+        if ($this->transposed && ($group !== null || $this->detail !== null || $this->recordReorder !== null)) {
+            throw new InvalidArgumentException('轉置表格不支援 groups()、detail() 與 reorderable()。');
+        }
+
+        foreach ($this->queryModifiers as $modifier) {
+            $source->modify(fn (mixed $query): mixed => $modifier($query, $state, $this));
+        }
+
+        if ($source instanceof QuerySource) {
+            $source->applyRelationAggregates($allColumns);
+        }
+
+        $filtersSubmitted = $state->filters !== [];
 
         foreach ($filters as $filter) {
             $value = $filter->parse($filtersSubmitted ? $state->filter($filter->name()) : $filter->getDefault());
@@ -415,82 +695,171 @@ class Table extends Component
         $searchColumns = array_values(array_filter($allColumns, static fn (Column $column): bool => $column->isSearchable()));
 
         if ($state->search !== null && $searchColumns !== []) {
-            $source->search($searchColumns, $state->search);
+            $source->search($searchColumns, $state->search, $columnSet);
         }
 
         [$sortColumn, $sortDirection] = $this->resolveSort($allColumns, $state);
 
         if ($sortColumn !== null) {
-            $column = $this->findColumn($allColumns, $sortColumn);
-            $source->sort($column !== null && $column->isManagedSortable() ? $column : $sortColumn, $sortDirection);
+            $column = $columnSet->get($sortColumn);
+            $source->sort($column !== null && $column->isManagedSortable() ? $column : $sortColumn, $sortDirection, $columnSet);
+        }
+
+        // 分組排序最後套用：資料源會把它放到最前面，使用者排序成為組內排序。
+        if ($group !== null && $group->getOrderDirection() !== null) {
+            $source->sort($group->getAttribute(), $group->getOrderDirection(), $columnSet);
         }
 
         if ($source instanceof QuerySource && $this->eagerLoadRelations) {
-            $source->eagerLoad(array_map(static fn (Column $column): string => (string) $column->key(), $active));
+            $source->eagerLoad(array_map(static fn (Column $column): string => (string) $column->key(), $allColumns));
         }
 
         $perPage = $this->resolvePerPage($state);
+        $allRows = null;
+
+        if ($source instanceof CollectionSource && $this->hasSummaries($tableColumns, 'all')) {
+            $allRows = $this->rowsFrom($source->get(), null);
+        }
+
         $paginator = $source->paginator()
-            ?? ($perPage === null ? null : $source->paginate($perPage, $this->getPageName(), $this->simplePagination));
-        $rowsSource = $paginator ?? $source->get();
+            ?? ($perPage === null ? null : $source->paginate($perPage, $this->getPageName(), $this->paginationMode));
 
         if ($paginator !== null && $source->isManaged()) {
             $paginator->appends($this->paginationQuery($state));
         }
 
-        $tableId = $this->tableId();
-        $hasDetail = $detailColumns !== [] || $this->detail !== null;
-        $columns = array_map(fn (Column $column): array => $column->headingData($this->sortContext($column, $sortColumn, $sortDirection, $state)), $tableColumns);
-        $rows = [];
-        $seen = [];
+        $rows = $this->rowsFrom($paginator ?? $source->get(), $group);
+        $groups = [];
 
-        foreach ($rowsSource as $index => $record) {
-            $rowKey = $this->resolveRowKey($record, $index);
-            $identity = get_debug_type($rowKey).':'.(string) $rowKey;
-
-            if (isset($seen[$identity])) {
-                throw new InvalidArgumentException("Table 有重複 row key [{$rowKey}]。");
+        foreach ($rows as $row) {
+            if ($row['group'] === null) {
+                continue;
             }
 
-            $seen[$identity] = true;
-            $rowIndex = count($rows);
-            $cells = [];
-
-            foreach ($tableColumns as $columnIndex => $column) {
-                $cells[] = [
-                    'key' => $column->key(),
-                    'align' => $columns[$columnIndex]['align'],
-                    'wrap' => $columns[$columnIndex]['wrap'],
-                    'html' => $column->resolveCell($record, $rowKey, $rowIndex),
-                ];
-            }
-
-            $rows[] = [
-                'key' => $rowKey,
-                'record' => $record,
-                'cells' => $cells,
-                'detailId' => $hasDetail ? $tableId.'-detail-'.$rowIndex : null,
-                'detail' => $hasDetail ? $this->detailData($detailColumns, $record, $rowKey, $rowIndex) : null,
-            ];
+            $groups[$row['group']] ??= ['title' => $group->getTitle($row['group'], $row['record']), 'count' => 0];
+            $groups[$row['group']]['count']++;
         }
 
-        return [
-            'tableId' => $tableId,
-            'columns' => $columns,
-            'rows' => $rows,
-            'caption' => $this->evaluate($this->caption),
-            'accessibleLabel' => $this->accessibleLabel,
-            'emptyState' => $this->evaluate($this->emptyState),
-            'striped' => $this->striped,
-            'hoverable' => $this->hoverable,
-            'compact' => $this->compact,
-            'pagination' => $this->resolvePagination($paginator),
-            'hasDetail' => $hasDetail,
-            'detailLabel' => $this->detailLabel,
-            'colspan' => count($columns) + ($hasDetail ? 1 : 0),
-            'toolbar' => $this->toolbarData($state, $allColumns, $shown, $filters, $filterValues, $searchColumns !== [], $perPage),
-        ];
+        $summaries = [];
+
+        foreach (['page', 'all'] as $scope) {
+            $scopeRows = $scope === 'all' ? ($allRows ?? ($paginator === null ? $rows : null)) : $rows;
+            $query = $scope === 'all' && $source instanceof QuerySource ? $source : null;
+            $summaries[$scope] = $this->computeSummaries($tableColumns, $columnSet, $scope, $scopeRows ?? $rows, $query, $source->isManaged() || $scope === 'page');
+        }
+
+        $groupSummaries = [];
+
+        if ($group !== null && $group->hasSummaries()) {
+            foreach (array_keys($groups) as $key) {
+                $groupRows = array_values(array_filter($rows, static fn (array $row): bool => $row['group'] === (string) $key));
+                $groupSummaries[$key] = $this->computeSummaries($tableColumns, $columnSet, null, $groupRows, null, true);
+            }
+        }
+
+        $result = new TableResult(
+            state: $state,
+            tree: $tree,
+            allColumns: $allColumns,
+            tableColumns: $tableColumns,
+            detailColumns: $detailColumns,
+            shownToggleable: $shown,
+            columnSet: $columnSet,
+            filters: $filters,
+            filterValues: $filterValues,
+            searchable: $searchColumns !== [],
+            rows: $rows,
+            paginator: $paginator,
+            perPage: $perPage,
+            sortColumn: $sortColumn,
+            sortDirection: $sortDirection,
+            group: $group,
+            groups: $groups,
+            summaries: $summaries,
+            groupSummaries: $groupSummaries,
+            managed: $source->isManaged(),
+        );
+
+        foreach ($this->resolvedCallbacks as $callback) {
+            $callback($result, $this);
+        }
+
+        return $result;
     }
+
+    /** @return list<mixed> 目前狀態下這一頁的紀錄 */
+    public function getRecords(): array
+    {
+        return $this->resolve()->records();
+    }
+
+    // ── 給 TableLayout 的唯讀設定 ─────────────────────────────────────────
+
+    /** @internal */
+    public function config(string $name): mixed
+    {
+        return match ($name) {
+            'caption' => $this->evaluate($this->caption),
+            'emptyState' => $this->evaluate($this->emptyState),
+            'pagination' => $this->pagination,
+            default => property_exists($this, $name) && ! in_array($name, ['records', 'columns', 'filters', 'state', 'request'], true)
+                ? $this->{$name}
+                : throw new InvalidArgumentException("Table 沒有設定 [{$name}]。"),
+        };
+    }
+
+    /** @internal */
+    public function currentRequest(): Request
+    {
+        return $this->request ?? app('request');
+    }
+
+    /** @internal */
+    public function tableId(): string
+    {
+        $seed = $this->queryStringIdentifier ?? $this->nodeKey ?? 'instance-'.spl_object_id($this);
+
+        return 'cg-table-'.substr(hash('xxh128', $seed), 0, 10);
+    }
+
+    /**
+     * 目前 request 中不屬於這張表的 query 參數。
+     *
+     * @internal
+     *
+     * @param  list<string>  $without
+     * @return array<string, mixed>
+     */
+    public function foreignQuery(array $without = []): array
+    {
+        $own = $this->queryStringIdentifier === null
+            ? ['search', 'sort', 'direction', 'filters', 'per_page', 'columns', 'order', 'group']
+            : [$this->queryStringIdentifier];
+
+        return Arr::except($this->currentRequest()->query(), array_merge($own, $without));
+    }
+
+    /**
+     * @internal
+     *
+     * @param  array<string, mixed>  $tableQuery
+     * @return array<string, mixed>
+     */
+    public function wrapTableQuery(array $tableQuery): array
+    {
+        if ($tableQuery === []) {
+            return [];
+        }
+
+        return $this->queryStringIdentifier === null ? $tableQuery : [$this->queryStringIdentifier => $tableQuery];
+    }
+
+    protected function viewData(): array
+    {
+        return (new TableLayout($this, $this->resolve()))->build();
+    }
+
+    // ── 內部 ───────────────────────────────────────────────────────────────
 
     /**
      * @param  list<Column>  $columns
@@ -512,6 +881,58 @@ class Table extends Component
     }
 
     /**
+     * 依使用者順序排列頂層節點與群組內的欄位；沒出現在順序中的保持宣告順序並排在後面。
+     *
+     * @param  list<TableColumnNode>  $nodes
+     * @param  list<string>  $shown
+     * @return list<TableColumnNode>
+     */
+    private function orderTree(array $nodes, TableState $state, array $shown): array
+    {
+        $nodes = array_values(array_filter($nodes, fn (TableColumnNode $node): bool => $this->activeLeaves($node, $shown, $state) !== []));
+
+        if ($state->order === null) {
+            return $nodes;
+        }
+
+        $position = array_flip($state->order);
+        $weight = static fn (TableColumnNode $node, int $index): int => $position[(string) $node->key()]
+            ?? min(array_map(static fn (Column $leaf): int => $position[(string) $leaf->key()] ?? PHP_INT_MAX - 1000 + $index, $node->leafColumns()) ?: [PHP_INT_MAX - 1000 + $index]);
+        $indexed = [];
+
+        foreach ($nodes as $index => $node) {
+            $indexed[] = [$weight($node, $index), $index, $node];
+        }
+
+        usort($indexed, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
+        return array_map(static fn (array $item): TableColumnNode => $item[2], $indexed);
+    }
+
+    /**
+     * @internal
+     *
+     * @param  list<string>  $shown
+     * @return list<Column>
+     */
+    public function activeLeaves(TableColumnNode $node, array $shown, TableState $state): array
+    {
+        $leaves = array_values(array_filter(
+            $node->leafColumns(),
+            static fn (Column $column): bool => ! $column->isToggleable() || in_array($column->key(), $shown, true),
+        ));
+
+        if ($node instanceof ColumnGroup && $state->order !== null) {
+            $position = array_flip($state->order);
+            $indexed = array_map(static fn (Column $c, int $i): array => [$position[(string) $c->key()] ?? PHP_INT_MAX - 1000 + $i, $i, $c], $leaves, array_keys($leaves));
+            usort($indexed, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+            $leaves = array_map(static fn (array $item): Column => $item[2], $indexed);
+        }
+
+        return $leaves;
+    }
+
+    /**
      * 只接受宣告為受管排序的欄位，避免使用者以 query string 對任意欄位排序。
      *
      * @param  list<Column>  $columns
@@ -520,26 +941,34 @@ class Table extends Component
     private function resolveSort(array $columns, TableState $state): array
     {
         if ($state->sortColumn !== null) {
-            $column = $this->findColumn($columns, $state->sortColumn);
-
-            if ($column !== null && $column->isManagedSortable()) {
-                return [$state->sortColumn, $state->sortDirection ?? 'asc'];
+            foreach ($columns as $column) {
+                if ($column->key() === $state->sortColumn && $column->isManagedSortable()) {
+                    return [$state->sortColumn, $state->sortDirection ?? 'asc'];
+                }
             }
         }
 
         return [$this->defaultSortColumn, $this->defaultSortDirection];
     }
 
-    /** @param  list<Column>  $columns */
-    private function findColumn(array $columns, string $key): ?Column
+    private function resolveGroup(TableState $state): ?Group
     {
-        foreach ($columns as $column) {
-            if ($column->key() === $key) {
-                return $column;
+        $name = $state->group ?? $this->defaultGroup;
+
+        if ($name === null || $name === TableState::NO_GROUP) {
+            return null;
+        }
+
+        foreach ($this->groups as $group) {
+            if ($group->getName() === $name) {
+                return $group;
             }
         }
 
-        return null;
+        // query string 帶了未宣告的分組：退回預設，而不是信任使用者輸入。
+        return $state->group !== null && $this->defaultGroup !== null && $state->group !== $this->defaultGroup
+            ? $this->resolveGroup($state->with(['group' => null]))
+            : null;
     }
 
     private function resolvePerPage(TableState $state): ?int
@@ -553,237 +982,89 @@ class Table extends Component
             : $this->perPage;
     }
 
-    /** @return array<string, mixed> */
-    private function sortContext(Column $column, ?string $sortColumn, string $sortDirection, TableState $state): array
+    private function assertPerPage(mixed $value): int
     {
-        if (! $column->isManagedSortable()) {
-            return [];
+        if (! is_int($value) || $value < 1 || $value > 500) {
+            throw new InvalidArgumentException('Table 每頁筆數必須介於 1 到 500。');
         }
 
-        $current = $sortColumn === $column->key() ? $sortDirection : null;
-        // 排序循環：未排序 → 升冪 → 降冪 → 回到預設。
-        $next = match ($current) {
-            null => 'asc',
-            'asc' => 'desc',
-            default => null,
-        };
+        return $value;
+    }
 
-        return [
-            'sortDirection' => $current,
-            'nextDirection' => $next ?? 'asc',
-            'sortUrl' => $this->urlFor($state->with([
-                'sortColumn' => $next === null ? null : $column->key(),
-                'sortDirection' => $next,
-            ])),
-        ];
+    /**
+     * @param  iterable<int|string, mixed>  $records
+     * @return list<array{record: mixed, key: int|string, index: int, group: string|null}>
+     */
+    private function rowsFrom(iterable $records, ?Group $group): array
+    {
+        $rows = [];
+        $seen = [];
+
+        foreach ($records as $index => $record) {
+            $key = $this->resolveRowKey($record, $index);
+            $identity = get_debug_type($key).':'.(string) $key;
+
+            if (isset($seen[$identity])) {
+                throw new InvalidArgumentException("Table 有重複 row key [{$key}]。");
+            }
+
+            $seen[$identity] = true;
+            $rows[] = ['record' => $record, 'key' => $key, 'index' => count($rows), 'group' => $group?->getKey($record)];
+        }
+
+        return $rows;
+    }
+
+    /** @param list<Column> $columns */
+    private function hasSummaries(array $columns, string $scope): bool
+    {
+        foreach ($columns as $column) {
+            foreach ($column->getSummarizers() as $summarizer) {
+                if ($summarizer->getScope() === $scope) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<Column>  $columns
+     * @param  list<array{record: mixed, key: int|string, index: int, group: string|null}>  $rows
+     * @return array<string, list<array{label: string, value: mixed, html: string|Htmlable|null}>>
+     */
+    private function computeSummaries(array $columns, ColumnSet $set, ?string $scope, array $rows, ?QuerySource $query, bool $available): array
+    {
+        $result = [];
+
+        foreach ($columns as $column) {
+            foreach ($column->getSummarizers() as $summarizer) {
+                // 群組小計（$scope === null）一律以該組在本頁的紀錄計算。
+                if ($scope !== null && $summarizer->getScope() !== $scope) {
+                    continue;
+                }
+
+                if (! $available) {
+                    continue;
+                }
+
+                $value = $summarizer->compute(new SummaryContext($column, $set, $rows, $query, $scope ?? 'page'));
+                $result[(string) $column->key()][] = [
+                    'label' => $summarizer->getLabel(),
+                    'value' => $value,
+                    'html' => $summarizer->format($value, $column),
+                ];
+            }
+        }
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
     private function paginationQuery(TableState $state): array
     {
-        $query = $this->foreignQuery([$this->getPageName()]);
-        $tableQuery = $state->toQuery();
-
-        if ($tableQuery === []) {
-            return $query;
-        }
-
-        return $this->queryStringIdentifier === null
-            ? array_merge($query, $tableQuery)
-            : array_merge($query, [$this->queryStringIdentifier => $tableQuery]);
-    }
-
-    private function resolvePagination(?PaginatorContract $paginator): ?Pagination
-    {
-        if ($this->pagination instanceof Pagination) {
-            return $this->pagination;
-        }
-
-        if ($paginator === null) {
-            return null;
-        }
-
-        if ($this->pagination instanceof Closure) {
-            $pagination = ($this->pagination)($paginator, $this);
-
-            if (! $pagination instanceof Pagination) {
-                throw new InvalidArgumentException('Table pagination Closure 必須回傳 Pagination。');
-            }
-
-            return $pagination;
-        }
-
-        return Pagination::make($paginator);
-    }
-
-    /**
-     * @param  list<Column>  $columns
-     * @return array{entries: list<array{key: string|null, label: string|Htmlable, html: HtmlString}>, html: string|Htmlable|null}
-     */
-    private function detailData(array $columns, mixed $record, int|string $rowKey, int $rowIndex): array
-    {
-        $entries = array_map(static fn (Column $column): array => [
-            'key' => $column->key(),
-            'label' => $column->getLabel(),
-            'html' => $column->resolveCell($record, $rowKey, $rowIndex),
-        ], $columns);
-
-        $html = $this->detail === null ? null : ($this->detail)($record, $this);
-
-        if ($html !== null && ! is_string($html) && ! $html instanceof Htmlable) {
-            throw new InvalidArgumentException('Table detail 必須回傳 string、Htmlable 或 null。');
-        }
-
-        return ['entries' => $entries, 'html' => $html];
-    }
-
-    /**
-     * @param  list<Column>  $columns
-     * @param  list<string>  $shown
-     * @param  list<BaseFilter>  $filters
-     * @param  array<string, mixed>  $filterValues
-     * @return array<string, mixed>|null
-     */
-    private function toolbarData(
-        TableState $state,
-        array $columns,
-        array $shown,
-        array $filters,
-        array $filterValues,
-        bool $searchable,
-        ?int $perPage,
-    ): ?array {
-        $toggleable = array_values(array_filter($columns, static fn (Column $column): bool => $column->isToggleable()));
-        $hasPerPage = $perPage !== null && count($this->perPageOptions) > 1;
-
-        if (! $searchable && $filters === [] && $toggleable === [] && ! $hasPerPage) {
-            return null;
-        }
-
-        $tableId = $this->tableId();
-        $indicators = [];
-
-        foreach ($filters as $filter) {
-            $value = $filterValues[$filter->name()];
-
-            if ($value === null) {
-                continue;
-            }
-
-            $remaining = array_diff_key($state->filters, [$filter->name() => true]);
-            // 「_」哨兵代表使用者已經操作過篩選，移除這一項後不該再套用預設值。
-            $removeUrl = $this->urlFor($state->with(['filters' => ['_' => '1'] + $remaining]));
-
-            foreach ($filter->indicators($value) as $label) {
-                $indicators[] = ['label' => $label, 'removeUrl' => $removeUrl];
-            }
-        }
-
-        $hasActive = $indicators !== [] || $state->search !== null;
-        $filterControls = array_map(fn (BaseFilter $filter): HtmlString => $filter->renderControl(
-            $this->paramName('filters', $filter->name()),
-            $tableId.'-filter-'.$filter->name(),
-            $filterValues[$filter->name()],
-        ), $filters);
-
-        return [
-            'action' => $this->currentRequest()->url(),
-            'searchable' => $searchable,
-            'searchName' => $this->paramName('search'),
-            'searchValue' => $state->search,
-            'searchPlaceholder' => $this->searchPlaceholder,
-            'filterControls' => $filterControls,
-            'filtersLayout' => $this->filtersLayout,
-            'filtersSentinelName' => $this->paramName('filters', '_'),
-            'activeFilterCount' => count(array_filter($filterValues, static fn (mixed $value): bool => $value !== null)),
-            'indicators' => $indicators,
-            'resetUrl' => $hasActive ? $this->urlFor($state->with(['search' => null, 'filters' => []])) : null,
-            'hiddenInputs' => $this->hiddenInputs(array_merge(
-                $this->tableQueryWithout($state, ['search', 'filters', 'per_page']),
-                $this->foreignQuery([$this->getPageName()]),
-            )),
-            'perPage' => $hasPerPage ? $perPage : null,
-            'perPageName' => $this->paramName('per_page'),
-            'perPageOptions' => $this->perPageOptions,
-            'toggleableColumns' => array_map(static fn (Column $column): array => [
-                'key' => $column->key(),
-                'label' => $column->getLabel(),
-                'checked' => in_array($column->key(), $shown, true),
-            ], $toggleable),
-            'columnsName' => $this->paramName('columns').'[]',
-            'columnsHiddenInputs' => $this->hiddenInputs(array_merge(
-                $this->tableQueryWithout($state, ['columns']),
-                $this->foreignQuery([$this->getPageName()]),
-            )),
-        ];
-    }
-
-    /**
-     * 目前 request 中不屬於這張表的 query 參數。
-     *
-     * @param  list<string>  $without
-     * @return array<string, mixed>
-     */
-    private function foreignQuery(array $without = []): array
-    {
-        $query = $this->currentRequest()->query();
-        $own = $this->queryStringIdentifier === null
-            ? ['search', 'sort', 'direction', 'filters', 'per_page', 'columns']
-            : [$this->queryStringIdentifier];
-
-        return Arr::except($query, array_merge($own, $without));
-    }
-
-    /**
-     * 表格狀態中，除了 $without 以外仍要隨表單送出的部分。
-     *
-     * @param  list<string>  $without
-     * @return array<string, mixed>
-     */
-    private function tableQueryWithout(TableState $state, array $without): array
-    {
-        $query = Arr::except($state->toQuery(), $without);
-
-        if ($query === []) {
-            return [];
-        }
-
-        return $this->queryStringIdentifier === null ? $query : [$this->queryStringIdentifier => $query];
-    }
-
-    /**
-     * 把巢狀 query 陣列攤平成 hidden input。
-     *
-     * @param  array<int|string, mixed>  $query
-     * @return list<array{name: string, value: string}>
-     */
-    private function hiddenInputs(array $query, ?string $prefix = null): array
-    {
-        $inputs = [];
-
-        foreach ($query as $key => $value) {
-            $name = $prefix === null ? (string) $key : $prefix.'['.(is_int($key) ? '' : $key).']';
-
-            if (is_array($value)) {
-                array_push($inputs, ...$this->hiddenInputs($value, $name));
-            } elseif (is_scalar($value)) {
-                $inputs[] = ['name' => $name, 'value' => is_bool($value) ? ($value ? '1' : '0') : (string) $value];
-            }
-        }
-
-        return $inputs;
-    }
-
-    private function tableId(): string
-    {
-        $seed = $this->queryStringIdentifier ?? $this->nodeKey ?? 'instance-'.spl_object_id($this);
-
-        return 'cg-table-'.substr(hash('xxh128', $seed), 0, 10);
-    }
-
-    private function currentRequest(): Request
-    {
-        return $this->request ?? app('request');
+        return array_merge($this->foreignQuery([$this->getPageName()]), $this->wrapTableQuery($state->toQuery()));
     }
 
     private function resolveRowKey(mixed $record, int|string $index): int|string

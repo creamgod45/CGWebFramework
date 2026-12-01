@@ -20,6 +20,7 @@ use App\Http\Controllers\RenderBladeController;
 use App\Http\Controllers\RenderDemoController;
 use App\Http\Controllers\RenderTokenController;
 use App\Http\Controllers\ShopDemoController;
+use App\Http\Controllers\TableDemoController;
 use App\Http\Controllers\StatelessLinkerController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\TestWarehouseTransferController;
@@ -61,6 +62,9 @@ Route::get('/chart-demo', function () {
 
 // 由 Component → Schema → Page → Cluster 組成的完整商品頁 demo。
 Route::get('/component-product-demo', ComponentProductDemoController::class)->name('component-product-demo');
+
+// Table 進階功能示範（篩選、分組、彙總、公式、欄位群組、轉置…）。
+Route::get('/table-demo', TableDemoController::class)->name('table-demo');
 
 Route::prefix('shop-demo')->name('shop-demo.')->controller(ShopDemoController::class)->group(function () {
     Route::get('/', 'index')->name('index');

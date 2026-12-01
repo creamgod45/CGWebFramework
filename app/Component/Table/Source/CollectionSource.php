@@ -3,7 +3,9 @@
 namespace App\Component\Table\Source;
 
 use App\Component\Table\Column;
+use App\Component\Table\ColumnSet;
 use Closure;
+use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
@@ -27,7 +29,20 @@ final class CollectionSource extends TableSource
         $this->items = $records instanceof Collection ? $records : Collection::make($records);
     }
 
-    public function search(array $columns, string $search): void
+    public function modify(Closure $callback): void
+    {
+        $result = $callback($this->items);
+
+        if ($result !== null) {
+            if (! is_iterable($result)) {
+                throw new InvalidArgumentException('modifyQueryUsing 在記憶體資料源必須回傳 iterable 或 null。');
+            }
+
+            $this->items = $result instanceof Collection ? $result : Collection::make($result);
+        }
+    }
+
+    public function search(array $columns, string $search, ?ColumnSet $set = null): void
     {
         foreach ($columns as $column) {
             if ($column->getSearchQueryCallback() !== null) {
@@ -37,9 +52,9 @@ final class CollectionSource extends TableSource
             }
         }
 
-        $this->items = $this->items->filter(static function (mixed $record) use ($columns, $search): bool {
+        $this->items = $this->items->filter(static function (mixed $record) use ($columns, $search, $set): bool {
             foreach ($columns as $column) {
-                foreach ($column->getSearchValues($record) as $value) {
+                foreach ($column->getSearchValues($record, $set) as $value) {
                     if (Str::contains(self::stringify($value), $search, ignoreCase: true)) {
                         return true;
                     }
@@ -50,7 +65,7 @@ final class CollectionSource extends TableSource
         });
     }
 
-    public function sort(Column|string $column, string $direction): void
+    public function sort(Column|string $column, string $direction, ?ColumnSet $set = null): void
     {
         if ($column instanceof Column && $column->getSortQueryCallback() !== null) {
             throw new InvalidArgumentException(
@@ -59,7 +74,7 @@ final class CollectionSource extends TableSource
         }
 
         $resolver = $column instanceof Column
-            ? static fn (mixed $record): mixed => self::sortable($column->getSortValue($record))
+            ? static fn (mixed $record): mixed => self::sortable($column->getSortValue($record, $set))
             : static fn (mixed $record): mixed => self::sortable(data_get($record, $column));
 
         $this->items = $this->items->sortBy($resolver, SORT_REGULAR, $direction === 'desc');
@@ -81,8 +96,11 @@ final class CollectionSource extends TableSource
         return $this->items;
     }
 
-    public function paginate(int $perPage, string $pageName, bool $simple = false): PaginatorContract
+    /** cursor 模式在記憶體資料源沒有意義，退回 simple（同樣不計算總數）。 */
+    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
     {
+        $simple = $mode !== 'length';
+
         $page = max(1, Paginator::resolveCurrentPage($pageName));
         $options = ['path' => Paginator::resolveCurrentPath(), 'pageName' => $pageName];
 

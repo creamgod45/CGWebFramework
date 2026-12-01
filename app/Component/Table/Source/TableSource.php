@@ -3,7 +3,9 @@
 namespace App\Component\Table\Source;
 
 use App\Component\Table\Column;
+use App\Component\Table\ColumnSet;
 use Closure;
+use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -17,13 +19,15 @@ use InvalidArgumentException;
  *
  * - {@see QuerySource}：Eloquent Builder、Relation、Query Builder、Model class，由資料庫搜尋／篩選／排序／分頁。
  * - {@see CollectionSource}：array、Collection、LazyCollection、任何 iterable，在記憶體中處理。
- * - {@see PaginatorSource}：呼叫端已處理好的 Paginator，表格只負責呈現與分頁導覽。
+ * - {@see PaginatorSource}：呼叫端已處理好的 Paginator／CursorPaginator，表格只負責呈現與分頁導覽。
  *
- * Table 只透過這個介面操作，所以欄位、篩選器不需要知道資料從哪裡來；
- * 真的需要原生查詢時，Filter::query() / Column::searchUsing() 會拿到 Builder。
+ * 每次 Table::resolve() 都會建立新的資料源實例（QuerySource 會 clone 查詢），
+ * 所以同一份查詢可以同時交給多張 Table，彼此的搜尋、篩選、排序不會互相影響。
  */
 abstract class TableSource
 {
+    public const PAGINATION_MODES = ['length', 'simple', 'cursor'];
+
     public static function from(mixed $records): self
     {
         if ($records instanceof self) {
@@ -38,7 +42,8 @@ abstract class TableSource
             $records instanceof EloquentBuilder,
             $records instanceof Relation,
             $records instanceof QueryBuilder => new QuerySource($records),
-            $records instanceof PaginatorContract => new PaginatorSource($records),
+            $records instanceof PaginatorContract,
+            $records instanceof CursorPaginatorContract => new PaginatorSource($records),
             is_iterable($records) => new CollectionSource($records),
             $records instanceof Arrayable => new CollectionSource($records->toArray()),
             default => throw new InvalidArgumentException(
@@ -55,13 +60,20 @@ abstract class TableSource
     }
 
     /**
+     * 生命週期掛勾 modifyQueryUsing()：查詢資料源收到 Builder，記憶體資料源收到 Collection。
+     *
+     * @param  Closure(mixed $target): mixed  $callback
+     */
+    abstract public function modify(Closure $callback): void;
+
+    /**
      * 在所有 $columns 之間做 OR 搜尋。
      *
      * @param  list<Column>  $columns
      */
-    abstract public function search(array $columns, string $search): void;
+    abstract public function search(array $columns, string $search, ?ColumnSet $set = null): void;
 
-    abstract public function sort(Column|string $column, string $direction): void;
+    abstract public function sort(Column|string $column, string $direction, ?ColumnSet $set = null): void;
 
     /**
      * 套用篩選。$query 給查詢型資料源，$record 給記憶體資料源；
@@ -75,10 +87,15 @@ abstract class TableSource
     /** @return iterable<int|string, mixed> */
     abstract public function get(): iterable;
 
-    abstract public function paginate(int $perPage, string $pageName, bool $simple = false): PaginatorContract;
+    /**
+     * length：LengthAwarePaginator（會 COUNT 總數）
+     * simple：LIMIT/OFFSET，多取一筆判斷下一頁，不 COUNT
+     * cursor：以排序欄位的值當游標，不 COUNT 也不 OFFSET，適合大量資料
+     */
+    abstract public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract;
 
     /** 呼叫端已處理好分頁時（PaginatorSource）回傳該 Paginator。 */
-    public function paginator(): ?PaginatorContract
+    public function paginator(): PaginatorContract|CursorPaginatorContract|null
     {
         return null;
     }

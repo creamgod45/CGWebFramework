@@ -107,7 +107,7 @@ Structured data: tables, charts, tabs, accordions, lists and trees.
 | [Chart](./data#chart) | `chart` | Chart (amCharts by default): line, bar, pie, Gantt and more. See Advanced → Charts for details. |
 | [Accordion](./data#accordion) | `accordion` | Accordion. single() keeps only one panel open at a time. |
 | [ItemList](./data#itemlist) | `item-list` | List of items, each with optional description, meta, icon and link. |
-| [Table](./data#table) | `table` | Data table. Define columns with Column; records can be arrays or Eloquent collections. |
+| [Table](./data#table) | `table` | Filament-style data table: feed it Eloquent, Query Builder, a Collection, an array or a Paginator; supports search, filters, sorting, grouping, summaries, Excel-like formulas, column groups, toggleable/collapsible columns and stacking on narrow screens. See [Advanced: Tables](../advanced/table). |
 | [Tabs](./data#tabs) | `tabs` | Tabs; switching is client-side state and makes no request. |
 | [TreeView](./data#treeview) | `tree-view` | Tree with expandable nodes and single or multiple selection. |
 

@@ -1,175 +1,152 @@
-<div {!! $component->attributesHtml(['class' => ['cg-table-shell']], ['data-component']) !!}
-     data-component="table" {!! $component->interactionAttributes() !!}>
+@php
+    $shellClasses = ['cg-table-shell'];
+    $tableClasses = array_filter([
+        'cg-table',
+        $striped ? 'cg-table--striped' : null,
+        $hoverable ? 'cg-table--hoverable' : null,
+        $compact ? 'cg-table--compact' : null,
+        $stickyHeader ? 'cg-table--sticky-header' : null,
+        $stickyFooter ? 'cg-table--sticky-footer' : null,
+        $stackOn !== null ? 'cg-table--stack-'.$stackOn : null,
+        $transposed ? 'cg-table--transposed' : null,
+    ]);
+@endphp
+<div {!! $component->attributesHtml(['class' => $shellClasses], ['data-component']) !!}
+     data-component="table" data-table-id="{{ $tableId }}" data-table-layout="{{ $layoutComplexity }}"
+     data-table-order-name="{{ $orderName }}" data-table-columns-name="{{ $columnsName }}"
+     @if($reorderableColumns) data-table-reorderable-columns @endif
+     {!! $component->interactionAttributes() !!}>
     @if($toolbar !== null)
-        <div class="cg-table-toolbar">
-            @if($toolbar['searchable'] || $toolbar['filterControls'] !== [] || $toolbar['perPage'] !== null)
-                <form class="cg-table-toolbar__form" method="GET" action="{{ $toolbar['action'] }}"
-                      role="search" aria-label="{{ $accessibleLabel }}篩選">
-                    @foreach($toolbar['hiddenInputs'] as $input)
-                        <input type="hidden" name="{{ $input['name'] }}" value="{{ $input['value'] }}">
-                    @endforeach
-                    @if($toolbar['filterControls'] !== [])
-                        <input type="hidden" name="{{ $toolbar['filtersSentinelName'] }}" value="1">
-                    @endif
-
-                    @if($toolbar['searchable'])
-                        <label class="cg-visually-hidden" for="{{ $tableId }}-search">{{ $toolbar['searchPlaceholder'] }}</label>
-                        <input type="search" class="cg-field__control cg-table-toolbar__search"
-                               id="{{ $tableId }}-search" name="{{ $toolbar['searchName'] }}"
-                               value="{{ $toolbar['searchValue'] }}" placeholder="{{ $toolbar['searchPlaceholder'] }}"
-                               maxlength="{{ \App\Component\Table\TableState::MAX_SEARCH_LENGTH }}" autocomplete="off">
-                    @endif
-
-                    @if($toolbar['filterControls'] !== [])
-                        @if($toolbar['filtersLayout'] === 'inline')
-                            <div class="cg-table-filters cg-table-filters--inline">
-                                @foreach($toolbar['filterControls'] as $control) {!! $control !!} @endforeach
-                            </div>
-                        @else
-                            <details class="cg-dropdown cg-dropdown--end cg-dropdown--lg cg-table-filters">
-                                <summary class="cg-action cg-dropdown-trigger cg-action--outline cg-action--neutral cg-action--md">
-                                    <span class="cg-action__label">篩選</span>
-                                    @if($toolbar['activeFilterCount'] > 0)
-                                        <span class="cg-table-toolbar__count">{{ $toolbar['activeFilterCount'] }}</span>
-                                        <span class="cg-visually-hidden">個篩選已啟用</span>
-                                    @endif
-                                </summary>
-                                <div class="cg-dropdown__panel cg-table-filters__panel">
-                                    @foreach($toolbar['filterControls'] as $control) {!! $control !!} @endforeach
-                                </div>
-                            </details>
-                        @endif
-                    @endif
-
-                    @if($toolbar['perPage'] !== null)
-                        <label class="cg-visually-hidden" for="{{ $tableId }}-per-page">每頁筆數</label>
-                        <select class="cg-field__control cg-select cg-table-toolbar__per-page"
-                                id="{{ $tableId }}-per-page" name="{{ $toolbar['perPageName'] }}">
-                            @foreach($toolbar['perPageOptions'] as $option)
-                                <option value="{{ $option }}" @selected($option === $toolbar['perPage'])>每頁 {{ $option }} 筆</option>
-                            @endforeach
-                        </select>
-                    @endif
-
-                    <button type="submit" class="cg-action cg-button cg-action--solid cg-action--primary cg-action--md">
-                        <span class="cg-action__label">套用</span>
-                    </button>
-                    @if($toolbar['resetUrl'] !== null)
-                        <a class="cg-action cg-action--ghost cg-action--neutral cg-action--md" href="{{ $toolbar['resetUrl'] }}">
-                            <span class="cg-action__label">重設</span>
-                        </a>
-                    @endif
-                </form>
-            @endif
-
-            @if($toolbar['toggleableColumns'] !== [])
-                <details class="cg-dropdown cg-dropdown--end cg-dropdown--md cg-table-columns">
-                    <summary class="cg-action cg-dropdown-trigger cg-action--outline cg-action--neutral cg-action--md">
-                        <span class="cg-action__label">欄位</span>
-                    </summary>
-                    <form class="cg-dropdown__panel cg-table-columns__panel" method="GET" action="{{ $toolbar['action'] }}">
-                        @foreach($toolbar['columnsHiddenInputs'] as $input)
-                            <input type="hidden" name="{{ $input['name'] }}" value="{{ $input['value'] }}">
-                        @endforeach
-                        <input type="hidden" name="{{ $toolbar['columnsName'] }}" value="">
-                        <fieldset class="cg-table-columns__list">
-                            <legend class="cg-visually-hidden">顯示欄位</legend>
-                            @foreach($toolbar['toggleableColumns'] as $option)
-                                <label class="cg-choice-field__row">
-                                    <input type="checkbox" class="cg-choice-field__control cg-checkbox"
-                                           name="{{ $toolbar['columnsName'] }}" value="{{ $option['key'] }}" @checked($option['checked'])>
-                                    <span class="cg-field__label">{{ $option['label'] }}</span>
-                                </label>
-                            @endforeach
-                        </fieldset>
-                        <button type="submit" class="cg-action cg-button cg-action--solid cg-action--primary cg-action--sm">
-                            <span class="cg-action__label">套用</span>
-                        </button>
-                    </form>
-                </details>
-            @endif
-        </div>
-
-        @if($toolbar['indicators'] !== [])
-            <ul class="cg-table-indicators" aria-label="目前篩選">
-                @foreach($toolbar['indicators'] as $indicator)
-                    <li class="cg-table-indicators__item">
-                        <span>{{ $indicator['label'] }}</span>
-                        <a class="cg-table-indicators__remove" href="{{ $indicator['removeUrl'] }}">
-                            <span aria-hidden="true">×</span>
-                            <span class="cg-visually-hidden">移除篩選 {{ $indicator['label'] }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+        @include('cg-component::Table.partials.toolbar')
     @endif
 
-    <div class="cg-table-scroll">
-        <table class="cg-table @if($striped) cg-table--striped @endif @if($hoverable) cg-table--hoverable @endif @if($compact) cg-table--compact @endif @if($hasDetail) cg-table--grouped @endif">
-            <caption class="@if($caption === null) cg-visually-hidden @endif">
-                {{ $caption ?? $accessibleLabel }}
-            </caption>
-            <thead>
-                <tr>
-                    @if($hasDetail)
-                        <th scope="col" class="cg-table__heading cg-table__toggle-cell"><span class="cg-visually-hidden">{{ $detailLabel }}</span></th>
-                    @endif
-                    @foreach($columns as $column)
-                        <th scope="col" class="cg-table__heading cg-table-cell--{{ $column['align'] }} @if(! $column['wrap']) cg-table-cell--nowrap @endif"
-                            data-column="{{ $column['key'] }}"
-                            @if($column['sortDirection'] !== null) aria-sort="{{ $column['sortDirection'] === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                            @if($column['sortable'] && $column['sortUrl'] !== null)
-                                <a class="cg-table__sort" href="{{ $column['sortUrl'] }}">
-                                    <span>{{ $column['label'] }}</span>
-                                    <span aria-hidden="true">{{ $column['sortDirection'] === 'asc' ? '↑' : ($column['sortDirection'] === 'desc' ? '↓' : '↕') }}</span>
-                                </a>
-                            @elseif($column['sortable'] && $column['sortBinding'] !== null)
-                                <button type="button" class="cg-table__sort" {!! $column['sortBinding'] !!}>
-                                    <span>{{ $column['label'] }}</span>
-                                    <span aria-hidden="true">{{ $column['sortDirection'] === 'asc' ? '↑' : ($column['sortDirection'] === 'desc' ? '↓' : '↕') }}</span>
-                                </button>
-                            @else
-                                {{ $column['label'] }}
-                            @endif
-                        </th>
-                    @endforeach
-                </tr>
-            </thead>
-            @if($hasDetail)
-                @forelse($rows as $row)
-                    <tbody class="cg-table__group">
-                        <tr data-row-key="{{ $row['key'] }}">
-                            <td class="cg-table__cell cg-table__toggle-cell">
-                                {{-- 真實 #anchor：無 JavaScript 時以 :target 展開，有 JavaScript 時改為切換。 --}}
-                                <a class="cg-table__toggle" href="#{{ $row['detailId'] }}" role="button"
-                                   aria-expanded="false" aria-controls="{{ $row['detailId'] }}" data-table-detail-toggle>
-                                    {!! \App\Component\Icon\Icon::make('chevron-right')->size('sm')->toHtml() !!}
-                                    <span class="cg-visually-hidden">展開{{ $detailLabel }}</span>
-                                </a>
-                            </td>
-                            @foreach($row['cells'] as $cell)
-                                <td class="cg-table__cell cg-table-cell--{{ $cell['align'] }} @if(! $cell['wrap']) cg-table-cell--nowrap @endif"
-                                    data-column="{{ $cell['key'] }}">{!! $cell['html'] !!}</td>
+    <span class="cg-visually-hidden" aria-live="polite" data-table-live></span>
+
+    <div class="cg-table-scroll @if($maxHeight !== null) cg-table-scroll--{{ $maxHeight }} @endif">
+        @if($transposed)
+            @include('cg-component::Table.partials.transposed')
+        @else
+            <table class="{{ implode(' ', $tableClasses) }}">
+                <caption class="@if($caption === null) cg-visually-hidden @endif">{{ $caption ?? $accessibleLabel }}</caption>
+                <thead>
+                    @foreach($headerRows as $headerRow)
+                        <tr>
+                            @foreach($headerRow as $heading)
+                                @if($heading['type'] === 'leading')
+                                    <th scope="col" class="cg-table__heading {{ $heading['class'] }}" @if($heading['rowspan'] > 1) rowspan="{{ $heading['rowspan'] }}" @endif>
+                                        <span class="cg-visually-hidden">{{ $heading['label'] }}</span>
+                                    </th>
+                                @elseif($heading['type'] === 'group')
+                                    <th scope="colgroup" colspan="{{ $heading['colspan'] }}"
+                                        class="cg-table__heading cg-table__heading--group cg-table-cell--{{ $heading['align'] }}"
+                                        data-column-group="{{ $heading['key'] }}"
+                                        @if($reorderableColumns) data-table-column="{{ $heading['key'] }}" draggable="true" @endif>{{ $heading['label'] }}</th>
+                                @else
+                                    @php($column = $heading['column'])
+                                    <th scope="col"
+                                        class="cg-table__heading cg-table-cell--{{ $column['align'] }} @if(! $column['wrap']) cg-table-cell--nowrap @endif @if($heading['visibleFrom']) cg-table-col--from-{{ $heading['visibleFrom'] }} @endif"
+                                        data-column="{{ $column['key'] }}"
+                                        @if($heading['rowspan'] > 1) rowspan="{{ $heading['rowspan'] }}" @endif
+                                        @if($reorderableColumns) data-table-column="{{ $column['key'] }}" draggable="true" @if($heading['parent']) data-table-parent="{{ $heading['parent'] }}" @endif @endif
+                                        @if($column['sortDirection'] !== null) aria-sort="{{ $column['sortDirection'] === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                                        @if($column['sortable'] && $column['sortUrl'] !== null)
+                                            <a class="cg-table__sort" href="{{ $column['sortUrl'] }}">
+                                                <span>{{ $column['label'] }}</span>
+                                                <span aria-hidden="true">{{ $column['sortDirection'] === 'asc' ? '↑' : ($column['sortDirection'] === 'desc' ? '↓' : '↕') }}</span>
+                                            </a>
+                                        @elseif($column['sortable'] && $column['sortBinding'] !== null)
+                                            <button type="button" class="cg-table__sort" {!! $column['sortBinding'] !!}>
+                                                <span>{{ $column['label'] }}</span>
+                                                <span aria-hidden="true">{{ $column['sortDirection'] === 'asc' ? '↑' : ($column['sortDirection'] === 'desc' ? '↓' : '↕') }}</span>
+                                            </button>
+                                        @else
+                                            {{ $column['label'] }}
+                                        @endif
+                                    </th>
+                                @endif
                             @endforeach
                         </tr>
-                        <tr class="cg-table__detail-row" id="{{ $row['detailId'] }}" data-table-detail>
-                            <td class="cg-table__detail" colspan="{{ $colspan }}">
-                                @if($row['detail']['entries'] !== [])
-                                    <dl class="cg-table__detail-list">
-                                        @foreach($row['detail']['entries'] as $entry)
-                                            <div class="cg-table__detail-entry" data-column="{{ $entry['key'] }}">
-                                                <dt>{{ $entry['label'] }}</dt>
-                                                <dd>{!! $entry['html'] !!}</dd>
-                                            </div>
-                                        @endforeach
-                                    </dl>
+                    @endforeach
+                </thead>
+
+                @forelse($sections as $section)
+                    <tbody @class(['cg-table__group' => $section['group'] !== null, 'is-collapsed' => $section['group']['collapsed'] ?? false])
+                           @if($section['group'] !== null) id="{{ $section['group']['id'] }}" data-table-group="{{ $section['group']['key'] }}" @endif
+                           @if($reorder !== null && $reorder['active']) data-table-reorder-body @endif>
+                        @if($section['group'] !== null)
+                            <tr class="cg-table__group-header">
+                                <th scope="rowgroup" colspan="{{ $colspan }}" class="cg-table__group-title">
+                                    @if($section['group']['collapsible'])
+                                        <button type="button" class="cg-table__icon-button cg-table__group-toggle" hidden
+                                                aria-expanded="{{ $section['group']['collapsed'] ? 'false' : 'true' }}"
+                                                aria-controls="{{ $section['group']['id'] }}" data-table-group-toggle>
+                                            {!! \App\Component\Icon\Icon::make('chevron-right')->size('sm')->toHtml() !!}
+                                            <span class="cg-visually-hidden">切換 {{ $section['group']['title'] }}</span>
+                                        </button>
+                                    @endif
+                                    <span class="cg-table__group-label">{{ $section['group']['label'] }}：</span>
+                                    <span>{{ $section['group']['title'] }}</span>
+                                    <span class="cg-table__group-count">{{ $section['group']['count'] }} 筆</span>
+                                </th>
+                            </tr>
+                        @endif
+
+                        @foreach($section['rows'] as $row)
+                            <tr @class(['cg-table__row', 'cg-table__row--even' => $row['even']]) data-row-key="{{ $row['key'] }}">
+                                @if($row['handle'])
+                                    <td class="cg-table__cell cg-table__handle-cell">
+                                        @if($reorder['active'])
+                                            <button type="button" class="cg-table__icon-button cg-table__handle" draggable="true" hidden
+                                                    data-table-row-handle aria-describedby="{{ $tableId }}-reorder-help">
+                                                {!! \App\Component\Icon\Icon::make('grip')->size('sm')->toHtml() !!}
+                                                <span class="cg-visually-hidden">移動 {{ $row['key'] }}</span>
+                                            </button>
+                                        @endif
+                                    </td>
                                 @endif
-                                @if($row['detail']['html'] !== null)
-                                    <div class="cg-table__detail-content">{{ $row['detail']['html'] }}</div>
+                                @if($row['detailId'] !== null)
+                                    <td class="cg-table__cell cg-table__toggle-cell">
+                                        {{-- 真實 #anchor：無 JavaScript 時以 :target 展開，有 JavaScript 時改為切換。 --}}
+                                        <a class="cg-table__toggle" href="#{{ $row['detailId'] }}" role="button"
+                                           aria-expanded="false" aria-controls="{{ $row['detailId'] }}" data-table-detail-toggle>
+                                            {!! \App\Component\Icon\Icon::make('chevron-right')->size('sm')->toHtml() !!}
+                                            <span class="cg-visually-hidden">展開{{ $detailLabel }}</span>
+                                        </a>
+                                    </td>
                                 @endif
-                            </td>
-                        </tr>
+                                @foreach($row['cells'] as $cell)
+                                    <td class="cg-table__cell cg-table-cell--{{ $cell['align'] }} @if(! $cell['wrap']) cg-table-cell--nowrap @endif @if($cell['visibleFrom']) cg-table-col--from-{{ $cell['visibleFrom'] }} @endif"
+                                        data-column="{{ $cell['key'] }}" data-label="{{ $cell['label'] }}"
+                                        @if($cell['colspan'] > 1) colspan="{{ $cell['colspan'] }}" @endif>{!! $cell['html'] !!}</td>
+                                @endforeach
+                            </tr>
+                            @if($row['detailId'] !== null)
+                                <tr class="cg-table__detail-row" id="{{ $row['detailId'] }}" data-table-detail>
+                                    <td class="cg-table__detail" colspan="{{ $colspan }}">
+                                        @if($row['detail']['entries'] !== [])
+                                            <dl class="cg-table__detail-list">
+                                                @foreach($row['detail']['entries'] as $entry)
+                                                    <div class="cg-table__detail-entry" data-column="{{ $entry['key'] }}">
+                                                        <dt>{{ $entry['label'] }}</dt>
+                                                        <dd>{!! $entry['html'] !!}</dd>
+                                                    </div>
+                                                @endforeach
+                                            </dl>
+                                        @endif
+                                        @if($row['detail']['html'] !== null)
+                                            <div class="cg-table__detail-content">{{ $row['detail']['html'] }}</div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endif
+                        @endforeach
+
+                        @if($section['summaries'] !== null)
+                            @include('cg-component::Table.partials.summary-row', [
+                                'summaryRow' => ['label' => '小計', 'leading' => $leading, 'cells' => $section['summaries'], 'scope' => 'group'],
+                                'rowClass' => 'cg-table__group-summary',
+                            ])
+                        @endif
                     </tbody>
                 @empty
                     <tbody>
@@ -178,24 +155,30 @@
                         </tr>
                     </tbody>
                 @endforelse
-            @else
-                <tbody>
-                    @forelse($rows as $row)
-                        <tr data-row-key="{{ $row['key'] }}">
-                            @foreach($row['cells'] as $cell)
-                                <td class="cg-table__cell cg-table-cell--{{ $cell['align'] }} @if(! $cell['wrap']) cg-table-cell--nowrap @endif"
-                                    data-column="{{ $cell['key'] }}">{!! $cell['html'] !!}</td>
-                            @endforeach
-                        </tr>
-                    @empty
-                        <tr>
-                            <td class="cg-table__empty" colspan="{{ $colspan }}">{{ $emptyState }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            @endif
-        </table>
+
+                @if($footerRows !== [])
+                    <tfoot>
+                        @foreach($footerRows as $summaryRow)
+                            @include('cg-component::Table.partials.summary-row', ['summaryRow' => $summaryRow, 'rowClass' => 'cg-table__summary-row'])
+                        @endforeach
+                    </tfoot>
+                @endif
+            </table>
+        @endif
     </div>
+
+    @if($reorder !== null)
+        <form id="{{ $reorder['formId'] }}" class="cg-table-reorder" hidden data-table-reorder-form>
+            @foreach($reorder['keys'] as $key)
+                <input type="hidden" name="order[]" value="{{ $key }}">
+            @endforeach
+            <input type="hidden" name="offset" value="{{ $reorder['offset'] }}">
+            <button type="button" data-table-reorder-submit {!! $reorder['binding'] !!}>儲存順序</button>
+        </form>
+        <p id="{{ $tableId }}-reorder-help" class="cg-visually-hidden">
+            拖曳或聚焦後按上下方向鍵移動列{{ $reorder['active'] ? '' : '（目前以其他欄位排序或分組，暫停拖曳）' }}。
+        </p>
+    @endif
 
     @if($pagination !== null)
         {!! $pagination->toHtml() !!}

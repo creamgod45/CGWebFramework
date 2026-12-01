@@ -200,10 +200,32 @@ return [
         'code' => "return ItemList::make([\n    ListItem::make('inbox', '收件匣')->meta('12')->url('/mail/inbox')->current(),\n    ListItem::make('sent', '寄件備份')->url('/mail/sent'),\n])->divided();",
     ],
     'table' => [
-        'zh' => '資料表格。欄位用 Column 定義，資料可以是陣列或 Eloquent 集合。',
-        'en' => 'Data table. Define columns with Column; records can be arrays or Eloquent collections.',
-        'uses' => ['Component\Table\Table', 'Component\Table\Column'],
-        'code' => "return Table::make([\n    Column::make('name', '姓名'),\n    Column::make('email', 'Email'),\n])\n    ->records([\n        ['name' => '王小明', 'email' => 'ming@example.com'],\n        ['name' => '陳美玲', 'email' => 'mei@example.com'],\n    ])\n    ->rowKey('email')\n    ->striped()\n    ->emptyState('目前沒有資料');",
+        'zh' => '資料表格（Filament 風格）：資料源可直接接 Eloquent、Query Builder、Collection、array 或 Paginator；支援搜尋、篩選、排序、分組、彙總、類 Excel 公式、欄位群組、可切換／可摺疊欄位與窄螢幕堆疊。完整說明見[進階：Table 資料表](../advanced/table)。',
+        'en' => 'Filament-style data table: feed it Eloquent, Query Builder, a Collection, an array or a Paginator; supports search, filters, sorting, grouping, summaries, Excel-like formulas, column groups, toggleable/collapsible columns and stacking on narrow screens. See [Advanced: Tables](../advanced/table).',
+        'uses' => ['Component\Table\Table', 'Component\Table\Column', 'Component\Table\ColumnGroup', 'Component\Table\Filters\SelectFilter', 'Component\Table\Summaries\Sum'],
+        'code' => 'return Table::make([
+    Column::make(\'number\', \'單號\')->searchable()->sortable()->copyable(),
+    Column::make(\'customer\', \'客戶\')->searchable(),
+    Column::make(\'status\', \'狀態\')->badge([\'paid\' => \'success\', \'pending\' => \'warning\']),
+    ColumnGroup::make(\'金額\', [
+        Column::make(\'price\', \'單價\')->numeric()->align(\'end\'),
+        Column::make(\'qty\', \'數量\')->align(\'end\'),
+        Column::make(\'subtotal\', \'小計\')->formula(\'=price * qty\')->numeric()->align(\'end\')
+            ->summarize(Sum::make()),
+    ])->key(\'amount\'),
+    Column::make(\'note\', \'備註\')->collapsible()->placeholder(\'—\'),
+])
+    ->records([
+        [\'number\' => \'SO-1001\', \'customer\' => \'王小明\', \'status\' => \'paid\', \'price\' => 120, \'qty\' => 3, \'note\' => null],
+        [\'number\' => \'SO-1002\', \'customer\' => \'陳美玲\', \'status\' => \'pending\', \'price\' => 980, \'qty\' => 1, \'note\' => \'需要發票\'],
+    ])
+    ->rowKey(\'number\')
+    ->filters([
+        SelectFilter::make(\'status\', \'狀態\')->options([\'paid\' => \'已付款\', \'pending\' => \'待付款\']),
+    ])
+    ->paginate(25, [10, 25, 50])
+    ->stackOn(\'md\')
+    ->striped();',
     ],
     'tabs' => [
         'zh' => '分頁標籤，切換是純前端狀態、不發請求。',

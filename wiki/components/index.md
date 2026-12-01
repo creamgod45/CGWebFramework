@@ -107,7 +107,7 @@ return view('page', ['page' => $page]);
 | [Chart](./data#chart) | `chart` | 圖表（預設 amCharts），支援折線、長條、圓餅、甘特圖等。詳細設定見「進階 → 圖表」。 |
 | [Accordion](./data#accordion) | `accordion` | 摺疊面板。single() 讓同時只展開一個。 |
 | [ItemList](./data#itemlist) | `item-list` | 項目清單，每列可有說明、附註、圖示與連結。 |
-| [Table](./data#table) | `table` | 資料表格。欄位用 Column 定義，資料可以是陣列或 Eloquent 集合。 |
+| [Table](./data#table) | `table` | 資料表格（Filament 風格）：資料源可直接接 Eloquent、Query Builder、Collection、array 或 Paginator；支援搜尋、篩選、排序、分組、彙總、類 Excel 公式、欄位群組、可切換／可摺疊欄位與窄螢幕堆疊。完整說明見[進階：Table 資料表](../advanced/table)。 |
 | [Tabs](./data#tabs) | `tabs` | 分頁標籤，切換是純前端狀態、不發請求。 |
 | [TreeView](./data#treeview) | `tree-view` | 樹狀結構，支援展開、單選或多選。 |
 

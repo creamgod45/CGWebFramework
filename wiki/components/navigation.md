@@ -80,7 +80,7 @@ Pagination::make(User::query()->paginate(15))
     ->showSummary();
 ```
 
-**建構**：`Pagination::make(Paginator|Closure $paginator)`
+**建構**：`Pagination::make(Paginator|CursorPaginator|Closure $paginator)`
 
 ::: details 方法一覽 (6)
 - `onEachSide(int $pages)`

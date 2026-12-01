@@ -16,9 +16,13 @@ final class TableState
 {
     public const MAX_SEARCH_LENGTH = 200;
 
+    public const NO_GROUP = '-';
+
     /**
      * @param  array<string, mixed>  $filters
      * @param  list<string>|null  $columns  null＝沒有送出欄位設定，使用預設
+     * @param  list<string>|null  $order  使用者拖曳後的欄位順序；null＝宣告順序
+     * @param  string|null  $group  分組欄位；NO_GROUP＝使用者選了「不分組」，null＝使用預設分組
      */
     public function __construct(
         public readonly ?string $search = null,
@@ -27,6 +31,8 @@ final class TableState
         public readonly array $filters = [],
         public readonly ?int $perPage = null,
         public readonly ?array $columns = null,
+        public readonly ?array $order = null,
+        public readonly ?string $group = null,
     ) {
         if ($sortDirection !== null && ! in_array($sortDirection, Column::SORT_DIRECTIONS, true)) {
             throw new InvalidArgumentException('TableState sortDirection 只接受 asc、desc 或 null。');
@@ -61,6 +67,15 @@ final class TableState
             ));
         }
 
+        $order = null;
+
+        if (is_array($input['order'] ?? null)) {
+            $order = array_values(array_unique(array_filter(
+                $input['order'],
+                static fn (mixed $key): bool => is_string($key) && preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', $key) === 1,
+            )));
+        }
+
         return new self(
             search: $search,
             sortColumn: $sort,
@@ -68,6 +83,8 @@ final class TableState
             filters: array_filter($filters, static fn (mixed $key): bool => is_string($key), ARRAY_FILTER_USE_KEY),
             perPage: $perPage,
             columns: $columns,
+            order: $order === [] ? null : $order,
+            group: self::string($input['group'] ?? null),
         );
     }
 
@@ -86,6 +103,8 @@ final class TableState
             'filters' => $this->filters === [] ? null : $this->filters,
             'per_page' => $this->perPage,
             'columns' => $this->columns === null ? null : ['', ...$this->columns],
+            'order' => $this->order,
+            'group' => $this->group,
         ], static fn (mixed $value): bool => $value !== null && $value !== '');
     }
 
@@ -99,6 +118,8 @@ final class TableState
             'filters' => $this->filters,
             'perPage' => $this->perPage,
             'columns' => $this->columns,
+            'order' => $this->order,
+            'group' => $this->group,
         ];
 
         foreach ($changes as $key => $value) {
