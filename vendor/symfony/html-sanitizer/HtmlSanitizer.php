@@ -11,6 +11,7 @@
 
 namespace Symfony\Component\HtmlSanitizer;
 
+use Symfony\Component\HtmlSanitizer\Parser\MastermindsParser;
 use Symfony\Component\HtmlSanitizer\Parser\NativeParser;
 use Symfony\Component\HtmlSanitizer\Parser\ParserInterface;
 use Symfony\Component\HtmlSanitizer\Reference\W3CReference;
@@ -33,7 +34,7 @@ final class HtmlSanitizer implements HtmlSanitizerInterface
         private HtmlSanitizerConfig $config,
         ?ParserInterface $parser = null,
     ) {
-        $this->parser = $parser ?? new NativeParser();
+        $this->parser = $parser ?? (\PHP_VERSION_ID < 80400 ? new MastermindsParser() : new NativeParser());
     }
 
     public function sanitize(string $input): string
@@ -72,19 +73,10 @@ final class HtmlSanitizer implements HtmlSanitizerInterface
         }
 
         // Remove NULL character and HTML entities for null byte
-        $input = str_replace(\chr(0), '�', $input);
-
-        if ('' === trim($input)) {
-            return '';
-        }
-
-        // Plain text needs no parsing, only the normalization of line breaks that the parser would do
-        if (W3CReference::CONTEXT_BODY === $element && $this->parser instanceof NativeParser && !str_contains($input, '<') && !str_contains($input, '&')) {
-            return StringSanitizer::encodeHtmlEntities(str_replace(["\r\n", "\r"], "\n", $input));
-        }
+        $input = str_replace([\chr(0), '&#0;', '&#x00;', '&#X00;', '&#000;'], '�', $input);
 
         // Parse as HTML
-        if (!$parsed = $this->parser->parse($input, $element)) {
+        if ('' === trim($input) || !$parsed = $this->parser->parse($input, $element)) {
             return '';
         }
 

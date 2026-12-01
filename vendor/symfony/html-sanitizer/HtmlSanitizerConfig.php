@@ -136,7 +136,12 @@ class HtmlSanitizerConfig
             array_keys(W3CReference::BODY_ELEMENTS)
         );
 
-        return $this->allowElements($elements, array_fill_keys(array_keys(W3CReference::ATTRIBUTES), true));
+        $clone = clone $this;
+        foreach ($elements as $element) {
+            $clone = $clone->allowElement($element, '*');
+        }
+
+        return $clone;
     }
 
     /**
@@ -149,26 +154,26 @@ class HtmlSanitizerConfig
         $attributes = [];
         foreach (W3CReference::ATTRIBUTES as $attribute => $isSafe) {
             if ($isSafe) {
-                $attributes[$attribute] = true;
+                $attributes[] = $attribute;
             }
         }
 
-        $elements = [];
+        $clone = clone $this;
 
         foreach (W3CReference::HEAD_ELEMENTS as $element => $isSafe) {
             if ($isSafe) {
-                $elements[] = $element;
+                $clone = $clone->allowElement($element, $attributes);
             }
         }
 
         foreach (W3CReference::BODY_ELEMENTS as $element => $isSafe) {
             if ($isSafe) {
-                $elements[] = $element;
+                $clone = $clone->allowElement($element, $attributes);
             }
         }
 
         // Browsers merge the attributes of html and body into the elements of the page, so only their content is kept
-        return $this->allowElements($elements, $attributes)->blockElement('html')->blockElement('body');
+        return $clone->blockElement('html')->blockElement('body');
     }
 
     /**
@@ -546,21 +551,5 @@ class HtmlSanitizerConfig
     public function getAttributeSanitizers(): array
     {
         return $this->attributeSanitizers;
-    }
-
-    /**
-     * @param list<string>        $elements
-     * @param array<string, true> $attributes
-     */
-    private function allowElements(array $elements, array $attributes): static
-    {
-        $clone = clone $this;
-
-        foreach ($elements as $element) {
-            unset($clone->blockedElements[$element], $clone->droppedElements[$element]);
-            $clone->allowedElements[$element] = $attributes;
-        }
-
-        return $clone;
     }
 }
