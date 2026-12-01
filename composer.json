@@ -65,6 +65,10 @@
         "package:components": [
             "@php artisan component:package --force"
         ],
+        "package:starter": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash scripts/build-starter.sh"
+        ],
         "test:components": [
             "@php artisan component:lint",
             "@php artisan component:snapshot --check",

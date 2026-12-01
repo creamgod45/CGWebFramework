@@ -12,10 +12,13 @@ npm install @cg/component-framework
 Import the browser runtime and Tailwind source from the npm package:
 
 ```js
-import { bindComponents } from '@cg/component-framework';
+import { bindComponents, bindState } from '@cg/component-framework';
 import '@cg/component-framework/styles';
 
-window.addEventListener('DOMContentLoaded', () => bindComponents(document));
+window.addEventListener('DOMContentLoaded', () => {
+    bindState(document);       // data-state-* (modal open/close, dismissible alerts…)
+    bindComponents(document);
+});
 ```
 
 The Laravel provider is auto-discovered. Inspect the explicit public catalog with:

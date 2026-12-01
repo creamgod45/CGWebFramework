@@ -1,6 +1,0 @@
-<?php
-
-return [
-    /* Explicit application and third-party component definitions. */
-    'extensions' => [],
-];

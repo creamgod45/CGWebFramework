@@ -76,3 +76,37 @@ Composer artifact 提供 Laravel auto-discovery Service Provider、namespaced vi
 `.github/workflows/component-framework.yml` 執行 application regression，並以 PHP 8.3／8.4 × Laravel 12／13 驗證獨立 package 的相依解析與 PSR-4 載入。
 
 Scaffold、Catalog lint、API snapshot 與 showcase baseline command 是來源 repository 的開發工具，不屬於安裝後的 runtime package 指令；artifact 僅公開 `component:list`。這可避免套件依賴 consumer 專案的 `app/Component`、CSS 原始檔或測試基線路徑。
+
+## 空白專案發行包（Starter）
+
+給其他人「解壓就能跑」的版本：全新 Laravel + 已裝在 `vendor/` 的 `cg/component-framework`。
+
+```bash
+composer package:starter            # 等同 scripts/build-starter.sh 0.1.0
+bash scripts/build-starter.sh 0.2.0 # 指定版本
+```
+
+產出：
+
+- `build/cg-starter/`：可直接執行的專案。
+- `build/release/cg-starter-<版本>.zip`：發行壓縮檔，含 `vendor/` 與已建置的 `public/build/`，不含 `node_modules/`、`.env`。
+
+套件以 Composer path repository（`packages/cg-component-framework`，`symlink: false`）安裝，所以
+`vendor/cg/component-framework` 是真實檔案；`composer install` 在別台機器也能從 `packages/` 重建。
+前端與 Filament 相同，直接從 vendor 引用 JS／CSS，套件 JS 用到的 npm 相依列在套件 `package.json` 的
+`peerDependencies`，由腳本裝進專案根目錄。
+
+相依以支援的最低 PHP（`MIN_PHP`，預設 `8.3.0`）解析，與建置機的 PHP 版本無關：腳本以
+`create-project --no-install` 建立專案、先設定 `config.platform.php` 再安裝，所以在 PHP 8.4 以上建置也只會裝到
+Symfony 7.4（Laravel 13 接受 `^7.4 || ^8.0`），不會裝到要求 PHP 8.4.1 的 Symfony 8。安裝後檢查
+`vendor/composer/platform_check.php`，要求的版本高於 `MIN_PHP` 就中止建置。`config.platform.php` 會留在空白專案的
+`composer.json`，使用者之後的 `composer update` 也受同樣限制；README「需求」的 PHP 版本由同一個變數填入。
+
+範本檔案在 `stubs/starter/`（覆蓋到新專案上）與 `stubs/starter-README.md`。範本刻意維持標準 Laravel 專案的樣子：
+只多了歡迎頁（官方文件入口）、版型與通用 `page` view；覆寫方式（發佈 view、繼承類別、註冊新元件）寫在 README。
+
+空白專案同時發佈在 `create-project` 分支（獨立歷史，只含空白專案），使用者可以直接 clone 或下載該分支的 zip。
+
+前端建置注意：套件 CSS 的 `primary` 色票以 `@theme default` 預設對應 indigo，專案或 Filament 定義了
+`--color-primary-*` 時以它們為準。Chart 的 amCharts 字型會產生數 MB 的 chunk，所以壓縮檔約 40 MB。
+Chart 的即時更新、Linker 與 renderBlade 需要伺服器端路由，目前不在套件內，Starter 只涵蓋靜態伺服器渲染元件。

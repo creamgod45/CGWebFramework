@@ -13,6 +13,18 @@ final class ComponentPackageBuilder
     private const CSS_MARKER = '/* --------------------------------------------------------------------------'.PHP_EOL
         .' * CG composable component framework';
 
+    /**
+     * Sections of app.css above the component marker that shipped views/JS
+     * depend on (modal.js, notify toasts). Each is identified by a line of its
+     * banner title and runs until the next banner.
+     *
+     * @var list<string>
+     */
+    private const SHARED_CSS_SECTIONS = [
+        'notify：toast / callout',
+        '彈出視窗：中心彈出',
+    ];
+
     /** @var list<string> */
     private const PHP_DIRECTORIES = [
         'app/Component',
@@ -29,6 +41,9 @@ final class ComponentPackageBuilder
         'app/Http/Controllers/Controller.php' => 'src/Http/Controllers/Controller.php',
         'app/Http/LinkerComponents/LinkerComponent.php' => 'src/Http/LinkerComponents/LinkerComponent.php',
         'app/Support/Linker/InstanceStore.php' => 'src/Support/Linker/InstanceStore.php',
+        'app/Support/Linker/LinkerDumps.php' => 'src/Support/Linker/LinkerDumps.php',
+        'app/Support/Linker/LinkerHalt.php' => 'src/Support/Linker/LinkerHalt.php',
+        'app/Support/Linker/LinkerHtmlDumper.php' => 'src/Support/Linker/LinkerHtmlDumper.php',
         'app/Support/Linker/LinkerAction.php' => 'src/Support/Linker/LinkerAction.php',
         'app/Support/Linker/LinkerAttributes.php' => 'src/Support/Linker/LinkerAttributes.php',
         'app/Support/Linker/LinkerMode.php' => 'src/Support/Linker/LinkerMode.php',
@@ -40,28 +55,30 @@ final class ComponentPackageBuilder
         'app/Traits/CanRenderCallSafely.php' => 'src/Traits/CanRenderCallSafely.php',
     ];
 
-    /** @var list<string> */
-    private const JAVASCRIPT_FILES = [
-        'components.js',
-        'modal.js',
-        'tabs.js',
-        'treeView.js',
-        'floating.js',
-        'searchInput.js',
-        'combobox.js',
-        'toggle.js',
-        'slider.js',
-        'rating.js',
-        'colorPicker.js',
-        'carousel.js',
-        'carouselMath.js',
-        'skipLink.js',
-        'datePicker.js',
-        'dateMath.js',
-        'richTextEditor.js',
-        'state.js',
-        'renderObject.js',
-        'debug.js',
+    /**
+     * Browser entrypoint. Every relative module it imports (statically or via a
+     * literal dynamic import) is shipped, so the package can never reference a
+     * file that was left behind.
+     */
+    private const JAVASCRIPT_ENTRY = 'components.js';
+
+    /** @var list<string> Language files whose keys the packaged PHP uses. */
+    private const LANG_FILES = ['linker.php'];
+
+    /**
+     * npm packages the shipped JavaScript imports, with the range the host
+     * application must install (written as peerDependencies).
+     *
+     * @var array<string, string>
+     */
+    private const NPM_PEERS = [
+        '@amcharts/amcharts5' => '^5.21.5',
+        '@amcharts/amcharts5-fonts' => '^5.0.1',
+        '@amcharts/amcharts5-geodata' => '^5.1.6',
+        'chart.js' => '^4.6.1',
+        'chartjs-adapter-date-fns' => '^3.0.0',
+        'chartjs-plugin-zoom' => '^2.2.0',
+        'date-fns' => '^4.4.0',
     ];
 
     public function __construct(private readonly Filesystem $files) {}
@@ -86,6 +103,7 @@ final class ComponentPackageBuilder
             $this->writePhpSources($staging);
             $this->writeViews($staging);
             $this->writeAssets($staging);
+            $this->writeLang($staging);
             $this->writePackageFiles($staging, $version);
             $manifest = $this->writeManifest($staging, $version);
 
@@ -154,14 +172,10 @@ final class ComponentPackageBuilder
 
     private function writeAssets(string $staging): void
     {
-        foreach (self::JAVASCRIPT_FILES as $file) {
-            $source = resource_path('js/'.$file);
+        $root = resource_path('js');
 
-            if (! $this->files->exists($source)) {
-                throw new RuntimeException("Package JavaScript source 不存在 [{$source}]。 ");
-            }
-
-            $this->put($staging.'/resources/js/'.$file, $this->files->get($source));
+        foreach ($this->javascriptClosure($root, self::JAVASCRIPT_ENTRY) as $relative) {
+            $this->put($staging.'/resources/js/'.$relative, $this->files->get($root.'/'.$relative));
         }
 
         $css = $this->files->get(resource_path('css/app.css'));
@@ -171,8 +185,175 @@ final class ComponentPackageBuilder
             throw new RuntimeException('找不到 Component CSS 邊界 marker。');
         }
 
-        $componentCss = "@source '../views/**/*.blade.php';\n@source '../js/**/*.js';\n\n".substr($css, $offset);
+        $shared = '';
+
+        foreach (self::SHARED_CSS_SECTIONS as $title) {
+            $shared .= $this->cssSection(substr($css, 0, $offset), $title)."\n";
+        }
+
+        $componentCss = "@source '../views/**/*.blade.php';\n@source '../js/**/*.js';\n\n"
+            .$this->primaryPaletteFallback()."\n"
+            .$shared.substr($css, $offset);
         $this->put($staging.'/resources/css/components.css', $componentCss);
+    }
+
+    /**
+     * The shared sections use a `primary` palette that the source application
+     * gets from Filament. `@theme default` lets any host palette (Filament or
+     * the app's own @theme) win; hosts without one fall back to indigo.
+     */
+    private function primaryPaletteFallback(): string
+    {
+        $lines = ["/* `primary` 色票預設對應 indigo；在專案的 @theme 定義 --color-primary-* 即可覆蓋 */", '@theme default {'];
+
+        foreach ([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as $shade) {
+            $lines[] = "    --color-primary-{$shade}: var(--color-indigo-{$shade});";
+        }
+
+        $lines[] = '}';
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * One banner-delimited section of app.css:
+     *
+     *   /* ----- *\/   <- start
+     *   /* title *\/
+     *   /* ----- *\/
+     *   ...rules...   <- until the next opening banner
+     */
+    private function cssSection(string $css, string $title): string
+    {
+        $lines = explode("\n", $css);
+        $banners = [];
+        $titleLine = null;
+
+        foreach ($lines as $index => $line) {
+            if (preg_match('#^/\* -{20,} \*/\s*$#', $line)) {
+                $banners[] = $index;
+            } elseif ($titleLine === null && str_contains($line, $title)) {
+                $titleLine = $index;
+            }
+        }
+
+        if ($titleLine === null) {
+            throw new RuntimeException("找不到 app.css 區段 [{$title}]。");
+        }
+
+        $before = array_values(array_filter($banners, fn (int $i) => $i < $titleLine));
+        $after = array_values(array_filter($banners, fn (int $i) => $i > $titleLine));
+
+        if ($before === [] || $after === []) {
+            throw new RuntimeException("app.css 區段 [{$title}] 缺少上下分隔線。");
+        }
+
+        $start = end($before);
+        $end = $after[1] ?? count($lines);
+
+        return rtrim(implode("\n", array_slice($lines, $start, $end - $start)))."\n";
+    }
+
+    /**
+     * Relative module paths (from $root) reachable from $entry, sorted.
+     *
+     * @return list<string>
+     */
+    private function javascriptClosure(string $root, string $entry): array
+    {
+        $seen = [];
+        $queue = [$entry];
+        $bare = [];
+
+        while ($queue !== []) {
+            $relative = array_shift($queue);
+
+            if (isset($seen[$relative])) {
+                continue;
+            }
+
+            $path = $root.'/'.$relative;
+
+            if (! $this->files->exists($path)) {
+                throw new RuntimeException("Package JavaScript source 不存在 [{$path}]。 ");
+            }
+
+            $seen[$relative] = true;
+
+            foreach ($this->importSpecifiers($this->files->get($path)) as $specifier) {
+                // Vite query suffixes (`./x.js?worker&url`) point at the same file.
+                $specifier = explode('?', $specifier, 2)[0];
+
+                if (! str_starts_with($specifier, '.')) {
+                    $bare[] = $specifier;
+
+                    continue;
+                }
+
+                $queue[] = $this->normalizeRelative(dirname($relative).'/'.$specifier);
+            }
+        }
+
+        foreach (array_unique($bare) as $specifier) {
+            $name = str_starts_with($specifier, '@')
+                ? implode('/', array_slice(explode('/', $specifier), 0, 2))
+                : explode('/', $specifier)[0];
+
+            if (! array_key_exists($name, self::NPM_PEERS)) {
+                throw new RuntimeException("Package JavaScript 引用了未宣告的 npm 套件 [{$name}]，請加入 NPM_PEERS。");
+            }
+        }
+
+        $files = array_keys($seen);
+        sort($files);
+
+        return $files;
+    }
+
+    /** @return list<string> */
+    private function importSpecifiers(string $source): array
+    {
+        // Comments may show example imports (`import('./my-driver.js')`): drop them first.
+        $source = (string) preg_replace('#/\*.*?\*/#s', '', $source);
+        $source = (string) preg_replace('#^\s*//.*$#m', '', $source);
+
+        preg_match_all('#(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)[\'"]([^\'"]+)[\'"]#m', $source, $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    private function normalizeRelative(string $path): string
+    {
+        $parts = [];
+
+        foreach (explode('/', $path) as $part) {
+            if ($part === '' || $part === '.') {
+                continue;
+            }
+
+            if ($part === '..') {
+                if ($parts === []) {
+                    throw new RuntimeException("Package JavaScript import 超出 resources/js [{$path}]。");
+                }
+
+                array_pop($parts);
+            } else {
+                $parts[] = $part;
+            }
+        }
+
+        return implode('/', $parts);
+    }
+
+    private function writeLang(string $staging): void
+    {
+        foreach ($this->files->directories(lang_path()) as $locale) {
+            foreach (self::LANG_FILES as $file) {
+                if ($this->files->exists($locale.'/'.$file)) {
+                    $this->put($staging.'/lang/'.basename($locale).'/'.$file, $this->files->get($locale.'/'.$file));
+                }
+            }
+        }
     }
 
     private function writePackageFiles(string $staging, string $version): void
@@ -182,7 +363,16 @@ final class ComponentPackageBuilder
         $this->writeStub('README.md.stub', $staging.'/README.md', $version);
         $this->writeStub('CHANGELOG.md.stub', $staging.'/CHANGELOG.md', $version);
         $this->writeStub('UPGRADE.md.stub', $staging.'/UPGRADE.md', $version);
-        $this->writeStub('config.php.stub', $staging.'/config/cg-components.php', $version);
+        // The application config is the single source; App\ references in its
+        // examples are rewritten like every other shipped file.
+        $this->writeTransformed(config_path('cg-components.php'), $staging.'/config/cg-components.php');
+
+        $npm = json_decode($this->files->get($staging.'/package.json'), true, 512, JSON_THROW_ON_ERROR);
+        $npm['peerDependencies'] = self::NPM_PEERS;
+        $this->put(
+            $staging.'/package.json',
+            (string) json_encode($npm, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL,
+        );
 
         // The provider has no version token, but writing it again here keeps all
         // root package files sourced from the same validated release version.

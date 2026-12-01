@@ -33,7 +33,33 @@ it('builds a deterministic namespace-isolated Composer and npm package', functio
             ->and($files->get($output.'/CHANGELOG.md'))->toContain('## 1.2.3')
             ->and($files->exists($output.'/resources/css/components.css'))->toBeTrue()
             ->and($files->exists($output.'/resources/js/components.js'))->toBeTrue()
-            ->and($files->exists($output.'/resources/views/component/Card/CardView.blade.php'))->toBeTrue();
+            ->and($files->exists($output.'/resources/views/component/Card/CardView.blade.php'))->toBeTrue()
+            // 入口引用到的每支模組都要在套件裡（chart/、linker.js 曾經被漏掉）
+            ->and($files->exists($output.'/resources/js/chart/index.js'))->toBeTrue()
+            ->and($files->exists($output.'/resources/js/linker.js'))->toBeTrue()
+            ->and($files->exists($output.'/resources/js/stateBind.js'))->toBeTrue()
+            ->and($files->get($output.'/resources/js/components.js'))->toContain('bindState')
+            // modal.js 與 notify 的樣式寫在 app.css 元件標記之前，也要一起帶走
+            ->and($files->get($output.'/resources/css/components.css'))->toContain('.cg-modal {')
+            ->and($files->get($output.'/resources/css/components.css'))->toContain('.cg-note {')
+            ->and($files->get($output.'/resources/css/components.css'))->not->toContain('.profile-avatar')
+            ->and($npm['peerDependencies'])->toHaveKeys(['chart.js', '@amcharts/amcharts5'])
+            ->and($files->exists($output.'/lang/en/linker.php'))->toBeTrue()
+            ->and($files->exists($output.'/src/Support/Linker/LinkerHalt.php'))->toBeTrue()
+            ->and($files->get($output.'/config/cg-components.php'))->toContain("'chart' =>");
+
+        // 套件內所有 relative import 都要解析得到檔案
+        $unresolved = [];
+        foreach ($files->allFiles($output.'/resources/js') as $file) {
+            preg_match_all('#\\bfrom\\s*[\'"](\\.[^\'"?]+)#', $files->get($file->getPathname()), $imports);
+            foreach ($imports[1] as $import) {
+                if (! is_file(dirname($file->getPathname()).'/'.$import)) {
+                    $unresolved[] = $file->getRelativePathname().' -> '.$import;
+                }
+            }
+        }
+
+        expect($unresolved)->toBe([]);
 
         $leaks = [];
         foreach ([$output.'/src', $output.'/resources/views'] as $directory) {
