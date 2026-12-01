@@ -6,6 +6,7 @@ use Cg\ComponentFramework\Cluster\Cluster;
 use Cg\ComponentFramework\Component\Card\Card;
 use Cg\ComponentFramework\Component\Chart\Chart;
 use Cg\ComponentFramework\Component\Chart\ChartSeries;
+use Cg\ComponentFramework\Component\Skeleton\Skeleton;
 use Cg\ComponentFramework\Page\Page;
 use Cg\ComponentFramework\Schema\Schema;
 use Cg\ComponentFramework\Traits\CanRenderCallSafely;
@@ -32,9 +33,28 @@ class DashboardController extends Controller
 
     public function renderCallSafely(array $params = [], string $method = 'components'): View
     {
-       abort_if(!in_array($method, ['page', 'components'], true), 404);
+        abort_if(!in_array($method, ['page', 'components'], true), 404);
 
-       return view('partials.dashboard.renderCallSafely', []);
+        if (isset($params['type']) && $params['type'] === 'chart') {
+            return view('partials.dashboard.chart', [
+                'slot' => Chart::make('season_ops')
+                    ->title('每季 OPS')
+                    ->column()                                  // 或 ->line()
+                    ->categoryField('season')                   // X 軸：每列的 season 欄位
+                    ->series([
+                        ChartSeries::make('ops', 'OPS')->color('#34eb9e'),        // Y 值：每列的 eps 欄位
+                    ])
+                    ->exportable(['png','html','svg'])
+                    ->zoomOutButton(false)
+                    ->data([
+                        ['season' => '2026 Q1', 'ops' => 1.2],
+                        ['season' => '2026 Q2', 'ops' => 6.8],
+                        ['season' => '2026 Q3', 'ops' => 10.1],
+                    ])
+            ]);
+        }
+
+        return view('partials.dashboard.renderCallSafely', []);
     }
 
     /**
@@ -48,7 +68,13 @@ class DashboardController extends Controller
             ->url(route('dashboard'))
             ->schemas([
                 Schema::make([
-                    Card::make('1')
+                    Card::make('營收')->attribute('id', 'chart-skeleton')->body(
+                        Skeleton::make('載入營收')->shape('rectangle')->dimensions('100%', 240)
+                    )->renderObject('dashboard', ['render', 'state:read', 'state:write'])
+                        ->renderAuto(DashboardController::class, params: [
+                            'type' => 'chart',
+                            'id' => 0
+                        ])
                 ])
             ]);
     }
