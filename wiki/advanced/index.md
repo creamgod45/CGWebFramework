@@ -10,5 +10,6 @@
 | [指令操作](./commands) | `make:linker`、`make:linker-action`、`linker:list`、除錯 dump |
 | [Action 控管](./actions) | 動作表是能力清單：註冊、型別、新增自訂動作、限制與審查 |
 | [時序執行方式](./timing) | 呼叫排隊、rev 與鎖、狀態先於 pipeline、then/catch/always、渲染後的重新掃描順序 |
+| [cg-components API 字典](./api/) | 全部元件與核心類別的方法簽名、參數型別、預設值、回傳型別、可用選項值與繼承關係，附方法索引 |
 
 附錄：[屬性速查表](./reference)。

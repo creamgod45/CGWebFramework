@@ -64,6 +64,31 @@ const structure = {
             ],
         },
     ],
+    // components/ 底下的頁面由 scripts/wiki-components/generate.php 產生，不要手改
+    components: [
+        {
+            zh: '元件', en: 'Components',
+            items: [
+                ['components/', '元件總覽', 'Overview'],
+            ],
+        },
+        {
+            zh: '分類', en: 'Categories',
+            items: [
+                ['components/primitive', '基礎呈現', 'Primitives'],
+                ['components/action', '動作', 'Actions'],
+                ['components/field', '輸入欄位', 'Form Fields'],
+                ['components/data', '資料組合', 'Data'],
+                ['components/feedback', '回饋', 'Feedback'],
+                ['components/navigation', '導覽', 'Navigation'],
+                ['components/status', '狀態與流程', 'Status & Progress'],
+                ['components/content', '內容與媒體', 'Content & Media'],
+                ['components/overlay', '浮動介面', 'Overlays'],
+                ['components/structure', '頁面結構', 'Page Structure'],
+                ['components/accessibility', '可及性', 'Accessibility'],
+            ],
+        },
+    ],
     compare: [
         {
             zh: '比較其他框架', en: 'Comparisons',
@@ -101,6 +126,17 @@ const structure = {
             ],
         },
         {
+            // advanced/api/ 底下的頁面由 scripts/wiki-components/generate.php 產生，不要手改
+            zh: 'cg-components API 字典', en: 'cg-components API Dictionary',
+            items: [
+                ['advanced/api/', '字典總覽與類別索引', 'Overview & Class Index'],
+                ['advanced/api/core', '核心類別', 'Core Classes'],
+                ['advanced/api/components', '元件類別', 'Component Classes'],
+                ['advanced/api/helpers', '輔助節點', 'Helper Nodes'],
+                ['advanced/api/methods', '方法索引', 'Method Index'],
+            ],
+        },
+        {
             zh: '附錄', en: 'Appendix',
             items: [
                 ['advanced/reference', '屬性速查表', 'Attribute Cheat Sheet'],
@@ -128,6 +164,7 @@ function sidebarFor(lang, prefix) {
         [prefix + 'guide/']: concepts,
         [prefix + 'render-blade/']: concepts,
         [prefix + 'linker/']: concepts,
+        [prefix + 'components/']: build(structure.components),
         [prefix + 'compare/']: build(structure.compare),
         [prefix + 'security/']: build(structure.security),
         [prefix + 'advanced/']: build(structure.advanced),
@@ -142,6 +179,7 @@ function navFor(lang, prefix) {
         { text: t('快速上手', 'Quick Start'), link: prefix + 'quick-start/', activeMatch: `^${p}/(quick-start|tutorials)/` },
         { text: t('介紹', 'Introduction'), link: prefix + 'intro/', activeMatch: `^${p}/intro/` },
         { text: t('學習概念', 'Concepts'), link: prefix + 'guide/mental-model', activeMatch: `^${p}/(guide|render-blade|linker)/` },
+        { text: t('元件', 'Components'), link: prefix + 'components/', activeMatch: `^${p}/components/` },
         { text: t('比較其他框架', 'Comparisons'), link: prefix + 'compare/', activeMatch: `^${p}/compare/` },
         { text: t('安全實踐', 'Security'), link: prefix + 'security/', activeMatch: `^${p}/security/` },
         { text: t('進階', 'Advanced'), link: prefix + 'advanced/', activeMatch: `^${p}/advanced/` },
