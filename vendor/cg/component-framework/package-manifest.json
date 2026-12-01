@@ -194,7 +194,7 @@
         "src/Component/Component.php": "da9b636437e0d0f3c85fcea794bd3961121d7f9c1056ff5ba72d16efa6c5ea0f",
         "src/Component/Concerns/HasActionInteraction.php": "1f3cf29e061e0e580ef2f62a796fb1ec0cf128d295b336802e8a6086bd6bd5d7",
         "src/Component/Concerns/HasAttributes.php": "674f371f60380e49e97b3abea5e5b38a25357e9afe6c2fdb42a2755057c7aa43",
-        "src/Component/Concerns/HasInteractions.php": "1e622fa882a1f2d083bb924673a2fddc3b06ff1d9b4c50980a53c5f6143aa347",
+        "src/Component/Concerns/HasInteractions.php": "ed76445dee1ee26a5b814e0db4a149d09c91d2ce91ae1d5f3dd14f9d5574a479",
         "src/Component/Concerns/HasLinkerCall.php": "f22f54f0caf3f9af567bb521e236625007ade441e46737bdda53b6e1123071ae",
         "src/Component/Concerns/HasProgressValue.php": "17ce201bc70777cbcc40bf168c70b2985bb9a3f007334f343b894fd7f16db812",
         "src/Component/Contracts/ActionComponent.php": "26736a24f07be33868a7fdc03d8f0470ff710ae5fb9fc6e031e44840271df37b",
@@ -310,5 +310,5 @@
         "stubs/linker.action.js.stub": "a297f4be28fbda727055ebd8ec363fb3bd4cde1ed7299e128c2dcb66ce7f6b71",
         "stubs/linker.component.stub": "bcc11ec397e660c6ca2c03522c7036d300059dac4a65b1397aba5c7f2ed60b34"
     },
-    "checksum": "46c3a8de2fabffa96e6755f88d4188aa3184f2ae1969c0ee315b1a06b2530165"
+    "checksum": "b4b1b1b0f54bd23b95bb6b2c4a39c5dc4c15c4566fc849b2cafdfa8fea412f78"
 }
