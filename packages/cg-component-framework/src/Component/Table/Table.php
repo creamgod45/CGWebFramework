@@ -116,6 +116,9 @@ class Table extends Component
 
     protected bool $reorderableColumns = false;
 
+    /** @var array{method: string, extra: array<string, mixed>}|null */
+    protected ?array $linkerNavigation = null;
+
     /** @var array{column: string, method: string, extra: array<string, mixed>}|null */
     protected ?array $recordReorder = null;
 
@@ -538,6 +541,33 @@ class Table extends Component
     }
 
     /**
+     * 搜尋、篩選、排序、分頁、欄位切換與欄位順序改走 Linker，不再整頁導覽。
+     *
+     * 表格內的連結與工具列表單被點擊或送出時，前端把「目標狀態」的 query string
+     * 以 ['query' => '…'] + $extra 送給外層 @linker 掛載點的 $method；方法通常回
+     * render.fragment 重畫表格所在的容器。表格本身必須放在 @linker 掛載點裡面。
+     *
+     * 連結的 href 仍是完整網址：沒有 JavaScript、或用新分頁開啟時照常整頁運作。
+     * 伺服器重畫時用 request(Request::create($url, 'GET', $query)) 還原狀態即可。
+     *
+     * @param  array<string, mixed>  $extra  固定併進呼叫參數的值（例如模式、資源 id）
+     */
+    public function linkerNavigation(?string $method = 'navigate', array $extra = []): static
+    {
+        if ($method !== null && ! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $method)) {
+            throw new InvalidArgumentException("Table linkerNavigation() 的方法名稱不合法 [{$method}]。");
+        }
+
+        if (array_key_exists('query', $extra)) {
+            throw new InvalidArgumentException('Table linkerNavigation() 的 extra 不能包含 query：它由前端填入目標狀態。');
+        }
+
+        $this->linkerNavigation = $method === null ? null : ['method' => $method, 'extra' => $extra];
+
+        return $this;
+    }
+
+    /**
      * 讓使用者拖曳列重新排序，放開時呼叫 Linker 方法，參數：
      * {order: [rowKey, ...], offset: 本頁第一筆的位置, column: 排序欄位, ...extra}。
      * 伺服器端可直接用 Table::persistOrder() 寫回。表格需放在該 Linker 的掛載點內。
@@ -734,6 +764,12 @@ class Table extends Component
             ?? ($perPage === null ? null : $source->paginate($perPage, $this->getPageName(), $this->paginationMode, $this->currentRequest()->query($this->getPageName())));
 
         if ($paginator !== null && $source->isManaged()) {
+            // 分頁連結以表格自己的 request 為基準：片段重畫（render-blade、Linker）時，
+            // 當前的 HTTP 請求是 POST 端點，不能拿它的網址當分頁連結。
+            if (method_exists($paginator, 'withPath')) {
+                $paginator->withPath($this->currentRequest()->url());
+            }
+
             $paginator->appends($this->paginationQuery($state));
         }
 

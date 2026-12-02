@@ -58,6 +58,8 @@ final class TableLayout
             'reorderableColumns' => $table->config('reorderableColumns') && ! $transposed,
             'orderName' => $table->paramName('order').'[]',
             'columnsName' => $table->paramName('columns').'[]',
+            'linkerNavigation' => $table->config('linkerNavigation'),
+            'stateUrl' => $table->urlFor($result->state, keepPage: true),
             'hasDetail' => $hasDetail,
             'detailLabel' => $table->config('detailLabel'),
             'reorder' => $reorder,

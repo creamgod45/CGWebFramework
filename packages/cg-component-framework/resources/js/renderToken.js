@@ -110,6 +110,29 @@ export function refreshRenderToken() {
     return pending;
 }
 
+/*
+ * render token 一次性，而頁面上同時只有一個（<meta name="render-token">）。
+ * 兩個請求同時出門會帶同一個 token，後到的那個必定 422 —— 頁面上有兩個
+ * data-render-auto 容器（renderBladeAuto 用 Promise.all 併發）就會踩到。
+ *
+ * 所以「讀 token → 送出 → 拿到伺服器換發的新 token」這一段排隊：下一個請求
+ * 等上一個的 task 結束（renderBlade 在 task 裡把新 token 寫回 meta）才讀 token。
+ * 排隊的只有這一段，HTML 插入 DOM 照樣並行。失敗也放行下一個，不然一次錯誤就卡死整頁。
+ */
+let tokenQueue = Promise.resolve();
+
+/**
+ * @template T
+ * @param {(token: string) => Promise<T>} task 拿到目前的 token、送出請求，並在結束前把新 token 寫回 meta
+ * @returns {Promise<T>}
+ */
+export function withRenderToken(task) {
+    const run = tokenQueue.then(() => task(meta('render-token')));
+    tokenQueue = run.then(() => undefined, () => undefined);
+
+    return run;
+}
+
 /** 頁面載入時用：歷史導覽先換 token，其餘直接放行 */
 export function renderTokenReady() {
     return isHistoryNavigation() ? refreshRenderToken() : Promise.resolve(true);
