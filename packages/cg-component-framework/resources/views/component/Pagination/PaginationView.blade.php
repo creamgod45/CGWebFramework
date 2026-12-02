@@ -9,7 +9,7 @@
             <span class="cg-pagination__step is-disabled" aria-disabled="true">上一頁</span>
         @else
             <a class="cg-pagination__step" href="{{ $previousUrl }}" rel="prev"
-               {!! $component->pageAttributes($currentPage - 1) !!}>上一頁</a>
+               {!! $component->pageAttributes($previousPage) !!}>上一頁</a>
         @endif
 
         @if($lastPage !== null)
@@ -25,7 +25,7 @@
                     @endif
                 @endforeach
             </span>
-        @else
+        @elseif(! $cursor)
             <span class="cg-pagination__page is-current" aria-current="page">{{ $currentPage }}</span>
         @endif
 
@@ -43,7 +43,7 @@
             <span class="cg-pagination__step is-disabled" aria-disabled="true">下一頁</span>
         @else
             <a class="cg-pagination__step" href="{{ $nextUrl }}" rel="next"
-               {!! $component->pageAttributes($currentPage + 1) !!}>下一頁</a>
+               {!! $component->pageAttributes($nextPage) !!}>下一頁</a>
         @endif
     </nav>
 @endif
