@@ -12,8 +12,9 @@ use InvalidArgumentException;
 /**
  * 篩選器基底。
  *
- * 值的生命週期：query string 原始值 → parse()（白名單、型別正規化，
- * null＝未啟用）→ apply() 套到資料源 → indicators() 顯示在「目前篩選」。
+ * 值的生命週期：query string 原始值 → validate()（有錯誤就不套用，並在控制項下方顯示）
+ * → parse()（白名單、型別正規化，null＝未啟用）→ apply() 套到資料源
+ * → indicators() 顯示在「目前篩選」。
  *
  * 預設以 field() 對欄位比對，同一份定義同時適用查詢與記憶體資料源；
  * Eloquent 的點號 field（customer.tier）會自動走 whereHas。
@@ -122,6 +123,17 @@ abstract class BaseFilter extends Component
         return $this;
     }
 
+    /**
+     * 檢查 query string 原始值；回傳錯誤訊息，空陣列代表沒有問題。
+     * 有錯誤時 Table 不會套用這個篩選，並把訊息與原始輸入交回控制項顯示。
+     *
+     * @return list<string>
+     */
+    public function validate(mixed $raw): array
+    {
+        return [];
+    }
+
     /** 把 query string 原始值正規化成啟用值；null 代表未啟用。 */
     abstract public function parse(mixed $raw): mixed;
 
@@ -167,8 +179,13 @@ abstract class BaseFilter extends Component
         ));
     }
 
-    /** 由 Table 呼叫：以表格指定的 input name 與目前值渲染控制項。 */
-    public function renderControl(string $inputName, string $inputId, mixed $value): HtmlString
+    /**
+     * 由 Table 呼叫：以表格指定的 input name 與目前值渲染控制項。
+     *
+     * @param  mixed  $raw  使用者送出的原始值（或預設值），驗證失敗時用來回填輸入框
+     * @param  list<string>  $errors  validate() 的結果
+     */
+    public function renderControl(string $inputName, string $inputId, mixed $value, mixed $raw = null, array $errors = []): HtmlString
     {
         if (! $this->isVisible()) {
             return new HtmlString('');
@@ -176,12 +193,14 @@ abstract class BaseFilter extends Component
 
         return new HtmlString(view($this->getView(), array_merge(
             ['node' => $this, 'component' => $this],
-            $this->controlData($value),
+            $this->controlDataFor($value, $raw, $inputName, $inputId),
             [
                 'name' => $this->name(),
                 'label' => $this->label,
                 'inputName' => $inputName,
                 'inputId' => $inputId,
+                'errors' => $errors,
+                'errorId' => $inputId.'-error',
             ],
             $this->additionalViewData,
         ))->render());
@@ -197,6 +216,16 @@ abstract class BaseFilter extends Component
     protected function controlData(mixed $value): array
     {
         return ['value' => $value];
+    }
+
+    /**
+     * 需要原始輸入或 input name 才能組出控制項的篩選器（例如日期區間）覆寫這個方法。
+     *
+     * @return array<string, mixed>
+     */
+    protected function controlDataFor(mixed $value, mixed $raw, string $inputName, string $inputId): array
+    {
+        return $this->controlData($value);
     }
 
     protected function viewData(): array

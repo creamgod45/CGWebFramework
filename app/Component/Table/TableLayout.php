@@ -479,6 +479,8 @@ final class TableLayout
             $table->paramName('filters', $filter->name()),
             $this->tableId.'-filter-'.$filter->name(),
             $result->filterValues[$filter->name()],
+            $result->filterInputs[$filter->name()] ?? null,
+            $result->filterErrors[$filter->name()] ?? [],
         ), $filters);
 
         // 欄位選單依目前順序列出所有可切換或可排序的欄位。
@@ -503,6 +505,7 @@ final class TableLayout
             'filterControls' => $filterControls,
             'filtersLayout' => $table->config('filtersLayout'),
             'filtersSentinelName' => $table->paramName('filters', '_'),
+            'hasFilterErrors' => $result->filterErrors !== [],
             'activeFilterCount' => count(array_filter($result->filterValues, static fn (mixed $value): bool => $value !== null)),
             'indicators' => $indicators,
             'resetUrl' => $hasActive ? $table->urlFor($state->with(['search' => null, 'filters' => []])) : null,

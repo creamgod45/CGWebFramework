@@ -28,6 +28,8 @@ final class TableResult
      * @param  list<string>  $shownToggleable
      * @param  list<BaseFilter>  $filters
      * @param  array<string, mixed>  $filterValues
+     * @param  array<string, mixed>  $filterInputs  篩選器收到的原始值（query string 或預設值），用來回填控制項
+     * @param  array<string, list<string>>  $filterErrors  驗證失敗的篩選器 => 錯誤訊息；這些篩選器不會被套用
      * @param  list<array{record: mixed, key: int|string, index: int, group: string|null}>  $rows
      * @param  array<string, array{title: string, count: int}>  $groups
      * @param  array<string, array<string, list<array{label: string, value: mixed, html: string|Htmlable|null}>>>  $summaries  scope → column key → 彙總
@@ -54,6 +56,8 @@ final class TableResult
         public readonly array $summaries,
         public readonly array $groupSummaries,
         public readonly bool $managed,
+        public readonly array $filterInputs = [],
+        public readonly array $filterErrors = [],
     ) {}
 
     /** @return list<mixed> */

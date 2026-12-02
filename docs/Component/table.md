@@ -100,6 +100,7 @@ $table = Table::make([
 | `Filter` | 勾選 | `where(field, true)` |
 | `SelectFilter` | 值必須在 `options()` 內（可傳 enum class），可 `multiple()` | `where` / `whereIn` |
 | `TernaryFilter` | 全部／是／否；`nullable()` 改判斷是否為 null | `where(field, bool)` / `whereNull` |
+| `DateFilter` / `DateTimeFilter` | 通過 `validate()` 的日期、區間、時間週期或多段時間 | `>= from`、`< until`（until 不含） |
 
 - `field()` 指定比對欄位（預設為 name），同一份定義同時適用查詢與記憶體資料源。
 - 客製：`query(fn ($query, $value))` 給查詢資料源、`filterRecordsUsing(fn ($record, $value): bool)` 給記憶體資料源；只寫其中一種卻用在另一種資料源時會丟出清楚錯誤。
@@ -107,6 +108,8 @@ $table = Table::make([
 - `default()` 只在使用者還沒送出過篩選表單時生效（表單帶 `filters[_]=1` 哨兵）。
 - 啟用中的篩選以「目前篩選」標籤呈現，各自有移除連結；`indicator()` 可自訂文字。
 - `filtersLayout('inline')` 直接排在工具列；預設收在 `<details>` 下拉。
+- `validate($raw)` 回傳錯誤訊息時，Table 不套用該篩選，並把原始值與訊息交回 `renderControl()` 回填顯示；`TableResult::$filterErrors` 也拿得到。
+- 日期篩選把每段時間正規化成 `Dates\DateSegment`（`[from, until)`），時間週期由 `Dates\RelativePeriod` 解析。日期字串只接受 `Y-m-d [H:i[:s]]`，不用 `Carbon::parse()`，避免自然語言與溢位日期被默默接受。
 
 ## 安全邊界
 

@@ -264,12 +264,64 @@ $table->groups([
 | `Filter` | 勾選 | `where(field, true)` |
 | `SelectFilter` | 值必須在 `options()` 內，可 `multiple()`，options 可傳 enum class | `where` / `whereIn` |
 | `TernaryFilter` | 全部／是／否；`nullable()` 改判斷是否為 null | `where(field, bool)` / `whereNull` |
+| `DateFilter` | 日期或起～迄區間，通過驗證才套用 | `>= 起`、`< 迄的隔天` |
+| `DateTimeFilter` | 同上，精確到分鐘（`withSeconds()` 到秒） | `>= 起`、`< 迄的下一分鐘` |
 
 - `field('customer.tier')` 指定比對欄位，同一份定義同時適用資料庫與記憶體資料源。
 - 自訂：`query(fn ($query, $value))` 給資料庫、`filterRecordsUsing(fn ($record, $value): bool)` 給記憶體。
 - `default()` 只在使用者還沒送出篩選表單時生效。
 - 啟用中的篩選顯示為可移除的標籤。
 - 排序點擊循環：升冪 → 降冪 → 回到預設。
+
+### 日期篩選
+
+```php
+use App\Component\Table\Filters\DateFilter;
+use App\Component\Table\Filters\DateTimeFilter;
+
+DateFilter::make('created_at', '建立日期')
+    ->range('2026-11-12', '2026-12-12')                        // 只能選這段期間
+    ->presets(['-7d' => '最近 7 天', '-1M' => '最近一個月'])   // 時間週期快速選項
+    ->default('-7d');
+
+DateTimeFilter::make('paid_at', '付款時間')
+    ->range('-30d')                                            // 過去 30 天～現在，每次渲染重算
+    ->multiple(3)                                              // 最多三段時間，任一段符合即可
+    ->validateOrder(false);                                    // 起晚於迄時自動對調，不報錯
+```
+
+**可接受的值**：`default()`、`range()` 與 query string 都通用。
+
+| 形式 | 範例 |
+|---|---|
+| Carbon／`DateTimeInterface` | `default(now()->subWeek(), now())` |
+| `CarbonPeriod` | `range(CarbonPeriod::create('2026-11-01', '2026-11-30'))` |
+| 日期字串 | `'2026-11-12'`、`'2026/11/12'`、`'2026-11-12 08:30'` |
+| 區間字串 | `'2026-11-12~2026-12-12'`（任一端可留空） |
+| 時間週期 | `'-7d'`、`'+5h'`、`'1M2w'` |
+| 陣列 | `['from' => …, 'to' => …]`、`['period' => '-7d']` |
+| 多段 | 上面任一種組成的 list：`['-7d', ['2026-01-01', '2026-01-31']]` |
+
+**時間週期語法**：`[+|-]數量單位`，可以串接多組（`1M2w`）。
+
+- `-`：過去～現在，例如 `-3d` 是過去 3 天到現在。沒有正負號時視同 `-`。
+- `+`：現在～未來，例如 `+5h` 是現在到 5 小時後。
+- 單位：`s` 秒、`m` 分、`H` 時、`D` 天、`W` 週、`M` 月、`S` 季、`Y` 年。`s`／`S`、`m`／`M` 大小寫意義不同；時、天、週、年大小寫都可以。全形字（`Ｍ`、`３ｄ`）會自動轉成半形。
+
+**驗證規則**：任一條不通過，這個篩選就不套用，錯誤訊息顯示在控制項下方，輸入值原樣回填，篩選下拉選單也會自動展開。
+
+- 日期必須存在：`2026-02-31`、`next monday` 都會被拒絕。不接受自然語言，避免同一個字串在不同時間被解讀成不同日期。
+- 起始不能晚於結束：同一天可以。`validateOrder(false)` 關閉後改為自動對調兩端。
+- 必須落在 `range()` 之內：有多段範圍時，整段時間要落在其中一段裡，不能跨過中間的空檔。只填一端時，另一端會收到可選範圍的邊界，所以不會查到範圍外的資料。輸入框也會加上 `min`／`max`。
+- 段數不能超過 `multiple()` 的上限，沒設定時只能一段。
+
+**比對方式**：結束點一律換算成「不含」的下一個單位，所以「到 12/12」包含 12/12 整天。
+
+- `DateFilter` 只比對日期部分，送進查詢的是 `2026-11-12` 這類字串，`date` 與 `datetime` 欄位都適用，也用得到索引。
+- `DateTimeFilter` 比對完整時間。只寫日期時代表整天：當起點是 00:00，當終點則包含到當天 23:59:59。
+- 時間一律以 `config('app.timezone')` 解讀。
+
+其他選項：`between(false)` 改成只選單一日期；`fromLabel()`／`toLabel()` 改起迄的無障礙標籤。
 
 ## 分頁
 

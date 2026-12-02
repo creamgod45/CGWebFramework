@@ -667,6 +667,8 @@ class Table extends Component
         $source = TableSource::from($this->evaluate($this->records));
         $filters = array_values(array_filter($this->filters->all(), static fn (BaseFilter $filter): bool => $filter->isVisible()));
         $filterValues = [];
+        $filterInputs = [];
+        $filterErrors = [];
         $group = $this->resolveGroup($state);
 
         if ($this->transposed && ($group !== null || $this->detail !== null || $this->recordReorder !== null)) {
@@ -684,8 +686,15 @@ class Table extends Component
         $filtersSubmitted = $state->filters !== [];
 
         foreach ($filters as $filter) {
-            $value = $filter->parse($filtersSubmitted ? $state->filter($filter->name()) : $filter->getDefault());
+            $raw = $filtersSubmitted ? $state->filter($filter->name()) : $filter->getDefault();
+            $errors = $filter->validate($raw);
+            $value = $errors === [] ? $filter->parse($raw) : null;
+            $filterInputs[$filter->name()] = $raw;
             $filterValues[$filter->name()] = $value;
+
+            if ($errors !== []) {
+                $filterErrors[$filter->name()] = $errors;
+            }
 
             if ($value !== null) {
                 $filter->apply($source, $value);
@@ -778,6 +787,8 @@ class Table extends Component
             summaries: $summaries,
             groupSummaries: $groupSummaries,
             managed: $source->isManaged(),
+            filterInputs: $filterInputs,
+            filterErrors: $filterErrors,
         );
 
         foreach ($this->resolvedCallbacks as $callback) {

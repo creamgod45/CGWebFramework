@@ -23,7 +23,7 @@
                         @foreach($toolbar['filterControls'] as $control) {!! $control !!} @endforeach
                     </div>
                 @else
-                    <details class="cg-dropdown cg-dropdown--end cg-dropdown--lg cg-table-filters">
+                    <details class="cg-dropdown cg-dropdown--end cg-dropdown--lg cg-table-filters" @if($toolbar['hasFilterErrors']) open @endif>
                         <summary class="cg-action cg-dropdown-trigger cg-action--outline cg-action--neutral cg-action--md">
                             <span class="cg-action__label">篩選</span>
                             @if($toolbar['activeFilterCount'] > 0)

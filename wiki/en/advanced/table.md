@@ -232,8 +232,42 @@ Records are ordered by the group first, then by the user's sort. Each group gets
 | `Filter` | checked | `where(field, true)` |
 | `SelectFilter` | value is one of `options()` (array or enum), optionally `multiple()` | `where` / `whereIn` |
 | `TernaryFilter` | all / yes / no; `nullable()` checks for null | `where(field, bool)` / `whereNull` |
+| `DateFilter` | a date or a from–to range, applied only when valid | `>= from`, `< day after to` |
+| `DateTimeFilter` | same, to the minute (`withSeconds()` for seconds) | `>= from`, `< minute after to` |
 
 `field('customer.tier')` works for both database and memory sources. Customize with `query(fn ($query, $value))` and `filterRecordsUsing(fn ($record, $value): bool)`. Defaults apply until the filter form is submitted. Sorting cycles ascending → descending → default.
+
+### Date filters
+
+```php
+use App\Component\Table\Filters\DateFilter;
+use App\Component\Table\Filters\DateTimeFilter;
+
+DateFilter::make('created_at', 'Created')
+    ->range('2026-11-12', '2026-12-12')                          // selectable window
+    ->presets(['-7d' => 'Last 7 days', '-1M' => 'Last month'])   // relative period shortcuts
+    ->default('-7d');
+
+DateTimeFilter::make('paid_at', 'Paid at')
+    ->range('-30d')            // past 30 days until now, recomputed on every render
+    ->multiple(3)              // up to three ranges, any of them matches
+    ->validateOrder(false);    // swap from/to instead of reporting an error
+```
+
+**Accepted values** (for `default()`, `range()` and the query string): Carbon / `DateTimeInterface`, `CarbonPeriod`, date strings (`2026-11-12`, `2026/11/12`, `2026-11-12 08:30`), range strings (`2026-11-12~2026-12-12`, either end may be empty), relative periods (`-7d`, `+5h`, `1M2w`), arrays (`['from' => …, 'to' => …]`, `['period' => '-7d']`), and lists of any of these for multiple ranges.
+
+**Relative period syntax**: `[+|-]amount unit`, chainable (`1M2w`). `-` means past until now (no sign is the same as `-`); `+` means now until the future. Units: `s` second, `m` minute, `H` hour, `D` day, `W` week, `M` month, `S` quarter, `Y` year. `s`/`S` and `m`/`M` are case sensitive; hour, day, week and year are not. Full-width characters are converted.
+
+**Validation**: if any rule fails the filter is not applied, the message is shown under the control, the input is refilled as typed, and the filter dropdown opens.
+
+- Dates must exist: `2026-02-31` and natural language such as `next monday` are rejected.
+- From must not be later than to (the same day is fine). `validateOrder(false)` swaps the ends instead.
+- Values must fall inside `range()`. With several windows a range must fit inside one of them. An open end is clamped to the window, so nothing outside the window is queried. Inputs also get `min` / `max`.
+- No more ranges than `multiple()` allows (one by default).
+
+**Matching**: the end is converted to the exclusive next unit, so "to 12/12" includes all of 12/12. `DateFilter` compares the date part only (`2026-11-12` strings work on both `date` and `datetime` columns and use indexes). `DateTimeFilter` compares full timestamps; a date-only end covers the whole day. Values are read in `config('app.timezone')`.
+
+`between(false)` switches to a single date; `fromLabel()` / `toLabel()` change the accessible labels.
 
 ## Pagination
 

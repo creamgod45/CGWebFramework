@@ -7,6 +7,7 @@ use App\Component\Heading\Heading;
 use App\Component\Stack\Stack;
 use App\Component\Table\Column;
 use App\Component\Table\ColumnGroup;
+use App\Component\Table\Filters\DateFilter;
 use App\Component\Table\Filters\SelectFilter;
 use App\Component\Table\Filters\TernaryFilter;
 use App\Component\Table\Grouping\Group;
@@ -64,6 +65,9 @@ final class TableDemo
                 SelectFilter::make('status', '狀態')->options(['已付款' => '已付款', '待付款' => '待付款', '已退款' => '已退款'])->multiple(),
                 SelectFilter::make('region', '地區')->options(['北區' => '北區', '中區' => '中區', '南區' => '南區']),
                 TernaryFilter::make('paid', '已確認'),
+                DateFilter::make('created_at', '建立日期')
+                    ->range('2026-11-01', '2026-11-30')
+                    ->presets(['-7d' => '最近 7 天', '-1M' => '最近一個月']),
             ])
             ->groups([Group::make('region', '地區')->collapsible(), Group::make('status', '狀態')])
             ->defaultSort('number')

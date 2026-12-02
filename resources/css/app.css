@@ -2514,6 +2514,37 @@
     @apply min-w-40;
 }
 
+/* fieldset 預設有框線與內距，日期篩選要和其他篩選控制項對齊。 */
+.cg-table-date-filter {
+    @apply m-0 min-w-0 border-0 p-0;
+}
+
+/* 「起 [日期] 迄 [日期]」：寬度夠時排成一列，下拉面板這類窄空間自動換成上下兩列。 */
+.cg-table-date-filter__row {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5;
+}
+
+.cg-table-filters--inline .cg-table-date-filter__row {
+    @apply flex flex-wrap;
+}
+
+.cg-table-filters--inline .cg-table-date-filter__row .cg-date-input {
+    @apply w-auto min-w-36 flex-1;
+}
+
+.cg-table-date-filter__row + .cg-table-date-filter__row {
+    @apply mt-3 border-t border-slate-200 pt-3 dark:border-slate-700;
+}
+
+.cg-table-date-filter__period,
+.cg-table-date-filter__row > .cg-date-input:only-of-type {
+    @apply col-span-2;
+}
+
+.cg-table-date-filter__bound {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+}
+
 .cg-table-columns__list {
     @apply grid gap-2;
 }
