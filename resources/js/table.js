@@ -12,8 +12,38 @@
  * 版面含有跨欄（ColumnGroup、colspan、轉置）時（data-table-layout="complex"），
  * 欄位切換與排序改為導向新 URL，由伺服器重新輸出，避免在前端錯算 colspan。
  * 每張表各自綁定、各自保存狀態，同頁多張表互不影響。
+ *
+ * Linker 導覽（Table::linkerNavigation()，[data-table-linker]）：原本會整頁導覽的
+ * 連結、工具列表單與欄位順序，改把目標狀態的 query string 送給外層 @linker 的方法，
+ * 由伺服器回 render.fragment 重畫。目前狀態記在 data-table-url，不寫進網址列。
  */
+import { callLinker } from './linker.js';
+
 const wired = new WeakSet();
+
+function linkerMethod(shell) {
+    return shell?.dataset.tableLinker || null;
+}
+
+function linkerExtra(shell) {
+    try {
+        const parsed = JSON.parse(shell.dataset.tableLinkerExtra || '{}');
+
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+/** 把目標狀態交給 Linker；query 不含開頭的「?」。 */
+function linkerNavigate(shell, query) {
+    return callLinker(shell, linkerMethod(shell), { ...linkerExtra(shell), query: query.replace(/^\?/, '') });
+}
+
+/** 目前表格狀態的網址：Linker 模式記在 shell 上，一般模式就是網址列。 */
+function currentUrl(shell) {
+    return (linkerMethod(shell) && shell.dataset.tableUrl) || window.location.href;
+}
 
 function once(element, key) {
     const marker = `tableBound${key}`;
@@ -160,7 +190,11 @@ function rewriteUrl(href, name, values) {
 }
 
 function syncState(shell, name, values, { skipForm } = {}) {
-    window.history.replaceState(window.history.state, '', rewriteUrl(window.location.href, name, values));
+    if (linkerMethod(shell)) {
+        shell.dataset.tableUrl = rewriteUrl(currentUrl(shell), name, values);
+    } else {
+        window.history.replaceState(window.history.state, '', rewriteUrl(window.location.href, name, values));
+    }
 
     // 表格內的排序、分頁、重設連結也要帶上新狀態，否則點下去會回到舊的。
     shell.querySelectorAll('a[href]').forEach((link) => {
@@ -195,8 +229,16 @@ function syncState(shell, name, values, { skipForm } = {}) {
     });
 }
 
-function navigate(name, values) {
-    window.location.assign(rewriteUrl(window.location.href, name, values));
+function navigate(shell, name, values) {
+    const target = rewriteUrl(currentUrl(shell), name, values);
+
+    if (linkerMethod(shell)) {
+        linkerNavigate(shell, new URL(target).search);
+
+        return;
+    }
+
+    window.location.assign(target);
 }
 
 function cellsOf(shell, key) {
@@ -256,7 +298,7 @@ function applyColumnOrder(shell, order) {
     const name = shell.dataset.tableOrderName;
 
     if (shell.dataset.tableLayout === 'complex') {
-        navigate(name, order);
+        navigate(shell, name, order);
 
         return;
     }
@@ -501,6 +543,62 @@ function wireRowReorder(shell) {
     });
 }
 
+// ── Linker 導覽 ───────────────────────────────────────────────────────
+
+/** 一般左鍵點擊才攔截；新分頁、下載、外部連結照瀏覽器原本的行為。 */
+function interceptable(event, link) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return false;
+    }
+
+    const href = link.getAttribute('href') || '';
+
+    if (href === '' || href.startsWith('#') || link.hasAttribute('download') || link.hasAttribute('data-table-native')) {
+        return false;
+    }
+
+    if (link.target && link.target !== '_self') {
+        return false;
+    }
+
+    return new URL(link.href, window.location.href).origin === window.location.origin;
+}
+
+function wireLinkerNavigation(shell) {
+    if (!linkerMethod(shell) || !once(shell, 'Linker')) {
+        return;
+    }
+
+    shell.addEventListener('click', (event) => {
+        const link = event.target.closest?.('a[href]');
+
+        if (!link || !shell.contains(link) || link.closest('[data-component="table"]') !== shell || !interceptable(event, link)) {
+            return;
+        }
+
+        event.preventDefault();
+        linkerNavigate(shell, new URL(link.href, window.location.href).search);
+    });
+
+    shell.addEventListener('submit', (event) => {
+        const form = event.target;
+
+        if (!form.matches?.('form[data-table-state-form]') || form.closest('[data-component="table"]') !== shell) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const data = new FormData(form);
+
+        if (event.submitter?.name) {
+            data.append(event.submitter.name, event.submitter.value);
+        }
+
+        linkerNavigate(shell, new URLSearchParams(data).toString());
+    });
+}
+
 // ── 綁定 ──────────────────────────────────────────────────────────────
 
 function wireShell(shell) {
@@ -514,6 +612,7 @@ function wireShell(shell) {
     shell.querySelectorAll('[data-table-column-toggle]').forEach((checkbox) => wireColumnToggle(shell, checkbox));
     wireColumnDrag(shell);
     wireRowReorder(shell);
+    wireLinkerNavigation(shell);
 }
 
 export function bindTables(root) {

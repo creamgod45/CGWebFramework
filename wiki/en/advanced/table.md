@@ -331,6 +331,35 @@ public function reorderRows(array $args): LinkerResponse
 
 `persistOrder()` only updates records inside the given query that appear in the list. Dragging pauses while another sort or a group is active. Keyboard users focus the handle and press ↑/↓.
 
+## Loading and driving a table with Linker
+
+By default every interaction is a full-page GET. Put the table inside a Linker mount point with `@renderAuto` and the page ships a skeleton, loads the table afterwards, and re-renders only the table on sort, filter, page and column changes. `/table-demo` ends with complete Stateless and Stateful examples (sign-in required).
+
+```php
+// Fragment controller: rebuild the table from the untrusted query string
+parse_str((string) ($params['query'] ?? ''), $input);
+
+$table = $this->ordersTable()
+    ->linkerNavigation('navigate')   // links and toolbar forms call navigate() on the enclosing mount
+    ->request(Request::create(route('orders.index'), 'GET', $input));
+```
+
+```php
+// Linker: answer with render.fragment
+#[Computable]
+#[Validate(['query' => 'nullable|string|max:2000'])]
+public function navigate(array $args): LinkerResponse
+{
+    return $this->ok()->call('render.fragment', [
+        'target' => '#orders-table',
+        'name' => OrderController::class,
+        'params' => ['query' => (string) ($args['query'] ?? '')],
+    ]);
+}
+```
+
+A Stateless linker re-renders whatever state each call carries. A Stateful linker keeps the state in its instance, so it can re-render without arguments and keep a history for "back". Reloading the page starts over in both modes. Links keep real `href`s (new tabs and no-JS still work), the current state lives in the table's `data-table-url` rather than the address bar, and pagination links use the URL given to `request()`.
+
 ## Query string reference
 
 | State | No identifier | `queryStringIdentifier('orders')` |

@@ -1442,6 +1442,7 @@ from [`Node`](./core#node)：`attribute` `attributes` `attributesHtml` `attribut
 | `groups(array $groups)` | `static` |  |
 | `hoverable(bool $condition = true)` | `static` |  |
 | `label(string $label)` | `static` |  |
+| `linkerNavigation(?string $method = 'navigate', array $extra = [])` | `static` | 搜尋、篩選、排序、分頁、欄位切換與欄位順序改走 Linker，不再整頁導覽。 |
 | `static make(iterable $columns = [])` | `static` |  |
 | `maxHeight(?string $height)` | `static` |  |
 | `model(string $model)` | `static` |  |

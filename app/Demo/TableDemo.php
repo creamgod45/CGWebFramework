@@ -15,6 +15,7 @@ use App\Component\Table\Summaries\Average;
 use App\Component\Table\Summaries\Formula;
 use App\Component\Table\Summaries\Sum;
 use App\Component\Table\Table;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
@@ -79,6 +80,24 @@ final class TableDemo
             ->stackOn('md')
             ->striped()
             ->detail(fn (array $order) => new HtmlString('<p class="text-sm text-slate-500">建立者：'.e($order['owner']).'</p>'));
+    }
+
+    /**
+     * Linker 版表格：和 ordersTable() 同一份設定，但排序、篩選、換頁都走 Linker，
+     * 由 render-blade 片段重畫（見 TableDemoController 與 TableDemo*Linker）。
+     *
+     * $query 是表格狀態的 query string（不可信）；Table 只會接受宣告過的排序欄位、
+     * 篩選值與每頁筆數，其他一律忽略。
+     */
+    public function linkerTable(string $mode, string $query = ''): Table
+    {
+        parse_str($query, $input);
+
+        return $this->ordersTable()
+            ->queryStringIdentifier($mode)
+            ->caption($mode === 'stateful' ? '訂單（Stateful Linker）' : '訂單（Stateless Linker）')
+            ->linkerNavigation('navigate')
+            ->request(Request::create(route('table-demo'), 'GET', $input));
     }
 
     public function plansTable(): Table
