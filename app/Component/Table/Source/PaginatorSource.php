@@ -37,7 +37,7 @@ final class PaginatorSource extends TableSource
         return $this->paginator->items();
     }
 
-    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
+    public function paginate(int $perPage, string $pageName, string $mode = 'length', mixed $page = null): PaginatorContract|CursorPaginatorContract
     {
         return $this->paginator;
     }

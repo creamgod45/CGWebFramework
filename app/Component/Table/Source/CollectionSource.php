@@ -97,11 +97,11 @@ final class CollectionSource extends TableSource
     }
 
     /** cursor 模式在記憶體資料源沒有意義，退回 simple（同樣不計算總數）。 */
-    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
+    public function paginate(int $perPage, string $pageName, string $mode = 'length', mixed $page = null): PaginatorContract|CursorPaginatorContract
     {
         $simple = $mode !== 'length';
 
-        $page = max(1, Paginator::resolveCurrentPage($pageName));
+        $page = self::pageNumber($page);
         $options = ['path' => Paginator::resolveCurrentPath(), 'pageName' => $pageName];
 
         if ($simple) {

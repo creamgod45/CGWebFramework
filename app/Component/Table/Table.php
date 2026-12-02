@@ -722,7 +722,7 @@ class Table extends Component
         }
 
         $paginator = $source->paginator()
-            ?? ($perPage === null ? null : $source->paginate($perPage, $this->getPageName(), $this->paginationMode));
+            ?? ($perPage === null ? null : $source->paginate($perPage, $this->getPageName(), $this->paginationMode, $this->currentRequest()->query($this->getPageName())));
 
         if ($paginator !== null && $source->isManaged()) {
             $paginator->appends($this->paginationQuery($state));

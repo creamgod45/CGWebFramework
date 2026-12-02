@@ -358,6 +358,70 @@ it('follows a cursor to the next page', function () {
     expect(array_map(fn ($o) => $o->total, $second->records()))->toBe([1200, 4500]);
 });
 
+function encodedCursor(array $parameters): string
+{
+    return rtrim(strtr(base64_encode((string) json_encode($parameters)), '+/', '-_'), '=');
+}
+
+it('treats tampered cursors as the first page instead of failing or injecting sql', function (string $cursor) {
+    $make = fn () => Table::make([Column::make('total')->sortable()])->query(TableOrder::query())->paginate(2)->cursorPagination();
+
+    advancedRequest('/orders?sort=total&direction=asc');
+    $firstPage = array_map(fn ($o) => $o->id, $make()->resolve()->records());
+
+    advancedRequest('/orders?sort=total&direction=asc&cursor='.urlencode($cursor));
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $records = array_map(fn ($o) => $o->id, $make()->resolve()->records());
+    $queries = collect(DB::getQueryLog());
+
+    expect($records)->toBe($firstPage)
+        ->and($queries->pluck('query')->implode(' '))->not->toContain('OR 1=1')->not->toContain('secret');
+})->with([
+    'missing sort column' => fn () => encodedCursor(['table_orders.id' => 2, '_pointsToNextItems' => true]),
+    'null value' => fn () => encodedCursor(['total' => null, 'table_orders.id' => 2, '_pointsToNextItems' => true]),
+    'array value' => fn () => encodedCursor(['total' => ['1 OR 1=1'], 'table_orders.id' => 2, '_pointsToNextItems' => true]),
+    'non boolean direction' => fn () => encodedCursor(['total' => 1, 'table_orders.id' => 2, '_pointsToNextItems' => 'yes']),
+    'extra column key only' => fn () => encodedCursor(['secret) OR 1=1 --' => 1, '_pointsToNextItems' => true]),
+    'not base64 json' => fn () => 'garbage!!',
+    'oversized' => fn () => str_repeat('A', 5000),
+]);
+
+it('binds injection strings in a cursor as plain values', function () {
+    advancedRequest('/orders?sort=total&direction=asc&cursor='.encodedCursor([
+        'total' => '0) OR 1=1 --',
+        'table_orders.id' => "1' OR '1'='1",
+        'injected) OR 1=1 --' => 'x',
+        '_pointsToNextItems' => true,
+    ]));
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    Table::make([Column::make('total')->sortable()])->query(TableOrder::query())->paginate(2)->cursorPagination()->resolve();
+    $select = collect(DB::getQueryLog())->last();
+
+    expect($select['query'])->not->toContain('OR 1=1')->not->toContain('injected')
+        ->and($select['bindings'])->toContain('0) OR 1=1 --')->toContain("1' OR '1'='1");
+});
+
+it('reads the page and cursor from the table request rather than the global request', function () {
+    advancedRequest('/orders?sort=total&direction=asc');
+    $first = Table::make([Column::make('total')->sortable()])->query(TableOrder::query())->paginate(2)->cursorPagination()->resolve();
+    $cursor = $first->paginator->nextCursor()->encode();
+
+    advancedRequest('/elsewhere');
+    $cursorTable = Table::make([Column::make('total')->sortable()])->query(TableOrder::query())->paginate(2)->cursorPagination()
+        ->request(Request::create('/orders?sort=total&direction=asc&cursor='.$cursor));
+    $pageTable = Table::make([Column::make('total')->sortable()])->query(TableOrder::query())->paginate(2)
+        ->request(Request::create('/orders?sort=total&direction=asc&page=2'));
+    $collectionTable = Table::make([Column::make('n')])->records([['n' => 1], ['n' => 2], ['n' => 3]])->paginate(2)
+        ->request(Request::create('/orders?page=2'));
+
+    expect(array_map(fn ($o) => $o->total, $cursorTable->resolve()->records()))->toBe([1200, 4500])
+        ->and(array_map(fn ($o) => $o->total, $pageTable->resolve()->records()))->toBe([1200, 4500])
+        ->and(array_column($collectionTable->resolve()->records(), 'n'))->toBe([3]);
+});
+
 it('outputs copy buttons responsive columns stacking and sticky regions', function () {
     advancedRequest('/orders');
 

@@ -113,6 +113,8 @@ $table = Table::make([
 - 排序只接受宣告為 `sortable()` 的欄位，其他 `sort` 參數退回 `defaultSort()`。
 - `SelectFilter` 只接受 options 內的值；`per_page` 只接受 `paginate()` 宣告的選項。
 - 搜尋字串截斷到 200 字，所有值都以 binding 傳入查詢。
+- cursor 分頁的游標只提供「值」，欄位名稱一律取自伺服器端的排序設定，值以 binding 傳入。缺少排序欄位、值為 null 或非純量、方向不是布林、超過 4096 字元的游標都視為第一頁，不會丟例外。
+- 頁碼與游標從 `Table::request()` 指定的 request 讀取，與其他表格狀態一致。
 - 欄位、篩選、識別碼名稱在宣告時就以白名單 regex 驗證。
 
 ## Query string

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Pagination\Cursor;
 use InvalidArgumentException;
 use Throwable;
 
@@ -31,6 +32,9 @@ final class QuerySource extends TableSource
 
     /** 排序中用了 select alias（關聯排序、關聯聚合），cursor 分頁無法以 alias 做 WHERE。 */
     private bool $ordersByAlias = false;
+
+    /** 合法游標只含排序欄位的值，遠小於此；過長直接視為無效，避免解碼大量資料。 */
+    private const MAX_CURSOR_LENGTH = 4096;
 
     public function __construct(EloquentBuilder|Relation|QueryBuilder $query)
     {
@@ -158,12 +162,12 @@ final class QuerySource extends TableSource
         return $this->query->get();
     }
 
-    public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract
+    public function paginate(int $perPage, string $pageName, string $mode = 'length', mixed $page = null): PaginatorContract|CursorPaginatorContract
     {
         return match ($mode) {
-            'simple' => $this->query->simplePaginate($perPage, ['*'], $pageName),
-            'cursor' => $this->cursorPaginate($perPage, $pageName),
-            default => $this->query->paginate($perPage, ['*'], $pageName),
+            'simple' => $this->query->simplePaginate($perPage, ['*'], $pageName, self::pageNumber($page)),
+            'cursor' => $this->cursorPaginate($perPage, $pageName, $page),
+            default => $this->query->paginate($perPage, ['*'], $pageName, self::pageNumber($page)),
         };
     }
 
@@ -220,7 +224,7 @@ final class QuerySource extends TableSource
         }
     }
 
-    private function cursorPaginate(int $perPage, string $cursorName): CursorPaginatorContract
+    private function cursorPaginate(int $perPage, string $cursorName, mixed $encoded): CursorPaginatorContract
     {
         if ($this->ordersByAlias) {
             throw new InvalidArgumentException('cursor 分頁無法搭配關聯排序或關聯聚合排序；請改用 simple 分頁或 sortUsing()。');
@@ -239,7 +243,51 @@ final class QuerySource extends TableSource
             }
         }
 
-        return $this->query->cursorPaginate($perPage, ['*'], $cursorName);
+        // 一定傳 Cursor 或字串：傳 null 時 Laravel 會改從全域 request 讀游標，繞過 Table::request()。
+        // 空字串解碼失敗會被 Laravel 視為「沒有游標」，也就是第一頁。
+        return $this->query->cursorPaginate($perPage, ['*'], $cursorName, $this->validCursor($encoded) ?? '');
+    }
+
+    /**
+     * 游標來自 query string，使用者可任意竄改。值本來就以 binding 傳入查詢，不會注入 SQL；
+     * 這裡擋的是會讓 Laravel 丟例外（500）的內容：缺少排序欄位、null、陣列等非純量值。
+     * 不合格的游標一律視為第一頁。
+     */
+    private function validCursor(mixed $encoded): ?Cursor
+    {
+        $cursor = is_string($encoded) && strlen($encoded) <= self::MAX_CURSOR_LENGTH ? Cursor::fromEncoded($encoded) : null;
+
+        if ($cursor === null) {
+            return null;
+        }
+
+        // Laravel 的 PHPDoc 宣稱是 bool，實際上是 JSON 解出來的任意值，從原始陣列取出再檢查。
+        $parameters = $cursor->toArray();
+        $pointsToNextItems = $parameters['_pointsToNextItems'] ?? null;
+        unset($parameters['_pointsToNextItems']);
+
+        if (! is_bool($pointsToNextItems)) {
+            return null;
+        }
+
+        foreach ($parameters as $value) {
+            if (! is_scalar($value)) {
+                return null;
+            }
+        }
+
+        $base = $this->baseQuery();
+        $orders = array_filter($base->unionOrders ?: ($base->orders ?? []), static fn (array $order): bool => isset($order['direction']));
+
+        foreach ($orders as $order) {
+            $column = $order['column'] ?? null;
+
+            if (! is_string($column) || ! array_key_exists($column, $parameters)) {
+                return null;
+            }
+        }
+
+        return $cursor;
     }
 
     /**

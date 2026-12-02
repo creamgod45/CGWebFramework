@@ -91,8 +91,19 @@ abstract class TableSource
      * length：LengthAwarePaginator（會 COUNT 總數）
      * simple：LIMIT/OFFSET，多取一筆判斷下一頁，不 COUNT
      * cursor：以排序欄位的值當游標，不 COUNT 也不 OFFSET，適合大量資料
+     *
+     * $page 是 query string 裡 $pageName 的原始值（頁碼或編碼後的游標），由 Table
+     * 從自己的 request 讀出；null 表示沒有帶。不可信任，各資料源必須自行驗證。
      */
-    abstract public function paginate(int $perPage, string $pageName, string $mode = 'length'): PaginatorContract|CursorPaginatorContract;
+    abstract public function paginate(int $perPage, string $pageName, string $mode = 'length', mixed $page = null): PaginatorContract|CursorPaginatorContract;
+
+    /** 原始頁碼 → 正整數；非整數、小於 1 都視為第 1 頁。 */
+    protected static function pageNumber(mixed $page): int
+    {
+        $number = is_int($page) || is_string($page) ? filter_var($page, FILTER_VALIDATE_INT) : false;
+
+        return is_int($number) && $number >= 1 ? $number : 1;
+    }
 
     /** 呼叫端已處理好分頁時（PaginatorSource）回傳該 Paginator。 */
     public function paginator(): PaginatorContract|CursorPaginatorContract|null
