@@ -67,8 +67,8 @@ final class TableDemo
                 SelectFilter::make('region', '地區')->options(['北區' => '北區', '中區' => '中區', '南區' => '南區']),
                 TernaryFilter::make('paid', '已確認'),
                 DateFilter::make('created_at', '建立日期')
-                    ->range('2026-11-01', '2026-11-30')
-                    ->presets(['-7d' => '最近 7 天', '-1M' => '最近一個月']),
+                    ->range('-30d')
+                    ->presets(['-7d' => '最近 7 天', '-30d' => '最近 30 天']),
             ])
             ->groups([Group::make('region', '地區')->collapsible(), Group::make('status', '狀態')])
             ->defaultSort('number')
@@ -139,7 +139,8 @@ final class TableDemo
                 'price' => [120, 450, 980, 60, 1500][$i % 5],
                 'qty' => ($i * 7) % 15 + 1,
                 'paid' => $statuses[$i % 5] === '已付款',
-                'created_at' => sprintf('2026-11-%02d %02d:30:00', $i % 28 + 1, 8 + $i % 10),
+                // 相對今天：「最近 7 天」這類週期選項才一定落在 range('-30d') 之內
+                'created_at' => now()->startOfDay()->subDays(($i * 7) % 30)->setTime(8 + $i % 10, 30)->format('Y-m-d H:i:s'),
                 'note' => $i % 4 === 0 ? '需要發票' : null,
                 'address' => $regions[$i % 3].'某路 '.$i.' 號',
                 'owner' => ['Ada', 'Bob', 'Cyd'][$i % 3],

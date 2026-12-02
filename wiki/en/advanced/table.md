@@ -262,7 +262,7 @@ DateTimeFilter::make('paid_at', 'Paid at')
 
 - Dates must exist: `2026-02-31` and natural language such as `next monday` are rejected.
 - From must not be later than to (the same day is fine). `validateOrder(false)` swaps the ends instead.
-- Values must fall inside `range()`. With several windows a range must fit inside one of them. An open end is clamped to the window, so nothing outside the window is queried. Inputs also get `min` / `max`.
+- Values must fall inside `range()`. With several windows a range must fit inside one of them. An open end is clamped to the window, so nothing outside the window is queried. Inputs also get `min` / `max`, and `presets()` that fall outside the range today are disabled.
 - No more ranges than `multiple()` allows (one by default).
 
 **Matching**: the end is converted to the exclusive next unit, so "to 12/12" includes all of 12/12. `DateFilter` compares the date part only (`2026-11-12` strings work on both `date` and `datetime` columns and use indexes). `DateTimeFilter` compares full timestamps; a date-only end covers the whole day. Values are read in `config('app.timezone')`.
