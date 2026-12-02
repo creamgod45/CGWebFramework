@@ -312,7 +312,7 @@ DateTimeFilter::make('paid_at', '付款時間')
 
 - 日期必須存在：`2026-02-31`、`next monday` 都會被拒絕。不接受自然語言，避免同一個字串在不同時間被解讀成不同日期。
 - 起始不能晚於結束：同一天可以。`validateOrder(false)` 關閉後改為自動對調兩端。
-- 必須落在 `range()` 之內：有多段範圍時，整段時間要落在其中一段裡，不能跨過中間的空檔。只填一端時，另一端會收到可選範圍的邊界，所以不會查到範圍外的資料。輸入框也會加上 `min`／`max`。
+- 必須落在 `range()` 之內：有多段範圍時，整段時間要落在其中一段裡，不能跨過中間的空檔。只填一端時，另一端會收到可選範圍的邊界，所以不會查到範圍外的資料。輸入框也會加上 `min`／`max`；依當下時間會超出範圍的 `presets()` 選項會停用並標示「超出可選範圍」。
 - 段數不能超過 `multiple()` 的上限，沒設定時只能一段。
 
 **比對方式**：結束點一律換算成「不含」的下一個單位，所以「到 12/12」包含 12/12 整天。
@@ -415,6 +415,66 @@ public function reorderRows(array $args): LinkerResponse
 - 啟用後預設依該欄升冪排序；使用者改以其他欄位排序或啟用分組時，拖曳會暫停。
 - 鍵盤：聚焦拖曳把手後按 ↑↓。
 - 表格需要放在該 Linker 的掛載點內；拖曳需要 JavaScript。
+
+## 用 Linker 動態載入與操作表格
+
+預設每個操作都是整頁 GET 導覽。表格改放進 Linker 掛載點、搭配 `@renderAuto` 時，可以做到「頁面先送骨架、表格載入後才取回；排序、篩選、換頁、切換欄位都只重畫表格」。`/table-demo` 頁尾有 Stateless 與 Stateful 兩個完整範例（需要登入）。
+
+**1. 表格**：`linkerNavigation()` 讓表格內的連結與工具列表單改呼叫 Linker，參數是目標狀態的 query string。
+
+```php
+public function renderCallSafely(array $params = [], string $method = 'components'): View
+{
+    parse_str((string) ($params['query'] ?? ''), $input);   // 不可信，Table 只接受宣告過的值
+
+    $table = $this->ordersTable()
+        ->queryStringIdentifier('orders')
+        ->linkerNavigation('navigate')                         // 呼叫外層掛載點的 navigate()
+        ->request(Request::create(route('orders.index'), 'GET', $input));
+
+    return view('orders.table', compact('table'));
+}
+```
+
+**2. 頁面**：掛載點與 `@renderObject` 放在不會被重畫的外層，表格塞在裡面的容器。
+
+```blade
+<section @linker('orders') @renderObject('orders', ['render', 'state:read', 'state:write'])>
+    <div id="orders-table" @renderAuto(\App\Http\Controllers\OrderController::class, 'components', [])>
+        {!! \App\Component\Skeleton\Skeleton::make('載入訂單')->lines(8)->toHtml() !!}
+    </div>
+</section>
+```
+
+**3. Linker**：收到 `query` 後回 `render.fragment` 重畫容器。
+
+```php
+#[Computable]
+#[Validate(['query' => 'nullable|string|max:2000'])]
+public function navigate(array $args): LinkerResponse
+{
+    return $this->ok()->call('render.fragment', [
+        'target' => '#orders-table',
+        'name' => OrderController::class,
+        'params' => ['query' => (string) ($args['query'] ?? '')],
+    ]);
+}
+```
+
+兩種模式的差別只在 Linker 這一層：
+
+| | Stateless | Stateful |
+|---|---|---|
+| 表格狀態在哪 | 每次呼叫都由前端送上完整 query | 存在伺服器的 Linker instance |
+| 伺服器能做的事 | 照著送來的狀態重畫 | 不帶參數就能依記住的狀態重畫，也能保存歷史做「上一步」 |
+| 重新整理頁面 | 回到預設狀態 | 建立新的 instance，回到預設狀態 |
+
+其他行為：
+
+- 連結的 `href` 仍是完整網址，用新分頁開啟或沒有 JavaScript 時照常整頁運作。
+- 目前狀態記在表格的 `data-table-url`，不寫進網址列；同頁多張表各自獨立。
+- `linkerNavigation()` 的第二個參數是固定併進呼叫參數的值，例如 `['mode' => 'archive']`，不能包含 `query`。
+- 分頁連結以 `request()` 指定的網址為基準，在 render-blade 或 Linker 重畫時也不會指向端點本身。
 
 ## Query string 參考
 

@@ -141,7 +141,7 @@ it('accepts relative periods from the query string and presets', function () {
     $html = $table->toHtml();
 
     expect(eventIds($table))->toBe([3, 4, 5])
-        ->and($html)->toContain('<option value="-7d" selected>最近 7 天</option>')
+        ->and($html)->toMatch('/<option value="-7d"\s+selected\s*>最近 7 天<\/option>/')
         ->and($html)->toContain('日期：最近 7 天');
 });
 
@@ -274,4 +274,22 @@ it('filters in-memory records holding carbon instances or strings', function () 
         ->request(Request::create('/events?'.filterQuery('at', ['from' => '2026-11-30T23:59', 'to' => '2026-12-02T09:45'])));
 
     expect(array_column($table->resolve()->records(), 'id'))->toBe([3, 4, 5]);
+});
+
+it('disables presets that fall outside the selectable range today', function () {
+    $filter = fn () => DateFilter::make('on')->field('happened_at')
+        ->range('2026-11-12', '2026-12-12')
+        ->presets(['-7d' => '最近 7 天', '-1M' => '最近一個月', '+1M' => '未來一個月']);
+
+    $html = eventsTable([$filter()])->toHtml();
+
+    expect($html)->toMatch('/<option value="-7d"\s*>最近 7 天<\/option>/')
+        ->and($html)->toMatch('/<option value="-1M"\s+disabled>最近一個月（超出可選範圍）<\/option>/')
+        ->and($html)->toMatch('/<option value="\+1M"\s+disabled>未來一個月（超出可選範圍）<\/option>/');
+
+    // 網址已經選了超出範圍的週期：保持選取（不停用），讓錯誤訊息和選單對得上。
+    $selected = eventsTable([$filter()], filterQuery('on', ['period' => '-1M']));
+
+    expect($selected->resolve()->filterErrors['on'])->toBe(['只能選擇 2026-11-12 ～ 2026-12-12 之間的日期。'])
+        ->and($selected->toHtml())->toMatch('/<option value="-1M"\s+selected\s*>最近一個月（超出可選範圍）<\/option>/');
 });

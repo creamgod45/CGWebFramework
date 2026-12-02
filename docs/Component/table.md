@@ -133,6 +133,15 @@ $table = Table::make([
 
 其他 query 參數（例如同頁另一張表）會在表單與連結中保留；變更搜尋、篩選、排序時頁碼會重置。測試或片段渲染可用 `state([...])` / `request($request)` 指定狀態。
 
+## Linker 模式
+
+`linkerNavigation($method, $extra)` 只在殼層輸出 `data-table-linker`、`data-table-linker-extra` 與 `data-table-url`，伺服器端沒有額外行為。`resources/js/table.js` 看到這些屬性後：
+
+- 攔截表格內一般左鍵點擊的同源連結（`#anchor`、新分頁、`download`、`data-table-native` 例外）與 `form[data-table-state-form]` 的送出，改用 `callLinker(shell, $method, {...extra, query})`。
+- 欄位切換與欄位順序原本寫入網址列（`history.replaceState`）或整頁導覽，改為更新 `data-table-url` 或送出 Linker。
+
+這樣表格本身不需要知道 Stateless 或 Stateful：狀態放哪裡由 Linker 元件決定，重畫一律走 `render.fragment`。範例在 `App\Http\LinkerComponents\TableDemoStatelessLinker`／`TableDemoStatefulLinker`。
+
 ## 展開列
 
 有 `collapsible()` 欄位或 `detail()` 時，每筆資料是一個 `<tbody>`，列首出現切換鈕。切換鈕是真實的 `#anchor`：無 JavaScript 時靠 CSS `:target` 展開一列；`resources/js/table.js`（已在 `bindComponents()` 內）接手後可同時展開多列並維護 `aria-expanded`。

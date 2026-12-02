@@ -270,6 +270,7 @@ class DateFilter extends BaseFilter
 
         $windows = $this->windows();
         [$min, $max] = $this->inputLimits($windows);
+        $disabledPeriods = $this->periodsOutsideWindows($windows);
         $controls = [];
 
         foreach ($rows as $index => $row) {
@@ -295,6 +296,8 @@ class DateFilter extends BaseFilter
             'value' => $value,
             'rows' => $controls,
             'periodOptions' => $periodOptions,
+            'disabledPeriods' => $disabledPeriods,
+            'outOfRangeLabel' => '（超出可選範圍）',
             'customLabel' => $this->customLabel,
             'fromLabel' => $this->fromLabel,
             'toLabel' => $this->toLabel,
@@ -562,6 +565,33 @@ class DateFilter extends BaseFilter
         }
 
         return $moment === null ? $invalid : [$this->floor($moment, $effective), $effective];
+    }
+
+    /**
+     * 目前時間下會超出 range() 的週期快速選項。相對週期的範圍每天都在變，
+     * 例如 range 固定在上個月時，「最近 7 天」永遠選不了，選單裡要停用而不是讓使用者撞錯誤。
+     *
+     * @param  list<DateSegment>  $windows
+     * @return list<string>
+     */
+    private function periodsOutsideWindows(array $windows): array
+    {
+        if ($windows === []) {
+            return [];
+        }
+
+        $now = CarbonImmutable::now($this->timezone());
+        $disabled = [];
+
+        foreach (array_keys($this->presets) as $period) {
+            $segment = $this->segmentFromRow(['period' => (string) $period, 'from' => null, 'to' => null], $now, true);
+
+            if (! $segment instanceof DateSegment || $this->limit($segment, $windows) === null) {
+                $disabled[] = (string) $period;
+            }
+        }
+
+        return $disabled;
     }
 
     /** 把開放端點收進可選範圍；不在任何一段範圍內時回傳 null。 */

@@ -5,6 +5,7 @@ import { start as progressStart, done as progressDone, reset as progressReset } 
 import bindState from './stateBind.js';
 import { permit } from './renderObject.js';
 import { pushPage } from './pageHistory.js';
+import { withRenderToken } from './renderToken.js';
 
 /**
  * renderBlade — 向伺服器要一段 Blade 片段並放進畫面
@@ -272,7 +273,6 @@ export function renderBlade(options) {
     const body = new FormData();
     body.append('name', config.name || '');
     body.append('method', method);
-    body.append('key', meta('render-token'));
     body.append('_token', meta('csrf-token'));
 
     if (config.target) {
@@ -317,55 +317,62 @@ export function renderBlade(options) {
 
     progressStart();
 
-    return fetch(endpoint('render'), {
-        method: 'POST',
-        body: body,
-        credentials: 'same-origin',
-        headers: {
-            'X-CSRF-TOKEN': meta('csrf-token'),
-            'X-Requested-With': 'XMLHttpRequest',
-            Accept: 'application/json',
-        },
-    })
-        .then((response) => {
-            if (response.ok) {
-                return response.json();
-            }
+    return withRenderToken((key) => {
+        body.set('key', key);
 
-            // 非 2xx 一律解析 body。Laravel 在 APP_DEBUG=true 會回
-            // { message, exception, file, line, trace }，那是最有價值的線索
-            return response.json().catch(() => ({})).then((body) => {
-                const error = new Error(
-                    body.message || ('renderBlade HTTP ' + response.status)
-                );
-
-                error.status = response.status;
-
-                if (response.status === 422) {
-                    error.name = 'ValidationError';
-                    error.errors = body.errors || {};
-                    error.message = 'renderBlade 驗證失敗：'
-                        + Object.values(body.errors || {}).flat().join(' / ');
-                } else if (body.exception) {
-                    error.name = 'ServerError';
-                    error.server = {
-                        exception: body.exception,
-                        file: body.file,
-                        line: body.line,
-                        trace: body.trace,
-                    };
+        return fetch(endpoint('render'), {
+            method: 'POST',
+            body: body,
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRF-TOKEN': meta('csrf-token'),
+                'X-Requested-With': 'XMLHttpRequest',
+                Accept: 'application/json',
+            },
+        })
+            .then((response) => {
+                if (response.ok) {
+                    return response.json();
                 }
 
-                throw error;
-            });
-        })
-        .then((payload) => {
-            // token 一次性，伺服器已經換過，這裡跟上。
-            // unchanged 也一樣有換，所以這一段要在分岔之前
-            if (payload.key) {
-                setMeta('render-token', payload.key);
-            }
+                // 非 2xx 一律解析 body。Laravel 在 APP_DEBUG=true 會回
+                // { message, exception, file, line, trace }，那是最有價值的線索
+                return response.json().catch(() => ({})).then((body) => {
+                    const error = new Error(
+                        body.message || ('renderBlade HTTP ' + response.status)
+                    );
 
+                    error.status = response.status;
+
+                    if (response.status === 422) {
+                        error.name = 'ValidationError';
+                        error.errors = body.errors || {};
+                        error.message = 'renderBlade 驗證失敗：'
+                            + Object.values(body.errors || {}).flat().join(' / ');
+                    } else if (body.exception) {
+                        error.name = 'ServerError';
+                        error.server = {
+                            exception: body.exception,
+                            file: body.file,
+                            line: body.line,
+                            trace: body.trace,
+                        };
+                    }
+
+                    throw error;
+                });
+            })
+            .then((payload) => {
+                // token 一次性，伺服器已經換過，這裡跟上；排隊中的下一個請求等的就是這一步。
+                // unchanged 也一樣有換，所以這一段要在分岔之前
+                if (payload.key) {
+                    setMeta('render-token', payload.key);
+                }
+
+                return payload;
+            });
+    })
+        .then((payload) => {
             if (payload.fingerprint && busyHost) {
                 fingerprints.set(busyHost, { signature: signature, fingerprint: payload.fingerprint });
             }
