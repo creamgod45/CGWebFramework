@@ -8,6 +8,9 @@
 
 ## 未發行
 
+- **Table 日期篩選**：新增 `DateFilter`（以天為單位）與 `DateTimeFilter`（到分鐘或秒）。接受 Carbon、日期字串、區間字串、時間週期（`-7d`、`+5h`、`1M2w`）與多段時間；`range()` 限制可選範圍（支援多段與相對週期），`presets()` 提供週期快速選項。驗證日期是否存在、起始不晚於結束（`validateOrder(false)` 改為自動對調）、是否落在範圍內與段數上限，驗證失敗時不套用並在控制項下方顯示錯誤。`BaseFilter` 新增 `validate()`，`TableResult` 新增 `filterInputs`／`filterErrors`。
+- **Table 進階功能**：欄位群組（`ColumnGroup`）、每列 `colspan`、可拖曳的欄位順序（寫入 URL）、即時欄位切換、`copyable()`、`stickyHeader()`／`stickyFooter()`／`maxHeight()`、以 container query 實作的 `stackOn()` 與 `visibleFrom()`、分組（`Group`）與群組小計、彙總（`Sum`／`Average`／`Min`／`Max`／`Count`／`Formula`，資料庫以聚合查詢計算）、關聯聚合欄位（`counts()`／`sum()`…）、類 Excel 公式欄位（白名單函式，無 eval）、欄位子類別（`ViewColumn`、`ImageColumn`、`TextInputColumn`、`SelectColumn`、`ToggleColumn`）、轉置輸出、`simplePagination()`／`cursorPagination()`（不計算總數）、`reorderable()` 拖曳列排序與 `Table::persistOrder()`、生命週期掛勾 `modifyQueryUsing()`／`afterResolve()`、`resolve()` 取得與渲染無關的結果、`copy()`。新增 `/table-demo` 示範頁與 wiki〈進階 › Table 資料表〉。`Table::columns()` 改為接受 `TableColumnNode`（Column 或 ColumnGroup）。
+- **Table 擴充（Filament 風格）**：資料源 adapter 可直接接 Eloquent Model／Builder／Relation、Query Builder、Collection、array 與 Paginator；欄位新增 `searchable()`、受管 `sortable()`、`toggleable()`、`collapsible()` 與 `date`/`money`/`badge`/`boolean` 等格式；新增 `Filter`、`SelectFilter`、`TernaryFilter`。狀態全部走 GET query string，無 JavaScript 可用。傳入 Paginator 時會自動附上分頁導覽。詳見 [Table 文件](docs/Component/table.md)。
 - RenderBlade、render token、Stateful 與 Stateless Linker 改用網站專屬路由前綴，舊固定端點已移除。Blade 將三個共用 URL 合併至單一 JSON meta。路由名稱、簽章網址來源及快取遷移步驟見[網站專屬端點](docs/site-endpoints.md)。
 
 ## 2026-08-31 — 彈出視窗與步驟卡片

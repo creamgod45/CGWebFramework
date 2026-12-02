@@ -17,8 +17,8 @@ Every public class and method in cg-components: parameter types, defaults, retur
 |---|---|
 | [Core Classes](./core) | 18: base classes, contracts, Schema/Page/Cluster, Catalog, chart drivers |
 | [Component Classes](./components) | 61 public Catalog components |
-| [Helper Nodes](./helpers) | 15 helper nodes (Column, Tab, Step…) |
-| [Method Index](./methods) | 361 method names A–Z |
+| [Helper Nodes](./helpers) | 16 helper nodes (Column, Tab, Step…) |
+| [Method Index](./methods) | 446 method names A–Z |
 
 ## Class index A–Z
 
@@ -47,6 +47,7 @@ Every public class and method in cg-components: parameter types, defaults, retur
 | [`Cluster`](./core#cluster) | class | Core Classes |
 | [`ColorPicker`](./components#colorpicker) | class | Component Classes |
 | [`Column`](./helpers#column) | class | Helper Nodes |
+| [`ColumnGroup`](./helpers#columngroup) | class | Helper Nodes |
 | [`Combobox`](./components#combobox) | class | Component Classes |
 | [`ComboboxOption`](./helpers#comboboxoption) | class | Helper Nodes |
 | [`Component`](./core#component) | abstract class | Core Classes |

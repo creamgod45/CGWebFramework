@@ -110,7 +110,7 @@ it('creates safe url and linker sorting controls with aria sort state', function
 
 it('rejects invalid table definitions row identities and cell values', function () {
     expect(fn () => Table::make([Card::make('不是欄位')]))
-        ->toThrow(InvalidArgumentException::class, '只能包含 App\\Component\\Table\\Column')
+        ->toThrow(InvalidArgumentException::class, '只能包含 App\\Component\\Table\\Contracts\\TableColumnNode')
         ->and(fn () => Column::make('bad key', '錯誤'))
         ->toThrow(InvalidArgumentException::class, 'Column key 不合法')
         ->and(fn () => Table::make()->toHtml())

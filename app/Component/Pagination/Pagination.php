@@ -7,6 +7,7 @@ use App\Component\Support\SafeUrl;
 use App\Support\Linker\LinkerAttributes;
 use App\Support\RenderAttributes;
 use Closure;
+use Illuminate\Contracts\Pagination\CursorPaginator as CursorPaginatorContract;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Contracts\Pagination\Paginator as PaginatorContract;
 use Illuminate\Support\HtmlString;
@@ -17,7 +18,7 @@ class Pagination extends Component
 {
     protected string $view = 'cg-component::Pagination.PaginationView';
 
-    protected PaginatorContract|Closure $paginator;
+    protected PaginatorContract|CursorPaginatorContract|Closure $paginator;
 
     protected int $onEachSide = 2;
 
@@ -33,12 +34,12 @@ class Pagination extends Component
     /** @var array{method: string, extra: array}|null */
     protected ?array $pageLinker = null;
 
-    final protected function __construct(PaginatorContract|Closure $paginator)
+    final protected function __construct(PaginatorContract|CursorPaginatorContract|Closure $paginator)
     {
         $this->paginator = $paginator;
     }
 
-    public static function make(PaginatorContract|Closure $paginator): static
+    public static function make(PaginatorContract|CursorPaginatorContract|Closure $paginator): static
     {
         return new static($paginator);
     }
@@ -113,13 +114,20 @@ class Pagination extends Component
         return $this;
     }
 
-    public function pageAttributes(int $page): HtmlString
+    /** int＝頁碼；string＝cursor 分頁的游標，參數名稱改為 cursor。 */
+    public function pageAttributes(int|string|null $page): HtmlString
     {
+        if ($page === null) {
+            return new HtmlString('');
+        }
+
+        $param = is_string($page) ? 'cursor' : 'page';
+
         if ($this->pageRenderer !== null) {
             return RenderAttributes::render(
                 $this->pageRenderer['controller'],
                 $this->pageRenderer['method'],
-                array_merge($this->pageRenderer['params'], ['page' => $page]),
+                array_merge($this->pageRenderer['params'], [$param => $page]),
                 $this->pageRenderer['target'],
                 $this->pageRenderer['extra'],
             );
@@ -129,7 +137,7 @@ class Pagination extends Component
             return LinkerAttributes::bind([[
                 'call' => $this->pageLinker['method'],
                 'on' => 'click',
-                'extra' => array_merge($this->pageLinker['extra'], ['page' => $page]),
+                'extra' => array_merge($this->pageLinker['extra'], [$param => $page]),
                 'prevent' => true,
             ]]);
         }
@@ -145,6 +153,10 @@ class Pagination extends Component
     protected function viewData(): array
     {
         $paginator = $this->evaluate($this->paginator);
+
+        if ($paginator instanceof CursorPaginatorContract) {
+            return $this->cursorViewData($paginator);
+        }
 
         if (! $paginator instanceof PaginatorContract) {
             throw new InvalidArgumentException('Pagination Closure 必須回傳 Laravel Paginator。');
@@ -162,6 +174,9 @@ class Pagination extends Component
 
         return [
             'paginator' => $paginator,
+            'cursor' => false,
+            'previousPage' => $current - 1,
+            'nextPage' => $current + 1,
             'currentPage' => $current,
             'lastPage' => $last,
             'pages' => $pages,
@@ -174,6 +189,34 @@ class Pagination extends Component
             'total' => $paginator instanceof LengthAwarePaginatorContract ? $paginator->total() : null,
             'from' => $paginator->firstItem(),
             'to' => $paginator->lastItem(),
+        ];
+    }
+
+    /** cursor 分頁沒有頁碼與總數，只有上一頁／下一頁。 */
+    private function cursorViewData(CursorPaginatorContract $paginator): array
+    {
+        if ($this->pageRenderer !== null) {
+            $seed = $this->nodeKey ?? 'instance-'.spl_object_id($this);
+            $this->renderObject('pagination-'.Str::lower(substr(hash('xxh128', $seed), 0, 12)), ['render']);
+        }
+
+        return [
+            'paginator' => $paginator,
+            'cursor' => true,
+            'previousPage' => $paginator->previousCursor()?->encode(),
+            'nextPage' => $paginator->nextCursor()?->encode(),
+            'currentPage' => null,
+            'lastPage' => null,
+            'pages' => [],
+            'hasPages' => $paginator->hasPages(),
+            'previousUrl' => $this->safeUrl($paginator->previousPageUrl()),
+            'nextUrl' => $this->safeUrl($paginator->nextPageUrl()),
+            'label' => $this->label,
+            'showSummary' => false,
+            'hideWhenSinglePage' => $this->hideWhenSinglePage,
+            'total' => null,
+            'from' => null,
+            'to' => null,
         ];
     }
 

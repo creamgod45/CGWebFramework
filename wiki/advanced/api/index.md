@@ -17,8 +17,8 @@ cg-components 全部公開類別與方法的完整清單：參數型別、預設
 |---|---|
 | [核心類別](./core) | 18 個：基底、契約、Schema／Page／Cluster、Catalog、圖表驅動 |
 | [元件類別](./components) | 61 個 Catalog 公開元件 |
-| [輔助節點](./helpers) | 15 個輔助節點（Column、Tab、Step…） |
-| [方法索引](./methods) | 361 個方法名稱 A–Z |
+| [輔助節點](./helpers) | 16 個輔助節點（Column、Tab、Step…） |
+| [方法索引](./methods) | 446 個方法名稱 A–Z |
 
 ## 類別索引 A–Z
 
@@ -47,6 +47,7 @@ cg-components 全部公開類別與方法的完整清單：參數型別、預設
 | [`Cluster`](./core#cluster) | 類別 | 核心類別 |
 | [`ColorPicker`](./components#colorpicker) | 類別 | 元件類別 |
 | [`Column`](./helpers#column) | 類別 | 輔助節點 |
+| [`ColumnGroup`](./helpers#columngroup) | 類別 | 輔助節點 |
 | [`Combobox`](./components#combobox) | 類別 | 元件類別 |
 | [`ComboboxOption`](./helpers#comboboxoption) | 類別 | 輔助節點 |
 | [`Component`](./core#component) | 抽象類別 | 核心類別 |

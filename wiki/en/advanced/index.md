@@ -4,6 +4,7 @@ Once the basics are familiar, these pages cover what real modules run into.
 
 | Topic | What it solves |
 |---|---|
+| [Tables](./table) | Filament-style data tables: Eloquent / Query Builder / Collection / array / Paginator sources, filters, grouping, summaries, Excel-like formulas, column groups, transposing, cursor pagination, drag reordering and responsive stacking — all usable without JavaScript |
 | [Tables: Hidden Templates & Repeats](./table-repeat) | Send lists as data, not HTML: put one hidden template row on the page and let Linker's built-in `dom.repeat` copy it |
 | [Triggers & Listeners](./triggers) | Which events trigger a call, debouncing, several triggers per element, confirmation, re-fetch on reconnect, listening to `cg:*` events |
 | [Charts (amCharts)](./chart) | The `Chart` component, loading and updating data through Linker, synced zoom, exports |

@@ -80,7 +80,7 @@ Pagination::make(User::query()->paginate(15))
     ->showSummary();
 ```
 
-**Constructor**：`Pagination::make(Paginator|Closure $paginator)`
+**Constructor**：`Pagination::make(Paginator|CursorPaginator|Closure $paginator)`
 
 ::: details All methods (6)
 - `onEachSide(int $pages)`
