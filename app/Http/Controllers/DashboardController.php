@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Cg\ComponentFramework\Cluster\Cluster;
 use Cg\ComponentFramework\Component\Card\Card;
 use Cg\ComponentFramework\Component\Chart\Chart;
 use Cg\ComponentFramework\Component\Chart\ChartSeries;
 use Cg\ComponentFramework\Component\Skeleton\Skeleton;
+use Cg\ComponentFramework\Component\Table\Column;
+use Cg\ComponentFramework\Component\Table\Filters\Filter;
+use Cg\ComponentFramework\Component\Table\Table;
 use Cg\ComponentFramework\Page\Page;
 use Cg\ComponentFramework\Schema\Schema;
 use Cg\ComponentFramework\Traits\CanRenderCallSafely;
@@ -102,8 +106,24 @@ class DashboardController extends Controller
                                 ['season' => '2026 Q1', 'eps' => 3.2],
                                 ['season' => '2026 Q2', 'eps' => 3.8],
                                 ['season' => '2026 Q3', 'eps' => 4.1],
-                            ])
+                            ]),
                     ),
+                    Table::make()
+                        ->records(User::query())
+                        ->paginate(50)
+                        ->hoverable()
+                        ->stickyHeader()
+                        ->columns([
+                            Column::make('id', 'ID')->sortable()->toggleable(),
+                            Column::make('name', 'Name')->sortable()->toggleable(),
+                            Column::make('email', 'Email')->sortable()->toggleable(),
+                            Column::make('email_verified_at', 'Email 驗證')->sortable()->toggleable(),
+                            Column::make('created_at', '建立時間')->sortable()->toggleable(),
+                            Column::make('updated_at', '建立時間')->sortable()->toggleable(hiddenByDefault: true),
+                        ])
+                        ->filters([
+                            Filter::make('user')
+                        ]),
                 ])
             ]);
     }
