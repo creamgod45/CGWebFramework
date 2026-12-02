@@ -194,7 +194,7 @@ Table::make([
 
 **Constructor**：`Table::make(iterable $columns = [])`
 
-::: details All methods (51)
+::: details All methods (52)
 - `copy()`
 - `columns(iterable $columns)`
 - `pushColumn(TableColumnNode $column)`
@@ -235,6 +235,7 @@ Table::make([
 - `request(?Request $request)`
 - `eagerLoadRelations(bool $condition = true)`
 - `reorderableColumns(bool $condition = true)`
+- `linkerNavigation(?string $method = 'navigate', array $extra = [])`
 - `reorderable(string $column, string $linkerMethod, array $extra = [])`
 - `paramName(string ...$segments)`
 - `urlFor(TableState $state, bool $keepPage = false)`

@@ -18,7 +18,7 @@ cg-components 全部公開類別與方法的完整清單：參數型別、預設
 | [核心類別](./core) | 18 個：基底、契約、Schema／Page／Cluster、Catalog、圖表驅動 |
 | [元件類別](./components) | 61 個 Catalog 公開元件 |
 | [輔助節點](./helpers) | 16 個輔助節點（Column、Tab、Step…） |
-| [方法索引](./methods) | 446 個方法名稱 A–Z |
+| [方法索引](./methods) | 447 個方法名稱 A–Z |
 
 ## 類別索引 A–Z
 

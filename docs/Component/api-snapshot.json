@@ -1879,6 +1879,7 @@
                 "key",
                 "label",
                 "linker",
+                "linkerNavigation",
                 "make",
                 "maxHeight",
                 "model",
@@ -11109,6 +11110,29 @@
                 ]
             },
             {
+                "name": "linkerNavigation",
+                "static": false,
+                "return": "static",
+                "parameters": [
+                    {
+                        "name": "method",
+                        "type": "?string",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": "navigate"
+                    },
+                    {
+                        "name": "extra",
+                        "type": "array",
+                        "optional": true,
+                        "variadic": false,
+                        "byReference": false,
+                        "default": []
+                    }
+                ]
+            },
+            {
                 "name": "make",
                 "static": true,
                 "return": "static",
@@ -12582,5 +12606,5 @@
             }
         ]
     },
-    "checksum": "8b8ffbbdd06230f060e2276f46b5a786bb135e339187627d4ce738f817f034fd"
+    "checksum": "33b98e9aeec108d521702c4cd21c4bd606ce462f787e74adb6832668b4da5d1e"
 }

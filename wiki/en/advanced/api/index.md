@@ -18,7 +18,7 @@ Every public class and method in cg-components: parameter types, defaults, retur
 | [Core Classes](./core) | 18: base classes, contracts, Schema/Page/Cluster, Catalog, chart drivers |
 | [Component Classes](./components) | 61 public Catalog components |
 | [Helper Nodes](./helpers) | 16 helper nodes (Column, Tab, Step…) |
-| [Method Index](./methods) | 446 method names A–Z |
+| [Method Index](./methods) | 447 method names A–Z |
 
 ## Class index A–Z
 

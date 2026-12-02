@@ -40,7 +40,7 @@ globalThis.fetch = (url, options) => {
     return fetchImpl(url, options);
 };
 
-const { renderTokenReady, refreshRenderToken } = await import('../../resources/js/renderToken.js');
+const { renderTokenReady, refreshRenderToken, withRenderToken } = await import('../../resources/js/renderToken.js');
 
 test.beforeEach(() => {
     metas['render-token'] = 'used-token';
@@ -98,4 +98,45 @@ test('a failed refresh resolves false and leaves the old token in place', async 
     } finally {
         console.warn = warn;
     }
+});
+
+test('concurrent render requests wait for the previous response to rotate the token', async () => {
+    metas['render-token'] = 'token-1';
+    const seen = [];
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+
+    const first = withRenderToken(async (token) => {
+        seen.push(token);
+        await gate;
+        metas['render-token'] = 'token-2';
+
+        return 'first';
+    });
+    const second = withRenderToken(async (token) => {
+        seen.push(token);
+        metas['render-token'] = 'token-3';
+
+        return 'second';
+    });
+
+    await Promise.resolve();
+    assert.deepEqual(seen, ['token-1']);
+
+    release();
+
+    assert.deepEqual(await Promise.all([first, second]), ['first', 'second']);
+    assert.deepEqual(seen, ['token-1', 'token-2']);
+});
+
+test('a failed render request does not block the next one', async () => {
+    metas['render-token'] = 'token-a';
+
+    const failed = withRenderToken(async () => {
+        throw new Error('422');
+    });
+    const next = withRenderToken(async (token) => token);
+
+    await assert.rejects(failed, /422/);
+    assert.equal(await next, 'token-a');
 });

@@ -8,6 +8,8 @@ use App\Http\LinkerComponents\CustomerLinker;
 use App\Http\LinkerComponents\IssueAdminLinker;
 use App\Http\LinkerComponents\IssueLinker;
 use App\Http\LinkerComponents\ShopDemoLinker;
+use App\Http\LinkerComponents\TableDemoStatefulLinker;
+use App\Http\LinkerComponents\TableDemoStatelessLinker;
 use App\Http\LinkerComponents\TestLinker;
 use App\Http\LinkerComponents\TicketLinker;
 use App\Http\LinkerComponents\WarehouseLinker;
@@ -67,6 +69,8 @@ class LinkerServiceProvider extends ServiceProvider
             'warehouse' => WarehouseLinker::class,
             'warehouseTransfer' => WarehouseTransferLinker::class,
             'budget' => BudgetLinker::class,
+            'tableDemoStateless' => TableDemoStatelessLinker::class,
+            'tableDemoStateful' => TableDemoStatefulLinker::class,
             // make:linker
         ]);
     }

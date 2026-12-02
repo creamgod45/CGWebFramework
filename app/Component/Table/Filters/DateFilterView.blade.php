@@ -15,7 +15,9 @@
                 <select class="cg-field__control cg-select cg-table-date-filter__period" id="{{ $row['idPrefix'] }}-period" name="{{ $row['periodName'] }}">
                     <option value="" @selected($row['period'] === '')>{{ $customLabel }}</option>
                     @foreach($periodOptions as $period => $periodLabel)
-                        <option value="{{ $period }}" @selected($row['period'] === $period)>{{ $periodLabel }}</option>
+                        @php $outOfRange = in_array((string) $period, $disabledPeriods, true); @endphp
+                        {{-- 已經選上的（例如網址帶來的）不停用，否則送出時值會消失，錯誤訊息也對不上 --}}
+                        <option value="{{ $period }}" @selected($row['period'] === (string) $period) @disabled($outOfRange && $row['period'] !== (string) $period)>{{ $periodLabel }}@if($outOfRange){{ $outOfRangeLabel }}@endif</option>
                     @endforeach
                 </select>
             @endif

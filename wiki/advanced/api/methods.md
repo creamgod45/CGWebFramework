@@ -287,6 +287,7 @@
 | `lineWidth()` | [`ChartSeries`](./helpers#chartseries) |
 | `linker()` | [`Node`](./core#node) |
 | `linkerCall()` | [`Action`](./core#action) [`Field`](./core#field) |
+| `linkerNavigation()` | [`Table`](./components#table) |
 | `linkerPaginate()` | [`Pagination`](./components#pagination) |
 | `linkerSort()` | [`Column`](./helpers#column) |
 | `live()` | [`Field`](./core#field) |

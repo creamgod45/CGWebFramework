@@ -15,6 +15,11 @@
      data-component="table" data-table-id="{{ $tableId }}" data-table-layout="{{ $layoutComplexity }}"
      data-table-order-name="{{ $orderName }}" data-table-columns-name="{{ $columnsName }}"
      @if($reorderableColumns) data-table-reorderable-columns @endif
+     @if($linkerNavigation !== null)
+         data-table-linker="{{ $linkerNavigation['method'] }}"
+         data-table-linker-extra="{{ json_encode((object) $linkerNavigation['extra'], JSON_UNESCAPED_UNICODE) }}"
+         data-table-url="{{ $stateUrl }}"
+     @endif
      {!! $component->interactionAttributes() !!}>
     @if($toolbar !== null)
         @include('cg-component::Table.partials.toolbar')
